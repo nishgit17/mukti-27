@@ -84,25 +84,33 @@ export const MovingBorder = ({
   ry?: string;
   [key: string]: any;
 }) => {
-  const pathRef = useRef<any>();
+  const pathRef = useRef<SVGRectElement | null>(null);
   const progress = useMotionValue<number>(0);
 
   useAnimationFrame((time) => {
-    const length = pathRef.current?.getTotalLength();
-    if (length) {
+    try {
+      const length = pathRef.current?.getTotalLength();
+      if (!length || !Number.isFinite(length)) return;
       const pxPerMillisecond = length / duration;
       progress.set((time * pxPerMillisecond) % length);
+    } catch {
+      // The SVG can briefly have no geometry while the navbar is mounting/resizing.
     }
   });
 
-  const x = useTransform(
-    progress,
-    (val) => pathRef.current?.getPointAtLength(val).x
-  );
-  const y = useTransform(
-    progress,
-    (val) => pathRef.current?.getPointAtLength(val).y
-  );
+  const getPoint = (val: number) => {
+    try {
+      const path = pathRef.current;
+      const length = path?.getTotalLength();
+      if (!path || !length || !Number.isFinite(length)) return { x: 0, y: 0 };
+      return path.getPointAtLength(Math.min(Math.max(val, 0), length));
+    } catch {
+      return { x: 0, y: 0 };
+    }
+  };
+
+  const x = useTransform(progress, (val) => getPoint(val).x);
+  const y = useTransform(progress, (val) => getPoint(val).y);
 
   const transform = useMotionTemplate`translateX(${x}px) translateY(${y}px) translateX(-50%) translateY(-50%)`;
 

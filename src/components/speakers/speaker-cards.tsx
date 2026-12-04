@@ -1,63 +1,10 @@
-"use client"
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { Linkedin, Twitter } from "lucide-react";
 
-import Image from "next/image"
-import Link from "next/link"
-// import { LinkedinIcon as LinkedIn, Twitter } from 'lucide-react'
-import XIcon from "@mui/icons-material/X";
-import LinkedInIcon from "@mui/icons-material/LinkedIn";
-
-interface SpeakerCardProps {
-  name: string
-  image: string
-  bio: string
-  linkedIn: string
-  twitter: string
-}
-
-function SpeakerCard({ name, image, bio, linkedIn, twitter }: SpeakerCardProps) {
-  return (
-    <div className="flex flex-col items-center w-full max-w-[320px] mx-auto">
-      <div className="relative rounded-lg border-[2px] border-[#9b73b7]/60 shadow-[0_0_24px_rgba(155,115,183,0.12)] h-[350px] w-full flex overflow-hidden">
-        <Image
-          src={image || "/placeholder.svg"}
-          alt={`${name}'s profile picture`}
-          width={250}
-          height={344}
-          className="h-full w-[250px] object-cover"
-        />
-        <div className="flex flex-col items-center justify-center gap-4 p-2 bg-[#100d13]">
-          <Link href={linkedIn} aria-label={`${name}'s LinkedIn profile`}>
-            <LinkedInIcon className="w-8 h-8 text-[#d2bbdf]" />
-          </Link>
-          <Link href={twitter} aria-label={`${name}'s Twitter profile`}>
-            <XIcon className="w-8 h-8 text-[#d2bbdf]" />
-          </Link>
-        </div>
-      </div>
-      <h2 className="text-[#e6dce9] text-2xl font-bold text-center mt-2">{name}</h2>
-      <p className="text-[#c9bdd3] text-center font-bold opacity-80 mt-1">{bio}</p>
-    </div>
-  )
-}
-
-export function SpeakerCards() {
-  return (
-    <div className="flex flex-col md:flex-row justify-center gap-8 px-4 py-8">
-      <SpeakerCard
-        name="Ali Solanki"
-        image="/images/ali.png"
-        bio="MetaRizz Technologies Founder | Blockchain developer skilled in building decentralized applications and smart contracts using Solidity on Ethereum and other Web3 platforms."
-        linkedIn="https://www.linkedin.com/in/alisolanki/"
-        twitter="https://x.com/alisolankii"
-      />
-      <SpeakerCard
-        name="Riti Kumari"
-        image="/images/riti.png"
-        bio="SDE-III @ Walmart Global Tech | Educator, YouTuber, and Public Speaker sharing insights on tech, growth, and innovation."
-        linkedIn="https://www.linkedin.com/in/riti2409/"
-        twitter="/"
-      />
-    </div>
-  )
-}
-
+const speakers = [
+  { name:"Ali Solanki", image:"/images/ali.png", bio:"MetaRizz Technologies Founder | Blockchain developer skilled in building decentralized applications and smart contracts using Solidity on Ethereum and other Web3 platforms.", linkedin:"https://www.linkedin.com/in/alisolanki/", twitter:"https://x.com/alisolankii" },
+  { name:"Riti Kumari", image:"/images/riti.png", bio:"SDE-III @ Walmart Global Tech | Educator, YouTuber, and Public Speaker sharing insights on tech, growth, and innovation.", linkedin:"https://www.linkedin.com/in/riti2409/", twitter:"/" }
+];
+export function SpeakerCards(){return <section id="speakers" className="mx-auto max-w-7xl scroll-mt-28 px-6 py-24 sm:px-12 lg:px-20"><p className="section-kicker"><span>04</span> Voices</p><h2 className="section-title mt-6">Our Speakers</h2><div className="mt-12">{speakers.map((s,i)=><article key={s.name} className={`speaker-row ${i%2?"speaker-reverse":""}`}><div className="speaker-portrait"><Image src={s.image} alt={s.name} fill sizes="(max-width:768px) 80vw, 28vw" className="object-cover"/><span className="speaker-orbit-dot"/></div><div className="speaker-copy"><span className="speaker-number">0{i+1}</span><h3>{s.name}</h3><div className="speaker-rule"/><p>{s.bio}</p><div className="mt-7 flex gap-3"><Link href={s.linkedin} aria-label={`${s.name} LinkedIn`} className="social-icon"><Linkedin size={16}/></Link>{s.twitter!=="/"&&<Link href={s.twitter} aria-label={`${s.name} X`} className="social-icon"><Twitter size={16}/></Link>}</div></div></article>)}</div></section>}

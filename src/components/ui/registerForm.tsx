@@ -20,7 +20,7 @@ import { ComboboxDemo2 } from "./combo-box2";
 
 const db = getFirestore(app);
 
-export function DialogDemo() {
+export function DialogDemo({ buttonLabel = "Register Yourself" }: { buttonLabel?: string }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [mobile, setMobile] = useState("");
@@ -88,9 +88,10 @@ export function DialogDemo() {
           <Button
             borderRadius="2.25rem"
             borderColor='purple-400'
+            containerclassName="navbar-register"
             className=" dark:bg-slate-900 dark:text-white !font-semibold border-neutral-200 dark:border-slate-800 z-40"
           >
-            Register Yourself
+            {buttonLabel}
           </Button>
         </DialogTrigger>
         <DialogContent className="sm:max-w-[550px] text-white">

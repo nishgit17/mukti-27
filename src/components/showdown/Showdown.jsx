@@ -1,69 +1,19 @@
-"use client"
-import { BackgroundGradientAnimation } from "@/components/ui/background-gradient-animation";
-import { Button } from "../ui/moving-border";
+"use client";
 import Image from "next/image";
+import { ArrowUpRight } from "lucide-react";
 
-const Showdown = () => {
-
-    const handleClick = () => {
-        console.log("Hello");
-        window.open('https://showdownn.nitdgplug.org/', '_blank', 'noopener,noreferrer')
-    }
-
-    return (
-        <div className="relative">
-            {/* <BackgroundGradientAnimation
-        gradientBackgroundStart="#000000"
-        gradientBackgroundEnd="#000000"
-        pointerColor="white"
-        firstColor="64, 158, 255"   
-        secondColor="0, 44, 143"    
-        thirdColor="0, 44, 143"     
-        fourthColor="64, 158, 255"  
-        fifthColor="64, 158, 255"   
-              > */}
-            <div>
-                <div className="absolute top-0 left-0 w-full h-full">
-                    <Image
-                        src="/images/purple.svg"
-                        alt="."
-                        layout="fill"
-                        objectFit="cover"
-                        className="-z-10"
-                    />
-                </div>
-            </div>
-            <div className="flex flex-col-reverse text-center lg:text-left lg:flex-row lg:justify-between items-center mx-auto max-w-[80%] h-screen overflow-hidden">
-                <div className="z-10 flex flex-col gap-6 lg:gap-8 mt-6 lg:mt-32 items-center lg:items-left">
-                    <h1 className="uppercase z-10 text-4xl lg:text-8xl font-bold text-gray-300   ">
-                        Showdown
-                    </h1>
-                    <p className="lg:max-w-3xl z-10 font-light lg:text-xl opacity-80">
-                        Showdownn is NIT Durgapur’s only-premier hackathon, uniting bright minds to tackle real-world challenges in Healthcare and Finance. Compete with top-talented individuals, innovate with purpose, and showcase your skills in an intense 12-hour offline hackathon. With two domains and six problem statements, this hackathon is designed to push boundaries.
-
-                        Join us to code, create, and conquer!
-                    </p>
-                    <div onClick={handleClick} className="w-fit h-fit">
-                        <Button
-                            borderColor='purple-500'
-                            borderRadius="2.25rem"
-                            className="bg-white dark:bg-slate-900 text-black dark:text-white border-neutral-200 dark:border-slate-800"
-                        >
-                            Website
-                        </Button>
-                    </div>
-
-                </div>
-                <Image src={"/images/showdown.webp"} alt="Mukti logo" width={600} height={600} className="hidden xl:block" />
-                <Image src={"/images/showdown.webp"} alt="Mukti logo" width={200} height={200} className="xl:hidden mt-24" />
-                {/* <Image src={"/images/mukti.svg"} alt="Mukti logo" width={300} height={300} className="xl:hidden md:block mt-24 "/> */}
-                {/* <div className="bg-clip-text absolute top-60 right-10 lg:top-28 text-7xl lg:text-hero-font text-transparent drop-shadow-2xl tracking-widest font-bold bg-gradient-to-b from-white/40 to-white/10 opacity-70">
-            MUKTI
-          </div> */}
-            </div>
-            {/* </BackgroundGradientAnimation> */}
-        </div>
-    )
+export default function Showdown() {
+  return (
+    <section id="showdown" className="mx-auto max-w-7xl scroll-mt-28 px-6 py-28 sm:px-12 lg:px-20">
+      <p className="section-kicker"><span>03</span> Featured event</p>
+      <h2 className="section-title mt-6 text-[clamp(3.5rem,9vw,8rem)]">Showdown</h2>
+      <div className="mt-10 grid items-center gap-10 lg:grid-cols-[1.3fr_.8fr]">
+        <a href="https://showdownn.nitdgplug.org/" target="_blank" rel="noreferrer" className="showdown-image group relative block overflow-hidden rounded-[26px] border border-white/10">
+          <Image src="/images/showdown.webp" alt="Showdown hackathon" width={900} height={700} className="aspect-[1.45] w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
+          <span className="absolute bottom-5 left-5 rounded-full border border-white/15 bg-black/60 px-4 py-2 text-[9px] uppercase tracking-[.3em]">12H / Offline / 2 domains</span>
+        </a>
+        <div className="lg:pl-8"><p className="mb-5 text-[9px] uppercase tracking-[.45em] text-violet-400">NIT DGP / Hackathon</p><p className="max-w-lg text-sm leading-7 text-[#b9a9c9]">Showdownn is NIT Durgapur’s only-premier hackathon, uniting bright minds to tackle real-world challenges in Healthcare and Finance. Compete with top-talented individuals, innovate with purpose, and showcase your skills in an intense 12-hour offline hackathon. With two domains and six problem statements, this hackathon is designed to push boundaries. Join us to code, create, and conquer!</p><a className="mt-8 inline-flex items-center gap-3 rounded-full border border-violet-500/50 px-6 py-3 text-xs uppercase tracking-[.2em] hover:bg-violet-500/10" href="https://showdownn.nitdgplug.org/" target="_blank" rel="noreferrer">Website <ArrowUpRight size={15}/></a></div>
+      </div>
+    </section>
+  );
 }
-
-export default Showdown

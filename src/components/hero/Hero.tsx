@@ -1,60 +1,19 @@
-import React from "react";
-import { BackgroundGradientAnimation } from "@/components/ui/background-gradient-animation";
-import { Button } from "../ui/moving-border";
 import Image from "next/image";
-import { DialogDemo } from "../ui/registerForm";
 
-function Hero() {
-  return (
-    <div className="relative isolate">
-      {/* <BackgroundGradientAnimation
-        gradientBackgroundStart="#000000"
-        gradientBackgroundEnd="#000000"
-        pointerColor="white"
-        firstColor="64, 158, 255"   
-        secondColor="0, 44, 143"    
-        thirdColor="0, 44, 143"     
-        fourthColor="64, 158, 255"  
-        fifthColor="64, 158, 255"
-        className="-z-10"   
-              > */}
-        <div className="absolute inset-0 z-0 pointer-events-none bg-[#060408]">
-          <Image
-            src="/images/blue.png"
-            alt=""
-            layout="fill"
-            objectFit="cover"
-            className="hue-rotate-[75deg] opacity-40 brightness-75"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-[#050407]" />
+export default function Hero() {
+  return <section className="reference-hero relative min-h-[760px] overflow-hidden px-6 pb-12 pt-32 sm:px-12 lg:px-[7.5%]">
+    <div className="hero-grid absolute inset-0" />
+    <div className="hero-orbit absolute right-[4%] top-[17%] h-[76vw] max-h-[560px] w-[76vw] max-w-[560px] rounded-full border border-violet-500/20"><div className="absolute inset-[12%] rounded-full border border-dashed border-white/[.08]"/><div className="absolute inset-[25%] rounded-full border border-violet-300/10"/><div className="absolute inset-[35%] rounded-full bg-violet-600/15 blur-3xl"/><div className="pointer-events-none absolute inset-0 z-[1] grid place-items-center"><Image src="/images/mukti.png" alt="MUKTI emblem" width={384} height={308} priority className="h-auto w-[68%] max-w-[384px] object-contain drop-shadow-[0_0_20px_rgba(180,130,255,.28)]" /></div></div>
+    <div className="relative z-10 mx-auto flex max-w-7xl flex-col justify-between gap-16">
+      <div className="flex justify-between border-b border-white/10 pb-6 pt-2 text-[9px] uppercase tracking-[.3em] text-white/45 sm:text-[10px]"><span>NIT Durgapur · Est. 2003</span><span>Open source / open future</span></div>
+      <div className="relative py-3 sm:py-10">
+        <p className="mb-10 inline-flex rounded-full border border-violet-500/40 px-5 py-2 text-[9px] uppercase tracking-[.5em] text-violet-300">The frontier is open</p>
+        <h1 className="hero-word relative z-10 text-[clamp(4.1rem,20vw,18rem)] font-black uppercase leading-[.78] tracking-[-.09em] text-[#f1edf5]">MUKTI<span className="text-violet-500">.</span></h1>
+        <div className="mt-10 flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-md text-sm leading-7 text-[#b9a9c9] sm:text-base">A gathering of makers, hackers, and open-source believers. Build beyond the expected.</p>
         </div>
-        <div className="relative z-10 flex flex-col text-center lg:text-left lg:flex-row lg:justify-between items-center mx-auto max-w-[80%] h-screen overflow-hidden">
-          <Image src={"/images/mukti.svg"} alt="Mukti logo" width={600} height={600} className="hidden xl:block"/>
-          <Image src={"/images/mukti.svg"} alt="Mukti logo" width={200} height={200} className="xl:hidden mt-24"/>
-          {/* <Image src={"/images/mukti.svg"} alt="Mukti logo" width={300} height={300} className="xl:hidden md:block mt-24 "/> */}
-          {/* <div className="bg-clip-text absolute top-60 right-10 lg:top-28 text-7xl lg:text-hero-font text-transparent drop-shadow-2xl tracking-widest font-bold bg-gradient-to-b from-white/40 to-white/10 opacity-70">
-            MUKTI
-          </div> */}
-          <div className="z-10 flex flex-col gap-6 lg:gap-8 mt-6 lg:mt-32 items-center lg:items-left">
-          <h1 className="uppercase z-10 text-4xl lg:text-8xl font-bold text-[#eee9f2] drop-shadow-[0_0_28px_rgba(167,130,190,0.2)]">
-            Mukti
-          </h1>
-          <p className="lg:max-w-3xl z-10 font-light lg:text-xl opacity-80">
-          NIT Durgapur&apos;s official FOSS conference MUKTI, a celebration of Free and Open Source Software (FOSS)!
-          Dive into a vibrant environment where top FOSS innovators share real-world insights. Connect with like-minded enthusiasts and speakers, exploring the transformative potential of open-source software.
-          </p>
-          {/* <Button
-            borderRadius="2.25rem"
-            className="bg-white dark:bg-slate-900 text-black dark:text-white border-neutral-200 dark:border-slate-800"
-          >
-            Register Yourself
-          </Button> */}
-          <DialogDemo/>
-          </div>
-        </div>
-      {/* </BackgroundGradientAnimation> */}
+      </div>
+      <div className="flex justify-between border-t border-white/10 pt-5 text-[9px] uppercase tracking-[.28em] text-white/50 sm:text-[10px]"><span>Code · Build · Compete</span><span>22 — 01 — 2027</span><span>NIT Durgapur, India</span></div>
     </div>
-  );
+  </section>;
 }
-
-export default Hero;
