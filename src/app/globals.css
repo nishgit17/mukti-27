@@ -7,7 +7,7 @@
   --background-start-rgb: 5, 4, 7;
   --background-end-rgb: 5, 4, 7;
   color-scheme: dark;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 html {
@@ -49,6 +49,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .merch-photo-card {
+    animation: none;
     transition-duration: 1ms;
   }
 }

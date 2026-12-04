@@ -16,11 +16,13 @@ import Timeline from "@/components/timeline/TimeLine";
 import ComingSoon from "@/components/ComingSoon/ComingSoon";
 import Showdown from '@/components/showdown/Showdown'
 import Header from '@/components/header/Header'
+import PosterAtmosphere from '@/components/ui/PosterAtmosphere'
 
 
 export default function Home() {
   return (
-    <div className="overflow-x-hidden">
+    <div className="overflow-x-clip">
+      <PosterAtmosphere />
       <Header />
       <NavbarFloat />
       <Hero />
