@@ -88,22 +88,22 @@ const Timeline: React.FC = () => {
   const [activeDay, setActiveDay] = useState(1);
 
   return (
-    <div className="timeline bg-gradient-to-r from-[#130e18] to-black py-20 px-4 relative overflow-hidden min-h-screen">
+    <section id="schedule" className="timeline relative min-h-screen overflow-hidden border-t border-white/[.07] bg-[#08070b] px-4 py-24">
       <div className="absolute inset-0 bg-[url('/images/circuit-board.svg')] opacity-10"></div>
       <Image src="/images/Ellipse 26.png" alt="background" layout="fill" objectFit="cover" className="opacity-20" />
-      <div className="container mx-auto px-4 lg:px-8 xl:px-16 relative z-10 max-w-7xl">
-        <motion.h2
-          className="text-4xl md:text-6xl font-bold text-center mb-12 text-transparent bg-clip-text bg-gradient-to-r from-[#eee9f2] via-[#c7afd9] to-[#8e6aa8]"
+      <div className="container relative z-10 mx-auto max-w-7xl px-4 lg:px-8">
+        <div className="mb-14 flex flex-col gap-8 md:flex-row md:items-end md:justify-between"><div><p className="section-kicker"><span>05</span> Timeline</p><motion.h2
+          className="section-title mt-6 max-w-xl"
           initial={{ opacity: 0, y: -50 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
           MUKTI Schedule
-        </motion.h2>
+        </motion.h2></div></div>
 
         <div className="flex justify-center mb-12">
           <motion.div
-            className="bg-black bg-opacity-50 backdrop-blur-md rounded-full p-2 flex space-x-4 border border-[#8f6cad]/60"
+            className="flex space-x-2 rounded-full border border-white/10 bg-[#0c0a10] p-2"
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5 }}
@@ -113,8 +113,8 @@ const Timeline: React.FC = () => {
                 key={day}
                 className={`px-4 md:px-6 py-2 md:py-3 rounded-full text-base md:text-lg font-semibold transition-all duration-300 ${
                   activeDay === day
-                    ? "bg-gradient-to-r from-[#eee9f2] via-[#c7afd9] to-[#8e6aa8] text-white"
-                    : "bg-transparent text-[#d0b9df] hover:bg-[#35223f]"
+                    ? "bg-violet-500 text-white"
+                    : "bg-transparent text-white/50 hover:bg-white/5"
                 }`}
                 onClick={() => setActiveDay(day)}
                 whileHover={{ scale: 1.05 }}
@@ -144,7 +144,7 @@ const Timeline: React.FC = () => {
           </motion.div>
         </AnimatePresence>
       </div>
-    </div>
+    </section>
   );
 };
 

@@ -28,29 +28,30 @@ const sponsors: Sponsor[] = [
 
 function Sponsors() {
   return (
-    <section id='sponsors' className="w-full py-20 relative overflow-hidden scroll-mt-24">
+    <section id='sponsors' className="relative w-full scroll-mt-24 overflow-hidden border-t border-white/[.07] py-24">
       <div className="absolute inset-0 bg-[url('/images/circuit-board.svg')] opacity-10"></div>
-      <div className="container mx-auto px-4 relative z-10">
+      <div className="container relative z-10 mx-auto max-w-7xl px-6 sm:px-12 lg:px-20">
+        <p className="section-kicker mb-6"><span>06</span> Allies</p>
         <motion.div 
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="bg-gradient-to-r from-[#21172b] via-[#17111d] to-black rounded-3xl shadow-2xl overflow-hidden"
+          className="overflow-hidden"
         >
           <div className="bg-black bg-opacity-50 backdrop-filter backdrop-blur-lg p-8 lg:p-12">
             <motion.h2 
-              className="text-4xl lg:text-6xl font-bold text-center text-transparent bg-clip-text bg-gradient-to-r from-[#e6dce9] to-[#b99ad0] mb-8"
+              className="section-title mb-12"
               initial={{ opacity: 0, y: -50 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
             >
               Our Sponsors
             </motion.h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:w-60vw lg:flex lg:items-center lg:justify-evenly gap-8">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               {sponsors.map((sponsor, index) => (
                 <motion.div
                   key={sponsor.name}
-                  className="lg:w-[40%] h-[250px] bg-black bg-opacity-70 rounded-lg p-6 border border-[#9b73b7]/50 flex flex-col items-center"
+                  className="sponsor-card"
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.3, delay: index * 0.1 }}

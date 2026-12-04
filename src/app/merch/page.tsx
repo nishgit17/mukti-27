@@ -1,13 +1,5 @@
-import { NavbarFloat } from "@/components/navbar/Navbar";
-import MerchShowcase from "@/components/merch/MerchShowcase";
-import PosterAtmosphere from "@/components/ui/PosterAtmosphere";
+import { redirect } from "next/navigation";
 
 export default function MerchPage() {
-  return (
-    <>
-      <PosterAtmosphere />
-      <NavbarFloat />
-      <MerchShowcase />
-    </>
-  );
+  redirect("/#merch");
 }
