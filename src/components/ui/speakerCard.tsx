@@ -18,7 +18,7 @@ export function AnimatedPinDemo() {
              Azure developer
             </span>
           </div>
-          <div className="flex flex-1 w-full rounded-lg mt-4 bg-gradient-to-br from-violet-500 via-purple-500 to-blue-500" />
+          <div className="flex flex-1 w-full rounded-lg mt-4 bg-gradient-to-br from-[#e2d7e8] via-[#9b73b7] to-[#4b3459]" />
         </div>
       </PinContainer>
     </div>

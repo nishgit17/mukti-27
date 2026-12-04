@@ -3,28 +3,54 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
+  --foreground-rgb: 239, 235, 243;
+  --background-start-rgb: 5, 4, 7;
+  --background-end-rgb: 5, 4, 7;
+  color-scheme: dark;
   overflow-x: hidden;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
+  background:
+    radial-gradient(ellipse at 50% 12%, rgba(97, 65, 116, 0.13), transparent 38%),
+    #050407;
+  min-height: 100vh;
+}
+
+::selection {
+  color: #fff;
+  background: rgba(151, 112, 177, 0.55);
+}
+
+.merch-photo-card {
+  perspective: 1100px;
+  transform: perspective(1100px) rotateY(0deg);
+  transition: transform 450ms ease, filter 450ms ease;
+  filter: drop-shadow(0 22px 34px rgba(120, 82, 145, 0.08));
+}
+
+.merch-photo-front {
+  transform: perspective(1100px) rotateY(4deg) rotateX(1deg);
+}
+
+.merch-photo-back {
+  transform: perspective(1100px) rotateY(-4deg) rotateX(1deg);
+}
+
+.merch-photo-card:hover {
+  transform: perspective(1100px) rotateY(0deg) rotateX(0deg) translateY(-6px);
+  filter: drop-shadow(0 28px 38px rgba(120, 82, 145, 0.18));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .merch-photo-card {
+    transition-duration: 1ms;
+  }
 }
 
 @layer utilities {

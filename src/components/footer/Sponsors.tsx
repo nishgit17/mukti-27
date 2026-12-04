@@ -28,18 +28,18 @@ const sponsors: Sponsor[] = [
 
 function Sponsors() {
   return (
-    <section id='sponsors' className="w-full py-20 relative overflow-hidden">
+    <section id='sponsors' className="w-full py-20 relative overflow-hidden scroll-mt-24">
       <div className="absolute inset-0 bg-[url('/images/circuit-board.svg')] opacity-10"></div>
       <div className="container mx-auto px-4 relative z-10">
         <motion.div 
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="bg-gradient-to-r from-purple-900 via-indigo-900 to-blue-900 rounded-3xl shadow-2xl overflow-hidden"
+          className="bg-gradient-to-r from-[#21172b] via-[#17111d] to-black rounded-3xl shadow-2xl overflow-hidden"
         >
           <div className="bg-black bg-opacity-50 backdrop-filter backdrop-blur-lg p-8 lg:p-12">
             <motion.h2 
-              className="text-4xl lg:text-6xl font-bold text-center text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-500 mb-8"
+              className="text-4xl lg:text-6xl font-bold text-center text-transparent bg-clip-text bg-gradient-to-r from-[#e6dce9] to-[#b99ad0] mb-8"
               initial={{ opacity: 0, y: -50 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
@@ -50,7 +50,7 @@ function Sponsors() {
               {sponsors.map((sponsor, index) => (
                 <motion.div
                   key={sponsor.name}
-                  className="lg:w-[40%] h-[250px] bg-black bg-opacity-70 rounded-lg p-6 border border-cyan-500 flex flex-col items-center"
+                  className="lg:w-[40%] h-[250px] bg-black bg-opacity-70 rounded-lg p-6 border border-[#9b73b7]/50 flex flex-col items-center"
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.3, delay: index * 0.1 }}
@@ -62,13 +62,13 @@ function Sponsors() {
                     height={150}
                     className="mb-4"
                   />
-                  <h3 className="text-2xl font-bold text-cyan-400 mb-2">{sponsor.name}</h3>
+                  <h3 className="text-2xl font-bold text-[#d2bbdf] mb-2">{sponsor.name}</h3>
                   <p className="max-h-[50px] text-gray-300 text-center mb-4 md:text-sm text-xs xl:text-base">{sponsor.description}</p>
                   <a
                     href={sponsor.website}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-pink-500 hover:text-pink-400 transition-colors duration-300"
+                    className="text-[#c2a0d4] hover:text-[#eee5f3] transition-colors duration-300"
                   >
                     Visit Website
                   </a>
@@ -88,7 +88,7 @@ function Sponsors() {
         </motion.div>
       </div>
       <motion.div 
-        className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-500 via-purple-500 to-pink-500"
+        className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-[#c8b5d4] via-[#8f6cad] to-[#c8b5d4]"
         initial={{ scaleX: 0 }}
         animate={{ scaleX: 1 }}
         transition={{ duration: 1, delay: 0.5 }}

@@ -16,8 +16,8 @@ interface SpeakerCardProps {
 
 function SpeakerCard({ name, image, bio, linkedIn, twitter }: SpeakerCardProps) {
   return (
-    <div id='speakers' className="flex flex-col items-center w-full max-w-[320px] mx-auto">
-      <div className="relative rounded-lg border-[3px] border-[#233287] h-[350px] w-full flex overflow-hidden">
+    <div className="flex flex-col items-center w-full max-w-[320px] mx-auto">
+      <div className="relative rounded-lg border-[2px] border-[#9b73b7]/60 shadow-[0_0_24px_rgba(155,115,183,0.12)] h-[350px] w-full flex overflow-hidden">
         <Image
           src={image || "/placeholder.svg"}
           alt={`${name}'s profile picture`}
@@ -25,17 +25,17 @@ function SpeakerCard({ name, image, bio, linkedIn, twitter }: SpeakerCardProps) 
           height={344}
           className="h-full w-[250px] object-cover"
         />
-        <div className="flex flex-col items-center justify-center gap-4 p-2 bg-white">
+        <div className="flex flex-col items-center justify-center gap-4 p-2 bg-[#100d13]">
           <Link href={linkedIn} aria-label={`${name}'s LinkedIn profile`}>
-            <LinkedInIcon className="w-8 h-8 text-[#233287]" />
+            <LinkedInIcon className="w-8 h-8 text-[#d2bbdf]" />
           </Link>
           <Link href={twitter} aria-label={`${name}'s Twitter profile`}>
-            <XIcon className="w-8 h-8 text-[#233287]" />
+            <XIcon className="w-8 h-8 text-[#d2bbdf]" />
           </Link>
         </div>
       </div>
-      <h2 className="text-[#445dae] text-2xl font-bold text-center mt-2">{name}</h2>
-      <p className="text-[#b9c2e8] text-center font-bold opacity-80 mt-1">{bio}</p>
+      <h2 className="text-[#e6dce9] text-2xl font-bold text-center mt-2">{name}</h2>
+      <p className="text-[#c9bdd3] text-center font-bold opacity-80 mt-1">{bio}</p>
     </div>
   )
 }

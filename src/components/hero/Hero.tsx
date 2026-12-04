@@ -6,7 +6,7 @@ import { DialogDemo } from "../ui/registerForm";
 
 function Hero() {
   return (
-    <>
+    <div className="relative isolate">
       {/* <BackgroundGradientAnimation
         gradientBackgroundStart="#000000"
         gradientBackgroundEnd="#000000"
@@ -18,15 +18,17 @@ function Hero() {
         fifthColor="64, 158, 255"
         className="-z-10"   
               > */}
-        <div className="absolute top-0 left-0 w-full h-full">
+        <div className="absolute inset-0 z-0 pointer-events-none bg-[#060408]">
           <Image
             src="/images/blue.png"
-            alt="."
+            alt=""
             layout="fill"
             objectFit="cover"
+            className="hue-rotate-[75deg] opacity-40 brightness-75"
           />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-[#050407]" />
         </div>
-        <div className="flex flex-col text-center lg:text-left lg:flex-row lg:justify-between items-center mx-auto max-w-[80%] h-screen overflow-hidden">
+        <div className="relative z-10 flex flex-col text-center lg:text-left lg:flex-row lg:justify-between items-center mx-auto max-w-[80%] h-screen overflow-hidden">
           <Image src={"/images/mukti.svg"} alt="Mukti logo" width={600} height={600} className="hidden xl:block"/>
           <Image src={"/images/mukti.svg"} alt="Mukti logo" width={200} height={200} className="xl:hidden mt-24"/>
           {/* <Image src={"/images/mukti.svg"} alt="Mukti logo" width={300} height={300} className="xl:hidden md:block mt-24 "/> */}
@@ -34,7 +36,7 @@ function Hero() {
             MUKTI
           </div> */}
           <div className="z-10 flex flex-col gap-6 lg:gap-8 mt-6 lg:mt-32 items-center lg:items-left">
-          <h1 className="uppercase z-10 text-4xl lg:text-8xl font-bold text-gray-300   ">
+          <h1 className="uppercase z-10 text-4xl lg:text-8xl font-bold text-[#eee9f2] drop-shadow-[0_0_28px_rgba(167,130,190,0.2)]">
             Mukti
           </h1>
           <p className="lg:max-w-3xl z-10 font-light lg:text-xl opacity-80">
@@ -51,7 +53,7 @@ function Hero() {
           </div>
         </div>
       {/* </BackgroundGradientAnimation> */}
-    </>
+    </div>
   );
 }
 

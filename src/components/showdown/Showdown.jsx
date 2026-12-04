@@ -45,7 +45,7 @@ const Showdown = () => {
                     </p>
                     <div onClick={handleClick} className="w-fit h-fit">
                         <Button
-                            borderColor='blue-600'
+                            borderColor='purple-500'
                             borderRadius="2.25rem"
                             className="bg-white dark:bg-slate-900 text-black dark:text-white border-neutral-200 dark:border-slate-800"
                         >

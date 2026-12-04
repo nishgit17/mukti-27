@@ -26,7 +26,7 @@ export default function Home() {
       <Hero />
       <Counter />
       <Showdown />
-      <div className="flex relative justify-center text-3xl lg:text-5xl font-bold font-lalezar z-40 my-16">
+      <div id="speakers" className="flex relative justify-center text-3xl lg:text-5xl font-bold font-lalezar z-40 my-16 scroll-mt-28">
         Our Speakers
       </div>
       <SpeakerCards/>

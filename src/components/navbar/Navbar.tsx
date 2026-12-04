@@ -19,16 +19,17 @@ function Navbar({ className }: { className?: string }) {
   return (
     <nav
       className={cn(
-        "fixed inset-x-0 max-w-2xl mx-auto z-50 py-4 px-4",
+        "fixed inset-x-0 max-w-3xl mx-auto z-50 py-4 px-4",
         "bg-white/10 backdrop-blur-md rounded-full",
         "border border-white/20 shadow-lg",
         className
       )}
     >
-      <ul className="flex justify-center items-center space-x-8">
-        <NavItem href="#speakers" label="Speakers" hovered={hovered} setHovered={setHovered} />
-        <NavItem href="#sponsors" label="Sponsors" hovered={hovered} setHovered={setHovered} />
-        <NavItem href="#about" label="About Us" hovered={hovered} setHovered={setHovered} />
+      <ul className="flex justify-center items-center gap-5 sm:gap-8">
+        <NavItem href="/#speakers" label="Speakers" hovered={hovered} setHovered={setHovered} />
+        <NavItem href="/#sponsors" label="Sponsors" hovered={hovered} setHovered={setHovered} />
+        <NavItem href="/#about" label="About Us" hovered={hovered} setHovered={setHovered} />
+        <NavItem href="/merch" label="Merch" hovered={hovered} setHovered={setHovered} />
       </ul>
     </nav>
   );
