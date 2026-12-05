@@ -4,21 +4,28 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-const WORD = "SHOWDOWN";
-// 2 = first "O" (SH[O]WDOWN), 5 = second "O" (SHOWD[O]WN)
-const TARGET_O_INDEX = 2;
+const WORD = "ENTER SHOWDOWN";
+// Focus the first O in SHOWDOWN: ENTER SH[O]WDOWN.
+const TARGET_O_INDEX = 8;
+
+// Scroll timeline (0 -> 1 across the whole track)
+const REVEAL_START = 0.2; // blank space until here
+const REVEAL_END = 0.34; // "ENTER SHOWDOWN" fully visible, zoom begins
+const ZOOM_END = 0.94; // stem fills the screen
+const CORNER_OUT_START = 0.3; // corner texts start leaving
+const CORNER_OUT_END = 0.46;
 
 // Only used as a fallback if the glyph probe below fails
 const FALLBACK_STROKE_X_RATIO = 0.15;
 const FALLBACK_STROKE_Y_RATIO = 0.5;
 
 const fragments = [
-  { text: "BUILD", className: "left-[8%] top-[24%]" },
-  { text: "BEYOND", className: "right-[10%] top-[20%]" },
-  { text: "IDEAS / INTO / IMPACT", className: "left-[12%] bottom-[22%]" },
-  { text: "CODE · COMPETE · CREATE", className: "right-[8%] bottom-[20%]" },
-  { text: "SHDWN_", className: "left-[25%] top-[14%]" },
-  { text: "NIT DGP / 2027", className: "right-[24%] bottom-[13%]" },
+  { text: "BUILD", className: "left-[8%] top-[34%]" },
+  { text: "BEYOND", className: "right-[10%] top-[30%]" },
+  { text: "IDEAS / INTO / IMPACT", className: "left-[12%] bottom-[30%]" },
+  { text: "CODE · COMPETE · CREATE", className: "right-[8%] bottom-[28%]" },
+  { text: "SHDWN_", className: "left-[25%] top-[24%]" },
+  { text: "NIT DGP / 2027", className: "right-[24%] bottom-[20%]" },
 ];
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -234,8 +241,15 @@ export default function ShowdownTransition() {
     };
 
     const render = (p: number) => {
-      // 1. Fixed-point vector viewBox zoom: (ox, oy) stays locked at the exact same screen pixel
-      const zoomT = easeZoom(range(p, 0, 0.94));
+      // 1. Reveal: the word is hidden at first (blank space), then fades in.
+      //    Opacity is used instead of display:none so glyph geometry stays measurable.
+      const reveal = easeZoom(range(p, REVEAL_START, REVEAL_END));
+      svg.style.opacity = String(reveal);
+      svg.style.transform = reveal >= 1 ? "" : `translate3d(0, ${(1 - reveal) * 32}px, 0)`;
+
+      // 2. Fixed-point vector viewBox zoom: (ox, oy) stays locked at the exact same screen pixel.
+      //    Zoom only starts once the word is fully revealed.
+      const zoomT = easeZoom(range(p, REVEAL_END, ZOOM_END));
       const zoom = Math.pow(metrics.maxZoom, zoomT);
 
       const vbW = metrics.w / zoom;
@@ -244,7 +258,7 @@ export default function ShowdownTransition() {
       const vbY = metrics.oy * (1 - 1 / zoom);
       svg.setAttribute("viewBox", `${vbX} ${vbY} ${vbW} ${vbH}`);
 
-      // 2. Seamless handoff to the light section below once the white stem fills the screen
+      // 3. Seamless handoff to the light section below once the white stem fills the screen
       const whiteout = easeZoom(range(p, 0.88, 0.98));
       if (whiteout <= 0.001) {
         stage.style.backgroundColor = "";
@@ -255,19 +269,19 @@ export default function ShowdownTransition() {
         stage.style.backgroundColor = `rgb(${channel}, ${channel}, ${channel})`;
       }
 
-      // 3. Surrounding labels exit cleanly near the start
-      const uiOut = range(p, 0.06, 0.22);
-      eyebrow.style.opacity = String(1 - uiOut);
-      eyebrow.style.transform = `translate3d(0, ${-18 * uiOut}px, 0)`;
+      // 4. Corner texts are visible while the space is blank, then leave as the zoom begins
+      const cornerOut = range(p, CORNER_OUT_START, CORNER_OUT_END);
+      eyebrow.style.opacity = String(1 - cornerOut);
+      eyebrow.style.transform = `translate3d(0, ${-24 * cornerOut}px, 0)`;
 
-      hint.style.opacity = String(1 - uiOut);
-      hint.style.transform = `translate3d(0, ${14 * uiOut}px, 0)`;
+      hint.style.opacity = String(1 - cornerOut);
+      hint.style.transform = `translate3d(0, ${24 * cornerOut}px, 0)`;
 
-      // 4. Ambient fragments drift in, then clear out
+      // 5. Ambient fragments drift in once the corner texts are leaving, then clear out
       fragmentEls.forEach((el, index) => {
         const offset = index * 0.015;
-        const enter = range(p, offset, 0.18 + offset);
-        const exit = range(p, 0.26 + offset, 0.44 + offset);
+        const enter = range(p, 0.3 + offset, 0.44 + offset);
+        const exit = range(p, 0.5 + offset, 0.66 + offset);
         const opacity = 0.5 * enter * (1 - exit);
         const y = lerp(24, 0, enter) - 48 * exit;
         const rot = (index % 2 ? 2 : -2) * (1 - enter);
@@ -300,6 +314,13 @@ export default function ShowdownTransition() {
         tween.scrollTrigger?.kill();
         tween.kill();
       };
+    });
+
+    // No scroll animation for reduced motion, so just show the word statically
+    media.add("(prefers-reduced-motion: reduce)", () => {
+      svg.style.opacity = "1";
+      svg.style.transform = "";
+      return () => render(state.p);
     });
 
     const remeasure = () => {
@@ -335,11 +356,11 @@ export default function ShowdownTransition() {
   return (
     <section
       ref={trackRef}
-      className="showdown-transition relative z-20 h-[320svh] border-y border-white/[.06] motion-reduce:h-[100svh]"
+      className="showdown-transition relative z-20 h-[420svh] motion-reduce:h-[100svh]"
     >
       <div
         ref={stageRef}
-        className="showdown-transition-stage sticky top-0 grid h-[100svh] min-h-[560px] w-full place-items-center overflow-hidden"
+        className="showdown-transition-stage sticky top-0 h-[100svh] min-h-[560px] w-full overflow-hidden"
       >
         <div className="showdown-transition-grain pointer-events-none absolute inset-0" aria-hidden="true" />
 
@@ -357,9 +378,30 @@ export default function ShowdownTransition() {
           ))}
         </div>
 
+        {/* Top-left corner text */}
+        <p
+          ref={eyebrowRef}
+          className="pointer-events-none absolute left-[4vw] top-[clamp(6rem,14vh,10rem)] z-20 text-left text-[clamp(2.25rem,5.2vw,6rem)] font-black uppercase leading-[.82] tracking-[-.065em] text-[#f1f1f1]"
+        >
+          Outcode
+          <br />
+          <span className="text-[#a77bff]">The Creator</span>
+        </p>
+
+        {/* Bottom-right corner text */}
+        <p
+          ref={hintRef}
+          className="pointer-events-none absolute bottom-[8vh] right-[4vw] z-20 text-right text-[clamp(2.25rem,5.2vw,6rem)] font-black uppercase leading-[.82] tracking-[-.065em] text-[#f1f1f1]"
+        >
+          Code. Bleed.
+          <br />
+          <span className="text-[#a77bff]">Repeat.</span>
+        </p>
+
+        {/* The word starts hidden (opacity-0) and is revealed on scroll */}
         <svg
           ref={svgRef}
-          className="pointer-events-none absolute inset-0 z-30 h-full w-full select-none"
+          className="pointer-events-none absolute inset-0 z-30 h-full w-full select-none opacity-0"
           preserveAspectRatio="xMidYMid meet"
           role="img"
           aria-label={WORD}
@@ -369,7 +411,7 @@ export default function ShowdownTransition() {
             textAnchor="middle"
             dominantBaseline="alphabetic"
             textRendering="geometricPrecision"
-            className="showdown-transition-title fill-white text-[clamp(3.4rem,15.2vw,13.5rem)] font-black uppercase leading-none tracking-[-.075em]"
+            className="showdown-transition-title fill-white text-[clamp(2rem,8vw,7.2rem)] font-black uppercase leading-none tracking-[-.075em]"
           >
             <tspan>{beforeO}</tspan>
             <tspan ref={targetORef}>{targetChar}</tspan>
@@ -377,31 +419,8 @@ export default function ShowdownTransition() {
           </text>
         </svg>
 
-        <div className="pointer-events-none relative z-20 flex w-full items-center justify-center px-5">
-          <p
-            ref={eyebrowRef}
-            className="absolute inset-x-0 bottom-full mb-7 text-center font-mono text-[9px] uppercase tracking-[.55em] text-violet-300/75 sm:text-[10px]"
-          >
-            03 / Featured event · NIT DGP
-          </p>
-
-          <div
-            aria-hidden="true"
-            className="invisible whitespace-nowrap text-[clamp(3.4rem,15.2vw,13.5rem)] font-black uppercase leading-none tracking-[-.075em]"
-          >
-            {WORD}
-          </div>
-
-          <p
-            ref={hintRef}
-            className="absolute inset-x-0 top-full mt-10 text-center font-mono text-[9px] uppercase tracking-[.38em] text-white/40"
-          >
-            Scroll to enter <span className="ml-2 text-violet-300">↓</span>
-          </p>
-        </div>
-
         <span className="pointer-events-none absolute bottom-6 left-6 z-20 font-mono text-[9px] tracking-[.35em] text-white/30">
-          MUKTI 2027
+          03 / FEATURED EVENT
         </span>
         <span className="pointer-events-none absolute bottom-6 right-6 z-20 font-mono text-[9px] tracking-[.35em] text-white/30">
           CODE / BUILD / COMPETE
