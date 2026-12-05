@@ -17,7 +17,7 @@ const Header = () => {
             <div className='w-[150px] absolute top-2 right-5 flex items-center justify-between'>
                 <Image src={'/images/mukti.svg'} alt={'MUKTI'} width={50} height={50} />
                 <a src="https://showdownn.nitdgplug.org/" target='_black' className='z-10'>
-                    <Image src={'/images/showdown.webp'} alt={'Showdown'} width={80} height={80} />
+                    <Image src={'/images/showdown-logo-bgrem.png'} alt={'Showdown'} width={80} height={80} />
                 </a>
             </div>
         </div>

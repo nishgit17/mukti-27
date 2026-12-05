@@ -29,16 +29,18 @@ export default function Home() {
       <Hero />
       <Counter initialCountdown={getCountdownParts()} />
       <Showdown />
-      <SpeakerCards/>
-      <Timeline />
-      <MerchShowcase />
+      <main className="post-showdown relative z-20">
+        <SpeakerCards/>
+        <Timeline />
+        <MerchShowcase />
         {/* <ComingSoon/> */}
       {/* <div className="flex flex-col lg:flex-row justify-center gap-y-16 mb-16">
         <Card />
         <Card2 />
       </div> */}
-      <Sponsors />
-      <AboutUs />
+        <Sponsors />
+        <AboutUs />
+      </main>
     </div>
   );
 }
