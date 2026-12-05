@@ -15,13 +15,13 @@ interface Sponsor {
 const sponsors: Sponsor[] = [
   {
     name: "GeeksforGeeks",
-    logo: "/images/gfg-logo.svg",
+    logo: "/gfg-logo.svg",
     description: "Coding tutorials, interview prep, and tech resources.",
     website: "https://www.geeksforgeeks.org/",
   },
   {
     name: "Unstop",
-    logo: "/images/unstop-logo.svg",
+    logo: "/unstop-logo.svg",
     description: "Opportunities, competitions, and challenges for students & professionals.",
     website: "https://unstop.com/",
   },
