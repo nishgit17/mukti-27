@@ -300,3 +300,11 @@ input[type="number"] {
 .navbar-on-light li a {
   text-shadow: none;
 }
+html {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
