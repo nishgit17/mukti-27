@@ -2,14 +2,13 @@
 
 import Image from "next/image";
 import { useRef } from "react";
+import type { CSSProperties } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 
 const shirtViews = [
   {
     side: "Front",
     src: "/images/merch-front.png",
-    width: 655,
-    height: 686,
     alt: "Front of the black MUKTI 2027 T-shirt, with a small chest emblem and sleeve details",
     detail: "Quiet mark. Violet details.",
     index: "01",
@@ -17,13 +16,30 @@ const shirtViews = [
   {
     side: "Back",
     src: "/images/merch-back.png",
-    width: 595,
-    height: 686,
     alt: "Back of the black MUKTI T-shirt, with a large MUKTI graphic and creator slogan",
     detail: "Make noise. Build things.",
     index: "02",
   },
 ];
+
+const KEYFRAMES = `
+@keyframes merch-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .merch-spin { animation: none !important; }
+}
+`;
+
+const DOT_GRID: CSSProperties = {
+  backgroundImage:
+    "radial-gradient(circle at 70% 25%, rgba(167,139,250,.18), transparent 55%), radial-gradient(rgba(0,0,0,.09) 1px, transparent 1px)",
+  backgroundSize: "100% 100%, 22px 22px",
+};
+
+const HIGHLIGHT: CSSProperties = {
+  backgroundImage: "linear-gradient(transparent 62%, rgba(167,139,250,.38) 62%)",
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
 
 export default function MerchShowcase() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -31,6 +47,7 @@ export default function MerchShowcase() {
     target: sectionRef,
     offset: ["start start", "end end"],
   });
+  // Pinned horizontal rail: the 200%-wide rail slides left by half its width.
   const x = useTransform(scrollYProgress, [0, 1], ["0%", "-50%"]);
 
   return (
@@ -38,53 +55,121 @@ export default function MerchShowcase() {
       ref={sectionRef}
       id="merch"
       aria-label="MUKTI merchandise"
-      className="merch-scroll-section relative h-[200vh] scroll-mt-0 border-y border-white/[.07]"
+      className="merch-scroll-section relative h-[200vh] scroll-mt-0 border-y border-neutral-200"
     >
+      <style>{KEYFRAMES}</style>
+
       <div className="merch-scroll-sticky sticky top-0 h-screen overflow-hidden">
         <motion.div className="merch-scroll-rail flex h-full w-[200%]" style={{ x }}>
           {shirtViews.map((shirt) => (
-            <article key={shirt.side} className="merch-scroll-panel relative flex h-full w-1/2 shrink-0 items-center">
-              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_70%_48%,rgba(116,69,164,.16),transparent_42%)]" />
-              <div className="relative mx-auto grid w-full max-w-7xl items-center gap-8 px-6 pb-8 pt-28 sm:px-12 lg:grid-cols-[.8fr_1.2fr] lg:gap-16 lg:px-20">
-                <div className="relative z-10 text-center lg:text-left">
-                  <p className="section-kicker justify-center lg:justify-start"><span>08</span> MUKTI / Merch</p>
-                  <h2 className="section-title mt-7">Wear the<br className="hidden lg:block" /> signal.</h2>
-                  <p className="mx-auto mt-6 max-w-lg text-sm leading-7 text-[#c9c2cf] sm:text-base lg:mx-0">
-                    The MUKTI 2027 tee, shown front and back. Silver marks meet the violet Showdown artwork.
+            <article
+              key={shirt.side}
+              className="merch-scroll-panel relative flex h-full w-1/2 shrink-0 items-center"
+            >
+              <div className="relative mx-auto grid w-full max-w-7xl items-center gap-8 px-6 pb-16 pt-28 sm:px-12 lg:grid-cols-[.9fr_1.1fr] lg:gap-20 lg:px-20">
+                {/* Copy */}
+                <div className="relative z-10">
+                  <p className="section-kicker">
+                    <span>08</span> MUKTI / Merch
                   </p>
-                  <div className="mt-8 flex items-center justify-center gap-3 text-[10px] uppercase tracking-[0.32em] text-white/45 lg:justify-start">
-                    <span className="h-px w-9 bg-[#9b73b7]/60" />Code · Bleed · Repeat<span className="h-px w-9 bg-[#9b73b7]/60" />
+
+                  <h2 className="section-title mt-6 text-[clamp(3rem,7.5vw,6.5rem)]">
+                    Wear the <span style={HIGHLIGHT}>signal.</span>
+                  </h2>
+
+                  <p className="mt-6 max-w-lg text-sm leading-7 text-neutral-600">
+                    The MUKTI 2027 tee, shown front and back. Silver marks meet the violet Showdown
+                    artwork.
+                  </p>
+
+                  <div className="mt-6 flex items-center gap-3 text-[10px] uppercase tracking-[.32em] text-neutral-500">
+                    <span className="h-px w-9 bg-violet-500/60" />
+                    Code · Bleed · Repeat
+                    <span className="h-px w-9 bg-violet-500/60" />
                   </div>
-                  <div className="mt-10 flex items-center justify-center gap-3 text-[9px] uppercase tracking-[.3em] text-white/35 lg:justify-start">
-                    <span className="text-violet-300">{shirt.index}</span><span className="h-px w-10 bg-violet-400/50" />
-                    {shirt.side} view
+
+                  <div className="mt-8 hidden max-w-lg grid-cols-3 divide-x divide-neutral-200 border-y border-neutral-200 md:grid">
+                    <div className="py-5 pr-4">
+                      <div className="text-3xl font-black tracking-tight text-neutral-950 sm:text-4xl">
+                        {shirt.index}
+                        <span className="text-violet-600">/{pad(shirtViews.length)}</span>
+                      </div>
+                      <div className="mt-2 text-[10px] uppercase tracking-[.22em] text-neutral-500">
+                        {shirt.side} view
+                      </div>
+                    </div>
+                    <div className="px-4 py-5 sm:px-6">
+                      <div className="text-3xl font-black tracking-tight text-neutral-950 sm:text-4xl">
+                        Black
+                      </div>
+                      <div className="mt-2 text-[10px] uppercase tracking-[.22em] text-neutral-500">
+                        Tee
+                      </div>
+                    </div>
+                    <div className="px-4 py-5 sm:px-6">
+                      <div className="text-3xl font-black tracking-tight text-neutral-950 sm:text-4xl">
+                        2027
+                      </div>
+                      <div className="mt-2 text-[10px] uppercase tracking-[.22em] text-neutral-500">
+                        Edition
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div className="relative z-10 mx-auto w-full max-w-[680px]">
-                  <div className={`merch-model-stage merch-model-stage-${shirt.side.toLowerCase()} relative grid min-h-[42vh] place-items-center`}>
-                    <div className="merch-model-aura pointer-events-none absolute left-1/2 top-1/2 h-[64%] w-[54%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-300/20 blur-[70px]" />
-                    <Image
-                      src={shirt.src}
-                      alt={shirt.alt}
-                      width={shirt.width}
-                      height={shirt.height}
-                      priority
-                      className="merch-model-image relative z-10 h-auto max-h-[42vh] w-full object-contain md:max-h-[68vh]"
-                    />
-                  </div>
-                  <div className="mt-5 flex items-center justify-between px-1">
-                    <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">{shirt.side}</h3>
-                    <p className="text-right text-xs tracking-wide text-white/45">{shirt.detail}</p>
+                {/* Shirt card */}
+                <div className="relative z-10 mx-auto w-full">
+                  <div className="relative mx-auto aspect-square h-[min(36vh,20rem)] overflow-hidden rounded-[2rem] border border-neutral-200 bg-neutral-50 md:h-[min(52vh,30rem)] lg:h-[min(62vh,38rem)]">
+                    <div aria-hidden="true" className="absolute inset-0" style={DOT_GRID} />
+
+                    <div
+                      aria-hidden="true"
+                      className="merch-spin absolute inset-[5%] rounded-full border border-dashed border-neutral-300"
+                      style={{ animation: "merch-spin 70s linear infinite" }}
+                    >
+                      <span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500 shadow-[0_0_16px_rgba(139,92,246,.8)]" />
+                    </div>
+
+                    <div className="absolute inset-[10%]">
+                      <Image
+                        src={shirt.src}
+                        alt={shirt.alt}
+                        fill
+                        priority
+                        sizes="(min-width: 1024px) 40vw, 80vw"
+                        className="object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.18)]"
+                      />
+                    </div>
+
+                    <span className="absolute bottom-5 left-5 rounded-full border border-neutral-200 bg-white/85 px-4 py-2 text-[9px] uppercase tracking-[.3em] text-neutral-700 backdrop-blur">
+                      {shirt.side} / {shirt.detail.replace(/\.$/, "")}
+                    </span>
+
+                    <span className="absolute right-5 top-5 grid h-12 w-12 place-items-center rounded-full bg-neutral-950 font-mono text-xs text-white">
+                      {shirt.index}
+                    </span>
                   </div>
                 </div>
               </div>
-              <p className="absolute bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] uppercase tracking-[.35em] text-white/30">
-                Scroll to explore <span className="ml-2 text-violet-300">↓</span>
-              </p>
             </article>
           ))}
         </motion.div>
+
+        {/* Scroll progress (stays put while the rail moves) */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-7 flex items-center justify-center gap-4 px-6">
+          <span className="text-[9px] uppercase tracking-[.35em] text-neutral-400">
+            Scroll to explore <span className="ml-2 text-violet-600">↓</span>
+          </span>
+          <span className="relative h-px w-24 bg-neutral-200 sm:w-40">
+            <motion.span
+              className="absolute inset-0 origin-left bg-violet-500"
+              style={{ scaleX: scrollYProgress }}
+            />
+          </span>
+          <span className="font-mono text-[10px] tracking-wider text-neutral-400">
+            {pad(shirtViews.length)}
+          </span>
+        </div>
       </div>
     </section>
   );
