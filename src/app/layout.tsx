@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter,Poppins } from "next/font/google";
 import "./globals.css";
 import SmoothScroll from "@/components/ui/SmoothScroll";
+import "@fontsource/archivo-black/latin.css";
 
 const inter = Poppins({ weight:"400",subsets: ["latin"] });
 

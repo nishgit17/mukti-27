@@ -62,14 +62,15 @@ export default function MerchShowcase() {
                 </div>
 
                 <div className="relative z-10 mx-auto w-full max-w-[680px]">
-                  <div className="merch-scroll-image overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#e9e8e6] shadow-[0_30px_90px_rgba(0,0,0,.5)]">
+                  <div className={`merch-model-stage merch-model-stage-${shirt.side.toLowerCase()} relative grid min-h-[42vh] place-items-center`}>
+                    <div className="merch-model-aura pointer-events-none absolute left-1/2 top-1/2 h-[64%] w-[54%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-300/20 blur-[70px]" />
                     <Image
                       src={shirt.src}
                       alt={shirt.alt}
                       width={shirt.width}
                       height={shirt.height}
                       priority
-                      className="h-auto max-h-[36vh] w-full object-contain md:max-h-[62vh]"
+                      className="merch-model-image relative z-10 h-auto max-h-[42vh] w-full object-contain md:max-h-[68vh]"
                     />
                   </div>
                   <div className="mt-5 flex items-center justify-between px-1">

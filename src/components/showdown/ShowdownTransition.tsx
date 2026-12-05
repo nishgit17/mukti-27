@@ -381,7 +381,7 @@ export default function ShowdownTransition() {
         {/* Top-left corner text */}
         <p
           ref={eyebrowRef}
-          className="pointer-events-none absolute left-[4vw] top-[clamp(6rem,14vh,10rem)] z-20 text-left text-[clamp(2.25rem,5.2vw,6rem)] font-black uppercase leading-[.82] tracking-[-.065em] text-[#f1f1f1]"
+          className="showdown-corner-text pointer-events-none absolute left-[4vw] top-[clamp(6rem,14vh,10rem)] z-20 text-left text-[clamp(2.25rem,5.2vw,6rem)] font-black uppercase leading-[.82] tracking-[-.065em] text-[#f1f1f1]"
         >
           Outcode
           <br />
@@ -391,9 +391,9 @@ export default function ShowdownTransition() {
         {/* Bottom-right corner text */}
         <p
           ref={hintRef}
-          className="pointer-events-none absolute bottom-[8vh] right-[4vw] z-20 text-right text-[clamp(2.25rem,5.2vw,6rem)] font-black uppercase leading-[.82] tracking-[-.065em] text-[#f1f1f1]"
+          className="showdown-corner-text pointer-events-none absolute bottom-[8vh] right-[4vw] z-20 text-right text-[clamp(2.25rem,5.2vw,6rem)] font-black uppercase leading-[.82] tracking-[-.065em] text-[#f1f1f1]"
         >
-          Code. Bleed.
+          Code.Bleed.
           <br />
           <span className="text-[#a77bff]">Repeat.</span>
         </p>

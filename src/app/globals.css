@@ -35,6 +35,13 @@ body {
 .showdown-transition-wash { background:#120b1a; will-change:transform; }
 .showdown-transition-title { will-change:transform,opacity,filter; }
 .showdown-transition-focus { font-size:min(74svh,70vw); will-change:transform,opacity,color; }
+.showdown-corner-text {
+  font-family:"Archivo Black", sans-serif;
+  font-weight:400;
+  -webkit-text-stroke:.5px currentColor;
+  paint-order:stroke fill;
+  text-shadow:0 2px 18px rgba(255,255,255,.08);
+}
 .showdown-feature { background:#fff; isolation:isolate; }
 .showdown-feature-content { width:100%; max-width:none; background:#fff; color:#17131d; }
 .showdown-feature-content .section-kicker { color:#655b6d; }
@@ -161,6 +168,14 @@ body {
   transition: transform 450ms ease, filter 450ms ease;
   filter: drop-shadow(0 22px 34px rgba(120, 82, 145, 0.08));
 }
+
+.merch-model-stage { perspective:1500px; transform-style:preserve-3d; }
+.merch-model-image { transform-style:preserve-3d; mix-blend-mode:multiply; filter:drop-shadow(0 30px 26px rgba(22,12,32,.2)); animation:merch-model-float 6s ease-in-out infinite; transition:transform .75s cubic-bezier(.2,.75,.2,1),filter .75s ease; }
+.merch-model-stage-front .merch-model-image { transform:rotateY(-10deg) rotateX(3deg) translateZ(24px); }
+.merch-model-stage-back .merch-model-image { transform:rotateY(10deg) rotateX(3deg) translateZ(24px); animation-delay:-2.5s; }
+.merch-model-stage:hover .merch-model-image { transform:rotateY(0deg) rotateX(0deg) translateZ(38px) scale(1.035); filter:drop-shadow(0 42px 30px rgba(100,55,155,.24)); }
+@keyframes merch-model-float { 0%,100% { translate:0 0; } 50% { translate:0 -12px; } }
+@media (prefers-reduced-motion: reduce) { .merch-model-image { animation:none; transition:none; } }
 
 .hero-stage::after {
   content: "";
