@@ -306,15 +306,15 @@ export default function Hero() {
         </div>
       </div>
 
-      <div className="pointer-events-none absolute left-1/2 top-[calc(32%+2rem)] -translate-x-1/2 -translate-y-1/2 transform-gpu overflow-hidden rounded-full blur-[100px]">
+      <div className="hero-glow-primary pointer-events-none absolute left-1/2 top-[calc(32%+2rem)] -translate-x-1/2 -translate-y-1/2 transform-gpu overflow-hidden rounded-full blur-[100px]">
         <div className="relative -z-10 aspect-[1] h-[21rem] max-w-[21rem] animate-blob rounded-full bg-gradient-to-tr from-[#6a64f1] to-[#a855f7] opacity-30" />
       </div>
 
-      <div className="pointer-events-none absolute left-1/2 top-[calc(32%+2rem)] -translate-x-1/2 -translate-y-1/2 transform-gpu overflow-hidden rounded-full blur-[100px]">
+      <div className="hero-glow-extra pointer-events-none absolute left-1/2 top-[calc(32%+2rem)] -translate-x-1/2 -translate-y-1/2 transform-gpu overflow-hidden rounded-full blur-[100px]">
         <div className="relative -z-10 aspect-[1] h-[21rem] max-w-[21rem] animate-blob rounded-full bg-gradient-to-tr from-[#6a64f1] to-[#a855f7] opacity-30" />
       </div>
 
-      <div className="pointer-events-none absolute left-1/2 top-[calc(32%+2rem)] -translate-x-1/2 -translate-y-1/2 transform-gpu overflow-hidden rounded-full blur-[100px]">
+      <div className="hero-glow-extra pointer-events-none absolute left-1/2 top-[calc(32%+2rem)] -translate-x-1/2 -translate-y-1/2 transform-gpu overflow-hidden rounded-full blur-[100px]">
         <div className="relative -z-10 aspect-[1] h-[21rem] max-w-[21rem] animate-blob rounded-full bg-gradient-to-tr from-[#6a64f1] to-[#a855f7] opacity-30" />
       </div>
     </section>

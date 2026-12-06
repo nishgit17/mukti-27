@@ -156,6 +156,8 @@ body {
   .count-dial { transform:none; }
   .timeline .container > div:first-child + div { position:static; justify-content:flex-start; margin:24px 0 36px; }
   body { background-attachment: scroll; }
+  .hero-glow-primary { opacity:.55; filter:blur(72px); }
+  .hero-glow-extra { display:none; }
 }
 
 ::selection {

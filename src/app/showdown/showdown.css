@@ -376,6 +376,132 @@ body:has(.showdown-page)::-webkit-scrollbar,
 @media (max-width: 600px) { .sd-partners { grid-template-columns: 1fr; } .sd-partner { min-height: 300px; } }
 @media (prefers-reduced-motion: reduce) { .sd-halo { animation: none !important; } }
 
+/* Small-screen nav and end-card cleanup */
+@media (max-width: 760px) {
+  .sd-nav {
+    width: calc(100% - 24px);
+    padding: 7px 10px 7px 12px;
+  }
+  .sd-mark {
+    flex: 0 0 auto;
+    gap: 7px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    font-size: clamp(11px, 3.2vw, 14px);
+  }
+  .sd-mark img { flex: 0 0 auto; width: 27px; height: 27px; }
+  .sd-mark b { flex: 0 0 auto; }
+  .sd-nav-r { flex: 0 0 auto; gap: 10px; }
+  .sd-menu-btn { flex: 0 0 auto; white-space: nowrap; overflow-wrap: normal; font-size: 10px; letter-spacing: .1em; }
+  .sd-final { min-height: 76svh; gap: 18px; padding-block: 48px 36px; }
+  .sd-join { width: min(68vw, 320px); font-size: clamp(1.6rem, 7vw, 2.5rem); }
+  .sd-footer-top { gap: 12px 18px; padding-block: 26px; font-size: 11px; }
+  .sd-footer-bot { gap: 8px 14px; padding-block: 18px; font-size: 10px; }
+}
+
+@media (max-width: 380px) {
+  .sd-nav { width: calc(100% - 16px); padding-inline: 9px; }
+  .sd-mark { gap: 5px; font-size: 10px; }
+  .sd-mark img { width: 24px; height: 24px; }
+  .sd-nav-r { gap: 7px; }
+  .sd-menu-btn { font-size: 9px; }
+}
+
+/* Touch-friendly menu trigger and a stable, aligned mobile menu. */
+@media (max-width: 760px) {
+  .sd-nav { isolation: isolate; }
+  .sd-nav-r { align-self: stretch; }
+  .sd-menu-btn {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    min-width: 48px;
+    min-height: 44px;
+    place-items: center;
+    padding: 0 8px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sd-menu-btn .sd-roll {
+    display: block;
+    overflow: visible;
+    line-height: 1.2;
+    pointer-events: none;
+  }
+  .sd-menu-btn .sd-roll::after { display: none; }
+  .sd-menu-btn .sd-roll > span,
+  .sd-menu-btn:hover .sd-roll > span,
+  .sd-menu-btn:focus-visible .sd-roll > span { transform: none; }
+
+  .sd-menu {
+    justify-content: center;
+    gap: 0;
+    padding: max(84px, calc(env(safe-area-inset-top) + 72px)) 24px max(32px, env(safe-area-inset-bottom));
+  }
+  .sd-menu a {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+    width: 100%;
+    min-height: 58px;
+    padding: 7px 0;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    font-size: clamp(1.65rem, 7.8vw, 2.35rem);
+    line-height: 1;
+    letter-spacing: -.045em;
+  }
+  .sd-menu a small { font-size: 10px; }
+  .sd-menu a:hover { padding-left: 0; }
+  .sd-menu-x {
+    top: max(16px, env(safe-area-inset-top));
+    right: 18px;
+    width: 48px;
+    height: 48px;
+    touch-action: manipulation;
+  }
+}
+
+/* Timeline cards use a clean vertical flow on touch screens. */
+@media (max-width: 760px) {
+  .sd-timeline { overflow: visible; padding-bottom: 48px; }
+  .sd-tl-vp { height: auto !important; min-height: 0 !important; overflow: visible; }
+  .sd-tl-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100% !important;
+    height: auto !important;
+    align-items: stretch;
+    gap: 16px;
+    padding-inline: var(--pad);
+    transform: none !important;
+    will-change: auto;
+  }
+  .sd-tl-row > .sd-ms,
+  .sd-tl-row > .sd-ms:nth-of-type(n) {
+    width: 100% !important;
+    min-height: 0;
+    gap: 10px;
+    padding: 20px;
+    opacity: 1 !important;
+    translate: 0 0 !important;
+    transform: none !important;
+  }
+  .sd-ms-n { display: none; }
+  .sd-ms > .sd-meta { position: relative; z-index: 1; font-size: 10px; letter-spacing: .1em; }
+  .sd-ms h3 { position: relative; z-index: 1; max-width: 100%; font-size: clamp(1.05rem, 5vw, 1.35rem); line-height: 1.2; overflow-wrap: break-word; }
+  .sd-ms p { position: relative; z-index: 1; font-size: 14px; line-height: 1.55; overflow-wrap: break-word; }
+  .sd-nebula { filter: blur(72px); animation-duration: 34s; }
+  .sd-gridfx { animation: none; background-size: 84px 84px; }
+  .sd-card-glow::before { display: none; }
+  .sd-tile, .sd-pz { backdrop-filter: none; }
+  .sd-nav { backdrop-filter: blur(10px); }
+  .sd-marquee-track { animation: sd-mobile-marquee 48s linear infinite; }
+}
+
+@keyframes sd-mobile-marquee { to { transform: translateX(-25%); } }
+
 /* ===== ROUND 3: timeline ===== */
 .sd-tl-svg .sd-tl-base { stroke: #ffffff44; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 2 12; animation: sd-flow 1.2s linear infinite; }
 .sd-comet { width: 16px; height: 16px; }

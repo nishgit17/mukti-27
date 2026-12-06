@@ -33,11 +33,14 @@ function Stars() {
     const c = ref.current, ctx = c?.getContext("2d");
     if (!c || !ctx) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const stars = Array.from({ length: innerWidth < 760 ? 50 : 130 }, (_, i) => ({ x: Math.random(), y: Math.random(), d: (i % 3) + 1, p: Math.random() * 6.28 }));
+    const mobile = matchMedia("(max-width: 760px)").matches;
+    const stars = Array.from({ length: mobile ? 32 : 130 }, (_, i) => ({ x: Math.random(), y: Math.random(), d: (i % 3) + 1, p: Math.random() * 6.28 }));
     const col = ["", "#8A8FA3", "#F2F3F7", "#5CE1FF"];
-    let w = 0, h = 0, raf = 0;
-    const size = () => { const dpr = Math.min(devicePixelRatio || 1, 1.5); w = innerWidth; h = innerHeight; c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    let w = 0, h = 0, raf = 0, lastDraw = 0;
+    const size = () => { const dpr = Math.min(devicePixelRatio || 1, mobile ? 1.25 : 1.5); w = innerWidth; h = innerHeight; c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
     const draw = (t: number) => {
+      if (mobile && t - lastDraw < 33) { raf = requestAnimationFrame(draw); return; }
+      lastDraw = t;
       ctx.clearRect(0, 0, w, h);
       for (const s of stars) {
         const stretch = Math.min(28, (Math.abs(fx.vel) * 0.5 + fx.boost) * s.d * 0.35);
@@ -62,10 +65,13 @@ function Portal({ hot }: { hot: MutableRefObject<boolean> }) {
     const c = ref.current, ctx = c?.getContext("2d");
     if (!c || !ctx) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ps = Array.from({ length: innerWidth < 760 ? 50 : 140 }, () => ({ a: Math.random() * 6.28, r: Math.random(), s: Math.random() * 0.6 + 0.4 }));
-    let w = 0, h = 0, raf = 0, vis = false;
-    const size = () => { const dpr = Math.min(devicePixelRatio || 1, 1.5), r = c.getBoundingClientRect(); w = r.width; h = r.height; c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-    const draw = () => {
+    const mobile = matchMedia("(max-width: 760px)").matches;
+    const ps = Array.from({ length: mobile ? 28 : 140 }, () => ({ a: Math.random() * 6.28, r: Math.random(), s: Math.random() * 0.6 + 0.4 }));
+    let w = 0, h = 0, raf = 0, vis = false, lastDraw = 0;
+    const size = () => { const dpr = Math.min(devicePixelRatio || 1, mobile ? 1.25 : 1.5), r = c.getBoundingClientRect(); w = r.width; h = r.height; c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    const draw = (time: number) => {
+      if (mobile && time - lastDraw < 33) { raf = requestAnimationFrame(draw); return; }
+      lastDraw = time;
       ctx.clearRect(0, 0, w, h);
       const R = Math.hypot(w, h) / 2;
       for (const p of ps) {
@@ -125,15 +131,16 @@ export default function ShowdownPage() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // Lenis + GSAP sync. The ticker also drives the velocity-reactive marquee.
-    const lenis = new Lenis({ lerp: 0.08, smoothWheel: !reduced });
+    const mobile = matchMedia("(max-width: 760px)").matches;
+    const lenis = mobile ? null : new Lenis({ lerp: 0.08, smoothWheel: !reduced });
     lenisRef.current = lenis;
-    lenis.on("scroll", (l: Lenis) => { fx.vel = l.velocity; ScrollTrigger.update(); });
+    lenis?.on("scroll", (l: Lenis) => { fx.vel = l.velocity; ScrollTrigger.update(); });
     const strip = root.querySelector<HTMLElement>(".sd-marquee-track")!;
     const fxEls = Array.from(root.querySelectorAll<HTMLElement>(".sd-head, .sd-bento, .sd-prize, .sd-partners, .sd-judges")), h2s = Array.from(root.querySelectorAll<HTMLElement>(".sd-h2"));
     const extra: SplitText[] = [];
     let mx = 0, dir = 1, lastSv = 0;
     const tick = (t: number) => {
-      lenis.raf(t * 1000);
+      lenis?.raf(t * 1000);
       if (reduced) return;
       if (Math.abs(fx.vel) > 0.2) dir = Math.sign(fx.vel);
       mx -= dir * (0.7 + Math.abs(fx.vel) * 0.9);
@@ -144,8 +151,10 @@ export default function ShowdownPage() {
       const sv = gsap.utils.clamp(-14, 14, fx.vel * 0.6);
       if (sv || lastSv) { gsap.set(h2s, { "--v": sv }); gsap.set(fxEls, { skewY: sv * 0.18 }); lastSv = sv; }
     };
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
+    if (!mobile) {
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+    }
     CustomEase.create("hero", "M0,0 C0.16,1 0.3,1 1,1");
     const word = root.querySelector<HTMLElement>(".sd-footer-word")!;
     const fit = () => { const box = word.parentElement!, cs = getComputedStyle(box); word.style.fontSize = "100px"; word.style.fontSize = (98 * (box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight))) / word.offsetWidth + "px"; };
@@ -160,11 +169,11 @@ export default function ShowdownPage() {
       split = new SplitText(".sd-title .m", { type: "chars", charsClass: "sd-char" });
       if (reduced) { gsap.set(".sd-pre", { display: "none" }); locked.current = false; }
       else {
-        lenis.stop();
+        lenis?.stop();
         gsap.set(split.chars, { yPercent: 115, rotate: 7, opacity: 0 });
         gsap.set(".sd-hero-in > *", { y: 20, opacity: 0 });
         const n = root.querySelector<HTMLElement>(".sd-pre-n")!, o = { v: 0 };
-        gsap.timeline({ onComplete: () => { locked.current = false; lenis.start(); ScrollTrigger.refresh(); } })
+        gsap.timeline({ onComplete: () => { locked.current = false; lenis?.start(); ScrollTrigger.refresh(); } })
           .to(o, { v: 100, duration: 1.2, ease: "power2.inOut", onUpdate: () => { n.textContent = String(Math.round(o.v)).padStart(3, "0"); } })
           .to(".sd-pre-n, .sd-pre-logo, .sd-boot", { opacity: 0, duration: 0.2 })
           .to(".sd-pre-a", { yPercent: -100, duration: 0.8, ease: "power4.inOut" }, "<")
@@ -290,7 +299,7 @@ export default function ShowdownPage() {
       return () => removeEventListener("load", refresh);
     }, page);
 
-    return () => { mm.revert(); ctx.revert(); split?.revert(); extra.forEach((s) => s.revert()); removeEventListener("resize", fit); gsap.ticker.remove(tick); gsap.ticker.lagSmoothing(500, 33); lenis.destroy(); };
+    return () => { mm.revert(); ctx.revert(); split?.revert(); extra.forEach((s) => s.revert()); removeEventListener("resize", fit); if (!mobile) { gsap.ticker.remove(tick); gsap.ticker.lagSmoothing(500, 33); } lenis?.destroy(); };
   }, []);
 
 const about = event.tagline.split(" ");
