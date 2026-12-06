@@ -2,6 +2,7 @@
 
 import "./showdown.css";
 import "lenis/dist/lenis.css";
+import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import gsap from "gsap";
@@ -318,7 +319,6 @@ const about = event.tagline.split(" ");
         <a href="#home" className="sd-mark"><img src="/showdown-logo.png" alt="" />SHOWDOWNN <b>2.0</b></a>
         <div className="sd-nav-r">
           <button className="sd-menu-btn" onClick={() => setMenu(true)} aria-label="Open menu"><span className="sd-roll" data-t="Menu"><span>Menu</span></span></button>
-          <a className="sd-btn sd-btn-sm" href={event.registrationUrl} target="_blank" rel="noreferrer" data-magnetic>Register <ArrowUpRight size={14} /></a>
         </div>
       </nav>
 
@@ -338,7 +338,7 @@ const about = event.tagline.split(" ");
         <div className="sd-hero-in">
           <p className="sd-meta">Showdownn 2.0 · Mukti 2027 · Coming soon · Date [PLACEHOLDER] · NIT Durgapur</p>
           <p className="sd-meta sd-dim">Previous edition · {event.dates}</p>
-          <a className="sd-btn sd-glow" href={event.registrationUrl} target="_blank" rel="noreferrer" data-magnetic>Register <ArrowUpRight size={16} /></a>
+          <Link className="sd-btn sd-glow" href="/register" data-magnetic>Register <ArrowUpRight size={16} /></Link>
         </div>
       </section>
 
