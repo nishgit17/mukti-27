@@ -35,8 +35,7 @@ export const BackgroundGradientAnimation = ({
 }) => {
   const interactiveRef = useRef<HTMLDivElement>(null);
 
-  const [curX, setCurX] = useState(0);
-  const [curY, setCurY] = useState(0);
+  const current = useRef({ x: 0, y: 0 });
   const [tgX, setTgX] = useState(0);
   const [tgY, setTgY] = useState(0);
   useEffect(() => {
@@ -56,21 +55,36 @@ export const BackgroundGradientAnimation = ({
     document.body.style.setProperty("--pointer-color", pointerColor);
     document.body.style.setProperty("--size", size);
     document.body.style.setProperty("--blending-value", blendingValue);
-  }, []);
+  }, [
+    blendingValue,
+    fifthColor,
+    firstColor,
+    fourthColor,
+    gradientBackgroundEnd,
+    gradientBackgroundStart,
+    pointerColor,
+    secondColor,
+    size,
+    thirdColor,
+  ]);
 
   useEffect(() => {
-    function move() {
-      if (!interactiveRef.current) {
-        return;
-      }
-      setCurX(curX + (tgX - curX) / 20);
-      setCurY(curY + (tgY - curY) / 20);
-      interactiveRef.current.style.transform = `translate(${Math.round(
-        curX
-      )}px, ${Math.round(curY)}px)`;
-    }
+    const element = interactiveRef.current;
+    if (!element) return;
 
-    move();
+    let frame = 0;
+    const move = () => {
+      current.current.x += (tgX - current.current.x) / 20;
+      current.current.y += (tgY - current.current.y) / 20;
+      element.style.transform = `translate(${Math.round(current.current.x)}px, ${Math.round(current.current.y)}px)`;
+
+      if (Math.abs(tgX - current.current.x) > 0.5 || Math.abs(tgY - current.current.y) > 0.5) {
+        frame = requestAnimationFrame(move);
+      }
+    };
+
+    frame = requestAnimationFrame(move);
+    return () => cancelAnimationFrame(frame);
   }, [tgX, tgY]);
 
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {

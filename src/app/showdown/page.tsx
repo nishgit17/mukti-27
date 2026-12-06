@@ -180,7 +180,10 @@ export default function ShowdownPage() {
         const o = { v: 0 };
         gsap.to(o, { v: Number(el.dataset.value), duration: 1.8, ease: "power3.out", onUpdate: () => { el.textContent = Math.round(o.v).toLocaleString("en-IN"); }, scrollTrigger: once(el) });
       });
-      gsap.fromTo(".sd-ring-p", { strokeDashoffset: 264 }, { strokeDashoffset: 132, duration: 1.8, ease: "power3.out", scrollTrigger: once(".sd-ring") });
+      const ring = root.querySelector<SVGElement>(".sd-ring");
+      if (ring) {
+        gsap.fromTo(".sd-ring-p", { strokeDashoffset: 264 }, { strokeDashoffset: 132, duration: 1.8, ease: "power3.out", scrollTrigger: once(ring) });
+      }
       /* round 4: 3D heading reveals, decode labels, live HUD */
       const GL = "01<>/#$%&";
       const scr = (el: HTMLElement, text: string) => { const o = { p: 0 }; gsap.to(o, { p: 1, duration: 0.9, ease: "none", onUpdate: () => { const k = Math.floor(o.p * text.length); el.textContent = text.slice(0, k) + Array.from(text.slice(k), (c) => (c === " " ? " " : GL[Math.floor(Math.random() * GL.length)])).join(""); }, onComplete: () => { el.textContent = text; } }); };
