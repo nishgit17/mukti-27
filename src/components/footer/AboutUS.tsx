@@ -112,7 +112,7 @@ export default function AboutUs() {
     <section id="about" className="relative z-20 scroll-mt-28">
       <style>{KEYFRAMES}</style>
 
-      <div className="mx-auto max-w-7xl px-6 pb-10 pt-24 sm:px-12 sm:pt-32 lg:px-20">
+      <div className="mx-auto max-w-7xl px-5 pb-8 pt-16 sm:px-12 sm:pb-10 sm:pt-32 lg:px-20">
         {/* Header */}
         <div className="flex items-end justify-between gap-6">
           <div>
@@ -121,7 +121,7 @@ export default function AboutUs() {
                 <span>07</span> About
               </p>
             </Reveal>
-            <h2 className="section-title mt-6 text-[clamp(3.5rem,11vw,10rem)]">
+            <h2 className="section-title mt-5 text-[clamp(2.7rem,11vw,4.2rem)] sm:mt-6 sm:text-[clamp(3.5rem,11vw,10rem)]">
               <RiseText>About Us</RiseText>
             </h2>
           </div>
@@ -134,7 +134,7 @@ export default function AboutUs() {
         </div>
 
         {/* Body */}
-        <div className="mt-14 grid items-center gap-12 lg:grid-cols-[1.1fr_.9fr] lg:gap-20">
+        <div className="mt-10 grid items-center gap-8 sm:mt-14 sm:gap-12 lg:grid-cols-[1.1fr_.9fr] lg:gap-20">
           {/* Copy */}
           <div className="lg:pr-4">
             <Reveal>
@@ -159,10 +159,10 @@ export default function AboutUs() {
             </Reveal>
 
             <Reveal delay={240}>
-              <div className="mt-10 grid max-w-xl grid-cols-3 divide-x divide-neutral-200 border-y border-neutral-200">
+              <div className="mt-8 grid max-w-xl grid-cols-3 divide-x divide-neutral-200 border-y border-neutral-200 sm:mt-10">
                 {STATS.map((stat) => (
-                  <div key={stat.label} className="px-4 py-6 first:pl-0 sm:px-6">
-                    <div className="text-3xl font-black tracking-tight text-neutral-950 sm:text-4xl">
+                  <div key={stat.label} className="min-w-0 px-2 py-5 first:pl-0 sm:px-6 sm:py-6">
+                    <div className="text-2xl font-black tracking-tight text-neutral-950 sm:text-4xl">
                       {stat.value}
                       <span className="text-violet-600">{stat.suffix}</span>
                     </div>

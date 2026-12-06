@@ -381,7 +381,7 @@ export default function ShowdownTransition() {
         {/* Top-left corner text */}
         <p
           ref={eyebrowRef}
-          className="showdown-corner-text pointer-events-none absolute left-[4vw] top-[clamp(6rem,14vh,10rem)] z-20 text-left text-[clamp(2.25rem,5.2vw,6rem)] font-black uppercase leading-[.82] tracking-[-.065em] text-[#f1f1f1]"
+          className="showdown-corner-text pointer-events-none absolute left-[4vw] top-[clamp(5rem,12vh,10rem)] z-20 text-left text-[clamp(1.7rem,5.2vw,6rem)] font-black uppercase leading-[.82] tracking-[-.065em] text-[#f1f1f1] sm:top-[clamp(6rem,14vh,10rem)] sm:text-[clamp(2.25rem,5.2vw,6rem)]"
         >
           Outcode
           <br />
@@ -391,7 +391,7 @@ export default function ShowdownTransition() {
         {/* Bottom-right corner text */}
         <p
           ref={hintRef}
-          className="showdown-corner-text pointer-events-none absolute bottom-[8vh] right-[4vw] z-20 text-right text-[clamp(2.25rem,5.2vw,6rem)] font-black uppercase leading-[.82] tracking-[-.065em] text-[#f1f1f1]"
+          className="showdown-corner-text pointer-events-none absolute bottom-[5vh] right-[4vw] z-20 text-right text-[clamp(1.7rem,5.2vw,6rem)] font-black uppercase leading-[.82] tracking-[-.065em] text-[#f1f1f1] sm:bottom-[8vh] sm:text-[clamp(2.25rem,5.2vw,6rem)]"
         >
           Code.Bleed.
           <br />
@@ -411,7 +411,7 @@ export default function ShowdownTransition() {
             textAnchor="middle"
             dominantBaseline="alphabetic"
             textRendering="geometricPrecision"
-            className="showdown-transition-title fill-white text-[clamp(2rem,8vw,7.2rem)] font-black uppercase leading-none tracking-[-.075em]"
+            className="showdown-transition-title fill-white text-[clamp(1.25rem,8vw,7.2rem)] font-black uppercase leading-none tracking-[-.075em] sm:text-[clamp(2rem,8vw,7.2rem)]"
           >
             <tspan>{beforeO}</tspan>
             <tspan ref={targetORef}>{targetChar}</tspan>

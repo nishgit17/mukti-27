@@ -216,7 +216,7 @@ export default function Hero() {
   return (
     <section
       ref={sectionRef}
-      className="hero-anim reference-hero relative min-h-[760px] overflow-hidden px-6 pb-12 pt-32 sm:px-12 lg:px-[7.5%]"
+      className="hero-anim reference-hero relative min-h-[min(100svh,760px)] overflow-hidden px-4 pb-8 pt-24 sm:min-h-[760px] sm:px-12 sm:pb-12 sm:pt-32 lg:px-[7.5%]"
     >
       <style>{INTRO_CSS}</style>
       <noscript>
@@ -224,10 +224,10 @@ export default function Hero() {
       </noscript>
 
       <div className="hero-grid absolute inset-0" />
-      <div className="relative z-10 mx-auto flex max-w-7xl flex-col justify-between gap-16">
+        <div className="relative z-10 mx-auto flex max-w-7xl flex-col justify-between gap-10 sm:gap-16">
         <div
           data-fade
-          className="flex justify-between border-b border-white/10 pb-6 pt-2 text-[9px] uppercase tracking-[.3em] text-white/45 sm:text-[10px]"
+          className="flex justify-between gap-4 border-b border-white/10 pb-4 pt-2 text-[8px] uppercase tracking-[.18em] text-white/45 sm:gap-0 sm:pb-6 sm:text-[10px] sm:tracking-[.3em]"
         >
           <span>NIT Durgapur · Est. 2003</span>
           <span>Open source / open future</span>
@@ -288,7 +288,7 @@ export default function Hero() {
 
           <div
             data-fade
-            className="mt-10 flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between"
+            className="mt-7 flex flex-col items-start gap-6 sm:mt-10 sm:flex-row sm:items-center sm:justify-between"
           >
             <p className="max-w-md text-sm leading-7 text-[#b9a9c9] sm:text-base">
               A gathering of makers, hackers, and open-source believers. Build beyond the expected.
@@ -298,7 +298,7 @@ export default function Hero() {
 
         <div
           data-fade
-          className="flex justify-between border-t border-white/10 pt-5 text-[9px] uppercase tracking-[.28em] text-white/50 sm:text-[10px]"
+          className="flex flex-wrap justify-center gap-x-5 gap-y-2 border-t border-white/10 pt-4 text-center text-[8px] uppercase tracking-[.16em] text-white/50 sm:flex-nowrap sm:justify-between sm:gap-0 sm:pt-5 sm:text-[10px] sm:tracking-[.28em]"
         >
           <span>Code · Build · Compete</span>
           <span>22 — 01 — 2027</span>

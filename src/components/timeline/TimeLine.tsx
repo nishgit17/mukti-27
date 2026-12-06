@@ -223,7 +223,7 @@ export default function Timeline() {
     <section id="schedule" className="timeline relative z-20 scroll-mt-28">
       <style>{KEYFRAMES}</style>
 
-      <div className="mx-auto max-w-7xl px-6 py-24 sm:px-12 sm:py-32 lg:px-20">
+      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-12 sm:py-32 lg:px-20">
         {/* Header */}
         <div className="flex items-end justify-between gap-6">
           <div>
@@ -232,7 +232,7 @@ export default function Timeline() {
                 <span>05</span> Timeline
               </p>
             </Reveal>
-            <h2 className="section-title mt-6 text-[clamp(3.5rem,11vw,10rem)]">
+            <h2 className="section-title mt-5 text-[clamp(2.7rem,11vw,4.2rem)] sm:mt-6 sm:text-[clamp(3.5rem,11vw,10rem)]">
               <RiseText>MUKTI Schedule</RiseText>
             </h2>
           </div>
@@ -291,7 +291,7 @@ export default function Timeline() {
                 style={{ animation: "timeline-pop .6s ease-out both" }}
               >
                 <span className="text-[10px] uppercase tracking-[.45em] text-violet-600">Day</span>
-                <span className="text-[clamp(7rem,22vw,15rem)] font-black leading-[.9] tracking-tight text-neutral-950">
+                <span className="text-[clamp(5rem,22vw,9rem)] font-black leading-[.9] tracking-tight text-neutral-950 sm:text-[clamp(7rem,22vw,15rem)]">
                   {dayNo}
                 </span>
                 <span className="mt-4 font-mono text-[11px] uppercase tracking-[.3em] text-neutral-500">
@@ -324,12 +324,12 @@ export default function Timeline() {
             </Reveal>
 
             <Reveal delay={160}>
-              <div className="mt-10 grid grid-cols-3 divide-x divide-neutral-200 border-y border-neutral-200">
+              <div className="mt-8 grid grid-cols-3 divide-x divide-neutral-200 border-y border-neutral-200 sm:mt-10">
                 {stats.map((stat) => (
-                  <div key={stat.label} className="px-4 py-6 first:pl-0 sm:px-6">
-                    <div className="text-3xl font-black tracking-tight text-neutral-950 sm:text-4xl">
+                  <div key={stat.label} className="min-w-0 px-2 py-5 first:pl-0 sm:px-6 sm:py-6">
+                    <div className="text-[clamp(1.1rem,5vw,2rem)] font-black tracking-tight text-neutral-950 sm:text-4xl">
                       {stat.value}
-                      <span className="ml-1 text-xl text-violet-600 sm:text-2xl">{stat.suffix}</span>
+                      <span className="ml-0.5 text-sm text-violet-600 sm:ml-1 sm:text-2xl">{stat.suffix}</span>
                     </div>
                     <div className="mt-2 text-[10px] uppercase tracking-[.22em] text-neutral-500">
                       {stat.label}

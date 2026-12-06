@@ -114,7 +114,7 @@ export default function Showdown() {
       <style>{KEYFRAMES}</style>
       <ShowdownTransition />
 
-      <div className="showdown-feature-content mx-auto max-w-7xl scroll-mt-28 px-6 py-24 sm:px-12 sm:py-32 lg:px-20">
+      <div className="showdown-feature-content mx-auto max-w-7xl scroll-mt-28 px-5 py-16 sm:px-12 sm:py-32 lg:px-20">
         {/* Header */}
         <div className="flex items-end justify-between gap-6">
           <div>
@@ -123,7 +123,7 @@ export default function Showdown() {
                 <span>03</span> Featured event
               </p>
             </Reveal>
-            <h2 className="section-title mt-6 text-[clamp(3.5rem,11vw,10rem)]">
+            <h2 className="section-title mt-5 text-[clamp(2.7rem,11vw,4.2rem)] sm:mt-6 sm:text-[clamp(3.5rem,11vw,10rem)]">
               <RiseText>Showdownn</RiseText>
             </h2>
           </div>
@@ -136,7 +136,7 @@ export default function Showdown() {
         </div>
 
         {/* Body */}
-        <div className="mt-14 grid items-center gap-12 lg:grid-cols-[1.1fr_.9fr] lg:gap-20">
+        <div className="mt-10 grid items-center gap-8 sm:mt-14 sm:gap-12 lg:grid-cols-[1.1fr_.9fr] lg:gap-20">
           {/* Logo card */}
           <Reveal>
             <Link

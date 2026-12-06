@@ -130,7 +130,7 @@ function Row({
   const digits = value.split("");
 
   return (
-    <div ref={ref} className="relative flex min-h-[58svh] items-center py-10">
+    <div ref={ref} className="relative flex min-h-[42svh] items-center py-8 sm:min-h-[58svh] sm:py-10">
       {/* Top hairline draws in */}
       <motion.div
         aria-hidden="true"
@@ -184,7 +184,7 @@ function Row({
         <div
           role="img"
           aria-label={`${value} ${label}`}
-          className="relative inline-flex w-fit text-[clamp(7rem,17vw,21rem)] font-black leading-[.95]"
+          className="relative inline-flex w-fit text-[clamp(4.5rem,20vw,8rem)] font-black leading-[.95] sm:text-[clamp(7rem,17vw,21rem)]"
         >
           {digits.map((d, i) => (
             <Digit key={i} char={d} i={i} p={p} reduced={reduced} />
@@ -259,14 +259,14 @@ export default function Counter({ initialCountdown }: { initialCountdown: Countd
   return (
     <section
       ref={sectionRef}
-      className="relative mx-auto max-w-[1600px] px-6 pb-[35svh] pt-32 sm:px-12 lg:grid lg:grid-cols-[minmax(0,.7fr)_minmax(0,2.3fr)] lg:gap-16 lg:px-20 lg:pt-40"
+      className="relative mx-auto max-w-[1600px] px-5 pb-[18svh] pt-24 sm:px-12 sm:pb-[35svh] sm:pt-32 lg:grid lg:grid-cols-[minmax(0,.7fr)_minmax(0,2.3fr)] lg:gap-16 lg:px-20 lg:pt-40"
     >
       {/* Left: sticky title */}
       <div className="lg:sticky lg:top-28 lg:self-start">
         <p className="section-kicker">
           <span>02</span> Transmission
         </p>
-        <h2 className="section-title mt-6 max-w-md">Countdown to the Future</h2>
+        <h2 className="section-title mt-5 max-w-md text-[clamp(2.6rem,12vw,3.4rem)] sm:mt-6 sm:text-[clamp(3rem,7vw,6.8rem)]">Countdown to the Future</h2>
         <p className="mt-5 text-sm text-white/45">
           Join us for an unforgettable Mukti experience!
         </p>
@@ -289,7 +289,7 @@ export default function Counter({ initialCountdown }: { initialCountdown: Countd
       </div>
 
       {/* Right: the four units, empty until you scroll */}
-      <div className="mt-24 lg:mt-0">
+      <div className="mt-12 sm:mt-24 lg:mt-0">
         {items.map((it, i) => (
           <Row key={it.label} index={i} label={it.label} value={it.value} reduced={reduced} />
         ))}

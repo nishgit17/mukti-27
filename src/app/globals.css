@@ -152,9 +152,10 @@ body {
   .navbar { inset-inline:8px !important; padding-inline:10px !important; }
   .navbar ul { gap:8px; }
   .navbar li:first-child { margin-right:0; }
-  .navbar li:last-child { display:none; }
+  .navbar button.mobile-nav-toggle { width:40px !important; height:40px !important; min-width:40px !important; padding:0 !important; border:1px solid rgba(255,255,255,.28) !important; border-radius:50% !important; background:transparent !important; box-shadow:none !important; letter-spacing:0 !important; }
   .count-dial { transform:none; }
   .timeline .container > div:first-child + div { position:static; justify-content:flex-start; margin:24px 0 36px; }
+  body { background-attachment: scroll; }
 }
 
 ::selection {
@@ -299,6 +300,21 @@ input[type="number"] {
 }
 .navbar-on-light li a {
   text-shadow: none;
+}
+@media (max-width:700px) {
+  nav.navbar ul > li > button.mobile-nav-toggle {
+    box-sizing:border-box !important;
+    width:40px !important;
+    min-width:40px !important;
+    max-width:40px !important;
+    height:40px !important;
+    padding:0 !important;
+    border-radius:50% !important;
+    background:transparent !important;
+    border:1px solid rgba(255,255,255,.3) !important;
+    box-shadow:none !important;
+    letter-spacing:0 !important;
+  }
 }
 html {
   scrollbar-width: none;

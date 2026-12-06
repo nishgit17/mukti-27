@@ -55,29 +55,29 @@ export default function MerchShowcase() {
       ref={sectionRef}
       id="merch"
       aria-label="MUKTI merchandise"
-      className="merch-scroll-section relative h-[200vh] scroll-mt-0 border-y border-neutral-200"
+      className="merch-scroll-section relative h-[200svh] scroll-mt-0 border-y border-neutral-200 sm:h-[200vh]"
     >
       <style>{KEYFRAMES}</style>
 
-      <div className="merch-scroll-sticky sticky top-0 h-screen overflow-hidden">
+      <div className="merch-scroll-sticky sticky top-0 h-[100svh] overflow-hidden sm:h-screen">
         <motion.div className="merch-scroll-rail flex h-full w-[200%]" style={{ x }}>
           {shirtViews.map((shirt) => (
             <article
               key={shirt.side}
               className="merch-scroll-panel relative flex h-full w-1/2 shrink-0 items-center"
             >
-              <div className="relative mx-auto grid w-full max-w-7xl items-center gap-8 px-6 pb-16 pt-28 sm:px-12 lg:grid-cols-[.9fr_1.1fr] lg:gap-20 lg:px-20">
+              <div className="relative mx-auto grid w-full max-w-7xl items-center gap-5 px-5 pb-14 pt-24 sm:gap-8 sm:px-12 sm:pb-16 sm:pt-28 lg:grid-cols-[.9fr_1.1fr] lg:gap-20 lg:px-20">
                 {/* Copy */}
                 <div className="relative z-10">
                   <p className="section-kicker">
                     <span>08</span> MUKTI / Merch
                   </p>
 
-                  <h2 className="section-title mt-6 text-[clamp(3rem,7.5vw,6.5rem)]">
+                  <h2 className="section-title mt-4 text-[clamp(2.6rem,11vw,4rem)] sm:mt-6 sm:text-[clamp(3rem,7.5vw,6.5rem)]">
                     Wear the <span style={HIGHLIGHT}>signal.</span>
                   </h2>
 
-                  <p className="mt-6 max-w-lg text-sm leading-7 text-neutral-600">
+                  <p className="mt-3 max-w-lg text-xs leading-6 text-neutral-600 sm:mt-6 sm:text-sm sm:leading-7">
                     The MUKTI 2027 tee, shown front and back. Silver marks meet the violet Showdown
                     artwork.
                   </p>
@@ -119,7 +119,7 @@ export default function MerchShowcase() {
 
                 {/* Shirt card */}
                 <div className="relative z-10 mx-auto w-full">
-                  <div className="relative mx-auto aspect-square h-[min(36vh,20rem)] overflow-hidden rounded-[2rem] border border-neutral-200 bg-neutral-50 md:h-[min(52vh,30rem)] lg:h-[min(62vh,38rem)]">
+                  <div className="relative mx-auto aspect-square h-[min(34svh,15rem)] overflow-hidden rounded-[1.5rem] border border-neutral-200 bg-neutral-50 sm:h-[min(36vh,20rem)] sm:rounded-[2rem] md:h-[min(52vh,30rem)] lg:h-[min(62vh,38rem)]">
                     <div aria-hidden="true" className="absolute inset-0" style={DOT_GRID} />
 
                     <div

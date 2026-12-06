@@ -206,7 +206,7 @@ export default function Sponsors() {
     <section id="sponsors" className="relative z-20 scroll-mt-28">
       <style>{KEYFRAMES}</style>
 
-      <div className="mx-auto max-w-7xl px-6 py-24 sm:px-12 sm:py-32 lg:px-20">
+      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-12 sm:py-32 lg:px-20">
         {/* Header */}
         <div className="flex items-end justify-between gap-6">
           <div>
@@ -215,7 +215,7 @@ export default function Sponsors() {
                 <span>06</span> Allies
               </p>
             </Reveal>
-            <h2 className="section-title mt-6 text-[clamp(3.5rem,11vw,10rem)]">
+            <h2 className="section-title mt-5 text-[clamp(2.7rem,11vw,4.2rem)] sm:mt-6 sm:text-[clamp(3.5rem,11vw,10rem)]">
               <RiseText>Our Sponsors</RiseText>
             </h2>
           </div>
@@ -228,7 +228,7 @@ export default function Sponsors() {
         </div>
 
         {/* Cards */}
-        <div className="mt-14 grid gap-14 md:grid-cols-2 md:gap-10 lg:gap-16">
+        <div className="mt-10 grid gap-7 sm:mt-14 sm:gap-10 md:grid-cols-2 lg:gap-16">
           {sponsors.map((sponsor, i) => (
             <SponsorCard key={sponsor.name} sponsor={sponsor} index={i} />
           ))}
