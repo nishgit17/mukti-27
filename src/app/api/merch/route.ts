@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const event = await prisma.event.findUnique({ where: { slug: EVENT_SLUG } });
+    const event = await prisma.event.findUnique({ where: { slug: EVENT_SLUG }, select: { id: true, merchUnitPriceRupees: true } });
     if (!event) return jsonError("Merch ordering is currently unavailable.", 409);
 
     const session = currentSession?.resumeTokenHash
@@ -173,7 +173,7 @@ export async function POST(request: NextRequest) {
 
     const savedOrder = await prisma.merchOrder.findUnique({
       where: { id: orderId },
-      include: { event: true, sizeQuantities: true, payment: true },
+      include: { sizeQuantities: true, payment: true },
     });
     if (!savedOrder) return jsonError("We could not load the saved merch order. Please try again.", 500);
 
@@ -232,7 +232,7 @@ export async function PATCH(request: NextRequest) {
 
     const savedOrder = await prisma.merchOrder.findUnique({
       where: { id: order.id },
-      include: { event: true, sizeQuantities: true, payment: true },
+      include: { sizeQuantities: true, payment: true },
     });
     if (!savedOrder) return jsonError("We could not load the saved merch order. Please try again.", 500);
 

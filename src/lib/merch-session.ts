@@ -50,7 +50,6 @@ export async function getMerchOrder(request: NextRequest) {
       resumeTokenExpiresAt: { gt: new Date() },
     },
     include: {
-      event: true,
       sizeQuantities: true,
       payment: true,
     },
