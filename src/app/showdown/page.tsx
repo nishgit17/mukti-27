@@ -359,7 +359,7 @@ const about = event.tagline.split(" ");
           <div className="sd-tile t-big sd-up"><img className="sd-tile-logo" src="/showdown-logo.png" alt="" aria-hidden="true" /><span className="sd-meta">Prize pool</span><b>₹<span className="sd-count" data-value="20000">0</span><sup>+</sup></b></div>
           <div className="sd-tile t-ring sd-up"><svg className="sd-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" /><circle className="sd-ring-p" cx="50" cy="50" r="42" /></svg><div><b><span className="sd-count" data-value="12">0</span>h</b><br /><span className="sd-meta">Build window</span></div></div>
           <div className="sd-tile sd-up"><div className="sd-chips"><span><i />Healthcare</span><span><i />Finance</span></div><div><b><span className="sd-count" data-value="2">0</span></b><br /><span className="sd-meta">Domains</span></div></div>
-          <div className="sd-tile t-wide sd-up"><div className="sd-pips" aria-hidden="true"><i /><i /><i /><i /></div><div><b>1–4</b><br /><span className="sd-meta">Per team</span></div></div>
+          <div className="sd-tile t-wide sd-up"><div className="sd-pips" aria-hidden="true"><i /><i /><i /><i /></div><div><b>2–4</b><br /><span className="sd-meta">Per team</span></div></div>
         </div>
       </section>
 

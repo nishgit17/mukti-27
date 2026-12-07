@@ -11,18 +11,18 @@ const newMember = (): Member => ({ name: "", email: "", phone: "" });
 const at = (i: number) => ({ "--i": i }) as CSSProperties;
 const REGISTRATION_STORAGE_KEY = "showdown-registration-progress-v1";
 const flowSteps = [
-  { title: "Team details.", note: "Contact details for every member" },
+  { title: "Team details.", note: "Teams of 2–4 participants" },
   { title: "Complete payment.", note: "₹250 per participant" },
-  { title: "Final step.", note: "Details coming next" },
+  { title: "Official merch.", note: "Add the Showdownn tee to your order" },
 ];
 
 export default function RegistrationWizard() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [teamSize, setTeamSize] = useState(1);
+  const [teamSize, setTeamSize] = useState(2);
   const [teamName, setTeamName] = useState("");
   const [college, setCollege] = useState("");
   const [domain, setDomain] = useState("");
-  const [members, setMembers] = useState<Member[]>([newMember()]);
+  const [members, setMembers] = useState<Member[]>([newMember(), newMember()]);
   const [merchChoice, setMerchChoice] = useState<"undecided" | "buy" | "skip">("undecided");
   const [merchQuantity, setMerchQuantity] = useState(1);
   const [registrationPaid, setRegistrationPaid] = useState(false);
@@ -34,20 +34,20 @@ export default function RegistrationWizard() {
       const raw = window.localStorage.getItem(REGISTRATION_STORAGE_KEY);
       if (raw) {
         const saved = JSON.parse(raw) as Record<string, unknown>;
-        if (saved.step === 1 || saved.step === 2 || saved.step === 3) setStep(saved.step);
-        if (Number.isInteger(saved.teamSize) && Number(saved.teamSize) >= 1 && Number(saved.teamSize) <= 4) {
-          const size = Number(saved.teamSize);
-          setTeamSize(size);
-          const storedMembers = Array.isArray(saved.members) ? saved.members : [];
-          setMembers(Array.from({ length: size }, (_, i) => {
+        const savedSizeIsValid = Number.isInteger(saved.teamSize) && Number(saved.teamSize) >= 2 && Number(saved.teamSize) <= 4;
+        const size = savedSizeIsValid ? Number(saved.teamSize) : 2;
+        const storedMembers = Array.isArray(saved.members) ? saved.members : [];
+        setTeamSize(size);
+        setMembers(Array.from({ length: size }, (_, i) => {
             const item = storedMembers[i] as Partial<Member> | undefined;
             return {
               name: typeof item?.name === "string" ? item.name : "",
               email: typeof item?.email === "string" ? item.email : "",
               phone: typeof item?.phone === "string" ? item.phone : "",
             };
-          }));
-        }
+        }));
+        if (savedSizeIsValid && (saved.step === 1 || saved.step === 2 || saved.step === 3)) setStep(saved.step);
+        else setStep(1);
         if (typeof saved.teamName === "string") setTeamName(saved.teamName);
         if (typeof saved.college === "string") setCollege(saved.college);
         if (saved.domain === "healthcare" || saved.domain === "finance") setDomain(saved.domain);
@@ -131,7 +131,7 @@ export default function RegistrationWizard() {
           <div className="register-card-head">
             <div>
               <span className="register-step">STEP 0{step} / 03</span>
-              <h2>{step === 1 ? "Team details" : step === 2 ? "Payment" : "Final step"}</h2>
+              <h2>{step === 1 ? "Team details" : step === 2 ? "Payment" : registrationComplete ? "Registration complete" : "Official merch"}</h2>
             </div>
             <span className="register-orbit" aria-hidden="true"><i /></span>
           </div>
@@ -155,9 +155,9 @@ export default function RegistrationWizard() {
                   </label>
 
                   <fieldset className="register-fieldset">
-                    <legend>Team size <small>1–4 participants</small></legend>
+                    <legend>Team size <small>2–4 participants</small></legend>
                     <div className="register-pills">
-                      {[1, 2, 3, 4].map((n) => (
+                      {[2, 3, 4].map((n) => (
                         <label className="register-pill" key={n}>
                           <input className="register-sr" type="radio" name="team-size" value={n} checked={teamSize === n} onChange={() => handleTeamSize(n)} />
                           <span>{n}</span>
@@ -210,7 +210,7 @@ export default function RegistrationWizard() {
             <div className="register-payment">
               <p className="register-note">Payment is ₹250 per participant. Your total updates from the team size selected in Step 1.</p>
               <div className="register-total">
-                <span>{teamSize} {teamSize === 1 ? "participant" : "participants"} × ₹250</span>
+                <span>{teamSize} participants × ₹250</span>
                 <strong>₹{teamSize * 250}</strong>
               </div>
               <div className="register-qr-pending" role="status">
@@ -241,6 +241,7 @@ export default function RegistrationWizard() {
                   <ul>{members.map((member, i) => <li key={i}>{member.name}</li>)}</ul>
                 </div>
                 <small className="register-complete-preview">Preview only · payment is self-confirmed; registration details aren’t sent or saved yet.</small>
+                <button className="register-secondary" type="button" onClick={() => setRegistrationComplete(false)}><ArrowLeft size={15} /> Review official merch</button>
               </div>
             ) : <div className="register-merch-step">
               <div className="register-merch-heading">

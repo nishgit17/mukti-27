@@ -41,7 +41,7 @@ export const schedule = [
 
 export const faqs = [
   ["Who can participate?", "Showdownn is open to college students from any year and specialization. Inter-college and inter-specialization teams are welcome."],
-  ["How many members per team?", "Teams can consist of 1 to 4 members. Each team must have a unique name, and team composition cannot change after registration closes."],
+  ["How many members per team?", "Teams must have 2 to 4 members. Each team must have a unique name, and team composition cannot change after registration closes."],
   ["Is there a registration fee?", "Registration is free. Selected teams for the offline hackathon pay ₹1,000 as convenience charges for the on-campus event."],
   ["What is the prize pool?", "The published prize pool is over ₹20,000, with certificates recognising expertise and impact."],
   ["Will participants receive goodies?", "Yes. Eligible participants receive exclusive Showdownn swag and goodies."],
@@ -56,7 +56,7 @@ export const faqs = [
 
 export const rules = [
   "Registration is free for eligible participants; selected offline teams pay ₹1,000 as convenience charges.",
-  "Teams have 1–4 members, any background is welcome, every team needs a unique name, and team changes are not permitted after registration closes.",
+  "Teams must have 2–4 members, any background is welcome, every team needs a unique name, and team changes are not permitted after registration closes.",
   "Choose one Healthcare or Finance problem statement and do not switch during the event.",
   "Submit an initial PPT; a functional prototype is optional but encouraged. Only on-time submissions are evaluated.",
   "Shortlisting is based on the initial submission. The rules page says shortlisted teams are announced 14 Dec and payment is due 17 Dec; the final offline shortlist is announced 20 Dec. These dates conflict with the separate timeline’s 1 Jan and 6 Jan milestones.",
