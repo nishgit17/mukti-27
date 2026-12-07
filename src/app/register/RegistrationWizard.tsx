@@ -12,7 +12,7 @@ type MerchSize = "S" | "M" | "L" | "XL" | "XXL";
 type FieldErrors = Record<string, string>;
 const newMember = (): Member => ({ name: "", email: "", phone: "" });
 const at = (i: number) => ({ "--i": i }) as CSSProperties;
-const formatINR = (paise: number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: paise % 100 ? 2 : 0 }).format(paise / 100);
+const formatINR = (rupees: number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(rupees);
 const merchSizes: { label: MerchSize; value: number }[] = [
   { label: "S", value: 38 }, { label: "M", value: 40 }, { label: "L", value: 42 },
   { label: "XL", value: 44 }, { label: "XXL", value: 46 },
@@ -30,8 +30,8 @@ const flowSteps = [
 export default function RegistrationWizard() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [teamSize, setTeamSize] = useState(2);
-  const [registrationFeePaise, setRegistrationFeePaise] = useState(25000);
-  const [merchUnitPricePaise, setMerchUnitPricePaise] = useState(35000);
+  const [registrationFeeRupees, setRegistrationFeeRupees] = useState(250);
+  const [merchUnitPriceRupees, setMerchUnitPriceRupees] = useState(350);
   const [teamName, setTeamName] = useState("");
   const [college, setCollege] = useState("");
   const [domain, setDomain] = useState("");
@@ -68,7 +68,7 @@ export default function RegistrationWizard() {
           merchChoice: "undecided" | "buy" | "skip"; merchQuantity: number;
           merchSizeCounts: Record<MerchSize, number>; merchOrderCode?: string; merchUpiReference?: string;
           registrationComplete: boolean; paymentVerificationPending: boolean;
-          registrationFeePaise: number; merchUnitPricePaise: number;
+          registrationFeeRupees: number; merchUnitPriceRupees: number;
         } };
         if (cancelled || !payload.registration) return;
         const saved = payload.registration;
@@ -76,8 +76,8 @@ export default function RegistrationWizard() {
         setCollege(saved.collegeName);
         setDomain(saved.domain);
         setTeamSize(saved.teamSize);
-        setRegistrationFeePaise(saved.registrationFeePaise);
-        setMerchUnitPricePaise(saved.merchUnitPricePaise);
+        setRegistrationFeeRupees(saved.registrationFeeRupees);
+        setMerchUnitPriceRupees(saved.merchUnitPriceRupees);
         setMembers(saved.members);
         setStep(saved.step);
         setRegistrationPaymentSubmitted(saved.registrationPaymentSubmitted);
@@ -354,17 +354,17 @@ export default function RegistrationWizard() {
                   ))}
                 </div>
                 <button className="register-submit" type="submit" disabled={saving || !restored}><span>{saving ? "Saving team details…" : "Proceed to payment"}</span><ArrowRight size={16} aria-hidden="true" /></button>
-                <p className="register-status">Team size: {teamSize} · Payment due in Step 2: ₹{formatINR(teamSize * registrationFeePaise)}</p>
+                <p className="register-status">Team size: {teamSize} · Payment due in Step 2: ₹{formatINR(teamSize * registrationFeeRupees)}</p>
               </form>
             </>
           )}
 
           {step === 2 && (
             <div className="register-payment">
-              <p className="register-note">Payment is ₹{formatINR(registrationFeePaise)} per participant. Your total updates from the team size selected in Step 1.</p>
+              <p className="register-note">Payment is ₹{formatINR(registrationFeeRupees)} per participant. Your total updates from the team size selected in Step 1.</p>
               <div className="register-total">
-                <span>{teamSize} participants × ₹{formatINR(registrationFeePaise)}</span>
-                <strong>₹{formatINR(teamSize * registrationFeePaise)}</strong>
+                <span>{teamSize} participants × ₹{formatINR(registrationFeeRupees)}</span>
+                <strong>₹{formatINR(teamSize * registrationFeeRupees)}</strong>
               </div>
               <div className="register-qr-pending" role="status">
                 <span className="register-qr-icon"><QrCode size={42} strokeWidth={1.2} /></span>
@@ -386,7 +386,7 @@ export default function RegistrationWizard() {
                   </label>
                   <div className="register-payment-actions">
                     <button className="register-secondary" type="button" disabled={saving} onClick={() => setStep(1)}><ArrowLeft size={15} /> Back</button>
-                    <button className="register-submit" type="button" disabled={saving || registrationUpiReference.trim().length < 6} onClick={() => void submitRegistrationPayment()}><span>{saving ? "Submitting reference…" : `Submit payment reference · ₹${formatINR(teamSize * registrationFeePaise)}`}</span><ArrowRight size={16} /></button>
+                    <button className="register-submit" type="button" disabled={saving || registrationUpiReference.trim().length < 6} onClick={() => void submitRegistrationPayment()}><span>{saving ? "Submitting reference…" : `Submit payment reference · ₹${formatINR(teamSize * registrationFeeRupees)}`}</span><ArrowRight size={16} /></button>
                   </div>
                 </>
               )}
@@ -468,14 +468,14 @@ export default function RegistrationWizard() {
 
               <button className={`register-merch-buy${merchChoice === "buy" ? " is-selected" : ""}`} type="button" aria-pressed={merchChoice === "buy"} onClick={() => setMerchChoice("buy")}>
                 <span className="register-merch-buy-icon"><Sparkles size={18} /></span>
-                <span className="register-merch-buy-copy"><small>MAKE IT YOURS · ₹{formatINR(merchUnitPricePaise)} / T-SHIRT</small><b>Buy the merch. Bring a special vibe to Mukti.</b></span>
+                <span className="register-merch-buy-copy"><small>MAKE IT YOURS · ₹{formatINR(merchUnitPriceRupees)} / T-SHIRT</small><b>Buy the merch. Bring a special vibe to Mukti.</b></span>
                 <ArrowRight size={18} aria-hidden="true" />
               </button>
 
               {merchChoice === "buy" && (
                 <div className="register-merch-order">
                   <div className="register-merch-quantity">
-                    <div><b>How many T-shirts?</b><small>₹{formatINR(merchUnitPricePaise)} per T-shirt</small></div>
+                    <div><b>How many T-shirts?</b><small>₹{formatINR(merchUnitPriceRupees)} per T-shirt</small></div>
                     <div className="register-quantity-control">
                       <button type="button" aria-label="Remove one T-shirt" disabled={merchQuantity <= Math.max(1, merchSizeTotal)} onClick={() => updateMerchQuantity(-1)}><Minus size={15} /></button>
                       <output aria-live="polite">{merchQuantity}</output>
@@ -498,7 +498,7 @@ export default function RegistrationWizard() {
                     </div>
                     <p className="register-size-status" id="merch-size-status" role="status">{merchSizeTotal === merchQuantity ? "All T-shirt sizes assigned." : `Choose ${merchQuantity - merchSizeTotal} more ${merchQuantity - merchSizeTotal === 1 ? "size" : "sizes"}. Size totals cannot exceed your T-shirt quantity.`}</p>
                   </div>
-                  <div className="register-total register-merch-total"><span>{merchQuantity} × ₹{formatINR(merchUnitPricePaise)}</span><strong>₹{formatINR(merchQuantity * merchUnitPricePaise)}</strong></div>
+                  <div className="register-total register-merch-total"><span>{merchQuantity} × ₹{formatINR(merchUnitPriceRupees)}</span><strong>₹{formatINR(merchQuantity * merchUnitPriceRupees)}</strong></div>
                   <div className="register-qr-pending register-merch-qr" role="status">
                     <span className="register-qr-icon"><QrCode size={38} strokeWidth={1.2} /></span>
                     <b>Separate merch payment QR pending</b>

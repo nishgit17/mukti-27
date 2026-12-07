@@ -13,8 +13,8 @@ export const event = {
   email: "nitdlug@gmail.com",
   mapUrl: "https://www.google.com/maps/@23.5472419,87.2925633,17.28z",
   contacts: [
-    { name: "Ayush Bhartia", phone: "+91 7890912728" },
-    { name: "Suman Karmakar", phone: "+91 9679670516" },
+    { name: "Sravan Pudi", phone: "+91 8977606575" },
+    { name: "Devansh Srivastava", phone: "+91 9721161889" },
   ],
   organizer: "GNU/Linux Users’ Group, NIT Durgapur",
   prizes: "₹20,000+ total prize pool",

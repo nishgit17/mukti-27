@@ -67,8 +67,8 @@ function toClientRegistration(team: NonNullable<Awaited<ReturnType<typeof getReg
     merchChoice: team.merchChoice.toLowerCase(),
     merchQuantity: team.merchOrder?.quantity ?? 1,
     merchSizeCounts: sizeCounts,
-    registrationFeePaise: team.event.registrationFeePaise,
-    merchUnitPricePaise: team.event.merchUnitPricePaise,
+    registrationFeeRupees: team.event.registrationFeeRupees,
+    merchUnitPriceRupees: team.event.merchUnitPriceRupees,
     registrationComplete,
     paymentVerificationPending: registrationComplete && paymentVerificationPending,
   };
@@ -147,8 +147,8 @@ export async function POST(request: NextRequest) {
         });
         await tx.payment.upsert({
           where: { teamId_purpose: { teamId, purpose: "REGISTRATION" } },
-          update: { amountPaise: event.registrationFeePaise * input.members.length, status: "PENDING", upiReference: null, submittedAt: null },
-          create: { teamId, purpose: "REGISTRATION", amountPaise: event.registrationFeePaise * input.members.length },
+          update: { amountRupees: event.registrationFeeRupees * input.members.length, status: "PENDING", upiReference: null, submittedAt: null },
+          create: { teamId, purpose: "REGISTRATION", amountRupees: event.registrationFeeRupees * input.members.length },
         });
       });
     } else {
@@ -169,7 +169,7 @@ export async function POST(request: NextRequest) {
           payments: {
             create: {
               purpose: "REGISTRATION",
-              amountPaise: event.registrationFeePaise * input.members.length,
+              amountRupees: event.registrationFeeRupees * input.members.length,
             },
           },
         },
@@ -255,8 +255,8 @@ export async function PATCH(request: NextRequest) {
       const sizeQuantities = Object.entries(input.sizes)
         .filter(([, quantity]) => quantity > 0)
         .map(([size, quantity]) => ({ size: size as "S" | "M" | "L" | "XL" | "XXL", quantity }));
-      const unitPricePaise = team.event.merchUnitPricePaise;
-      const totalPaise = unitPricePaise * input.quantity;
+      const unitPriceRupees = team.event.merchUnitPriceRupees;
+      const totalRupees = unitPriceRupees * input.quantity;
 
       await prisma.$transaction(async (tx) => {
         await tx.merchOrder.upsert({
@@ -264,8 +264,8 @@ export async function PATCH(request: NextRequest) {
           update: {
             ...(team.merchOrder?.orderCode ? {} : { orderCode: `SDW-${randomBytes(3).toString("hex").toUpperCase()}` }),
             quantity: input.quantity,
-            unitPricePaise,
-            totalPaise,
+            unitPriceRupees,
+            totalRupees,
             status: "PAYMENT_SUBMITTED",
             sizeQuantities: { deleteMany: {}, create: sizeQuantities },
           },
@@ -274,16 +274,16 @@ export async function PATCH(request: NextRequest) {
             teamId: team.id,
             orderCode: `SDW-${randomBytes(3).toString("hex").toUpperCase()}`,
             quantity: input.quantity,
-            unitPricePaise,
-            totalPaise,
+            unitPriceRupees,
+            totalRupees,
             status: "PAYMENT_SUBMITTED",
             sizeQuantities: { create: sizeQuantities },
           },
         });
         await tx.payment.upsert({
           where: { teamId_purpose: { teamId: team.id, purpose: "MERCH" } },
-          update: { amountPaise: totalPaise, upiReference: input.upiReference, status: "SUBMITTED", submittedAt: new Date() },
-          create: { teamId: team.id, purpose: "MERCH", amountPaise: totalPaise, upiReference: input.upiReference, status: "SUBMITTED", submittedAt: new Date() },
+          update: { amountRupees: totalRupees, upiReference: input.upiReference, status: "SUBMITTED", submittedAt: new Date() },
+          create: { teamId: team.id, purpose: "MERCH", amountRupees: totalRupees, upiReference: input.upiReference, status: "SUBMITTED", submittedAt: new Date() },
         });
         await tx.team.update({
           where: { id: team.id },

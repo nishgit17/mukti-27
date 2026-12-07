@@ -60,8 +60,8 @@ model Event {
   id                   String        @id @default(uuid()) @db.Uuid
   slug                 String        @unique @db.VarChar(80)
   name                 String        @db.VarChar(120)
-  registrationFeePaise Int           @default(25000)
-  merchUnitPricePaise  Int           @default(35000)
+  registrationFeeRupees Int          @default(250)
+  merchUnitPriceRupees  Int          @default(350)
   registrationOpen     Boolean       @default(true)
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
@@ -126,7 +126,7 @@ model Payment {
   teamId           String?        @db.Uuid
   merchOrderId     String?        @unique @db.Uuid
   purpose          PaymentPurpose
-  amountPaise      Int
+  amountRupees     Int
   status           PaymentStatus  @default(PENDING)
   upiReference     String?        @unique @db.VarChar(80)
   providerOrderId  String?        @unique @db.VarChar(120)
@@ -155,8 +155,8 @@ model MerchOrder {
   buyerPhone           String?             @db.VarChar(20)
   collegeName          String?             @db.VarChar(120)
   quantity             Int
-  unitPricePaise       Int
-  totalPaise           Int
+  unitPriceRupees      Int
+  totalRupees          Int
   status               MerchStatus         @default(AWAITING_PAYMENT)
   resumeTokenHash      String?             @unique @db.Char(64)
   resumeTokenExpiresAt DateTime?

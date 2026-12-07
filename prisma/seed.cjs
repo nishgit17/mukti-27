@@ -9,8 +9,8 @@ async function main() {
     create: {
       slug: "showdownn-2-0",
       name: "Showdownn 2.0",
-      registrationFeePaise: 25000,
-      merchUnitPricePaise: 35000,
+      registrationFeeRupees: 250,
+      merchUnitPriceRupees: 350,
       registrationOpen: true,
     },
   });
