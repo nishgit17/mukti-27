@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&family=Syne:wght@800&display=swap");
-
 /* Animatable angle for the card's travelling border light (progressive enhancement) */
 @property --r-angle {
   syntax: "<angle>";
@@ -656,6 +654,16 @@
   font-size: 11px;
   text-align: center;
 }
+.register-api-message { margin: 12px 0; padding: 11px 13px; border: 1px solid rgba(255, 145, 173, .35); border-radius: 10px; background: rgba(255, 92, 138, .08); color: #ffb3c6; font-size: 11px; line-height: 1.55; }
+.register-reference-field { display: grid; gap: 8px; color: #d3d6ea; font-size: 11.5px; }
+.register-reference-field input { width: 100%; height: 50px; min-width: 0; padding: 0 14px; border: 1px solid rgba(200, 205, 255, .12); border-radius: 12px; outline: none; background: rgba(3, 4, 9, .55); color: var(--r-ink); font: 13px "Inter", sans-serif; }
+.register-reference-field input::placeholder { color: #5f6582; }
+.register-reference-field input:focus { border-color: rgba(124, 92, 255, .85); box-shadow: 0 0 0 4px rgba(124, 92, 255, .14); }
+.register-reference-field small { color: var(--r-dim); font-size: 10px; line-height: 1.5; }
+.register-payment-submitted { display: grid; gap: 9px; padding: 15px; border: 1px solid rgba(92, 225, 255, .25); border-radius: 14px; background: rgba(92, 225, 255, .055); }
+.register-payment-submitted b { color: #e8faff; font-size: 13px; }
+.register-payment-submitted > span { color: var(--r-mute); font-size: 11px; line-height: 1.5; }
+.register-payment-submitted .register-submit { margin-top: 4px; }
 
 /* ───────────────────────── Footer ───────────────────────── */
 .register-footer {

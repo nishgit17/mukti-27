@@ -11,25 +11,26 @@ type MerchSize = "S" | "M" | "L" | "XL" | "XXL";
 type FieldErrors = Record<string, string>;
 const newMember = (): Member => ({ name: "", email: "", phone: "" });
 const at = (i: number) => ({ "--i": i }) as CSSProperties;
-const REGISTRATION_STORAGE_KEY = "showdown-registration-progress-v1";
+const formatINR = (paise: number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: paise % 100 ? 2 : 0 }).format(paise / 100);
 const merchSizes: { label: MerchSize; value: number }[] = [
   { label: "S", value: 38 }, { label: "M", value: 40 }, { label: "L", value: 42 },
   { label: "XL", value: 44 }, { label: "XXL", value: 46 },
 ];
-const unsafeFieldSyntax = /[<>`\\\u0000-\u001f\u007f]|javascript\s*:|data\s*:\s*text\/html|\bon[a-z]+\s*=|=>|\b(?:alert|prompt|confirm|eval|function|Function|fetch|import|require|document|window|globalThis|console|localStorage|sessionStorage|setTimeout|setInterval)\b\s*(?:\(|\.)|\b(?:const|let|var)\s+\w+\s*=|--|\/\*|\*\/|;|\b(?:union\s+select|select\s+[^]*?\s+from|insert\s+into|update\s+[^]*?\s+set|delete\s+from|drop\s+(?:table|database)|alter\s+(?:table|database)|truncate\s+table|create\s+(?:table|database|user|index)|exec(?:ute)?\s+(?:xp_|sp_))\b/i;
 const textNamePattern = /^[\p{L}\p{M}]+(?:[ .’'-][\p{L}\p{M}]+)*$/u;
 const teamNamePattern = /^[\p{L}\p{M}\p{N}](?:[\p{L}\p{M}\p{N} ._'’-]*[\p{L}\p{M}\p{N}])?$/u;
 const collegeNamePattern = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .,&()/'’-]*$/u;
 const emailPattern = /^[A-Z0-9.!#$%&'*+/=?^_{|}~-]+@(?:[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?\.)+[A-Z]{2,}$/i;
 const flowSteps = [
   { title: "Team details.", note: "Teams of 2–4 participants" },
-  { title: "Complete payment.", note: "₹250 per participant" },
+  { title: "Complete payment.", note: "Per participant" },
   { title: "Official merch.", note: "Add the Showdownn tee to your order" },
 ];
 
 export default function RegistrationWizard() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [teamSize, setTeamSize] = useState(2);
+  const [registrationFeePaise, setRegistrationFeePaise] = useState(25000);
+  const [merchUnitPricePaise, setMerchUnitPricePaise] = useState(35000);
   const [teamName, setTeamName] = useState("");
   const [college, setCollege] = useState("");
   const [domain, setDomain] = useState("");
@@ -37,67 +38,58 @@ export default function RegistrationWizard() {
   const [merchChoice, setMerchChoice] = useState<"undecided" | "buy" | "skip">("undecided");
   const [merchQuantity, setMerchQuantity] = useState(1);
   const [merchSizeCounts, setMerchSizeCounts] = useState<Record<MerchSize, number>>({ S: 0, M: 0, L: 0, XL: 0, XXL: 0 });
-  const [registrationPaid, setRegistrationPaid] = useState(false);
+  const [registrationPaymentSubmitted, setRegistrationPaymentSubmitted] = useState(false);
+  const [registrationPaymentStatus, setRegistrationPaymentStatus] = useState("PENDING");
+  const [paymentVerificationPending, setPaymentVerificationPending] = useState(false);
+  const [registrationUpiReference, setRegistrationUpiReference] = useState("");
+  const [merchUpiReference, setMerchUpiReference] = useState("");
   const [registrationComplete, setRegistrationComplete] = useState(false);
   const [restored, setRestored] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [serviceMessage, setServiceMessage] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(REGISTRATION_STORAGE_KEY);
-      if (raw) {
-        const saved = JSON.parse(raw) as Record<string, unknown>;
-        const savedSizeIsValid = Number.isInteger(saved.teamSize) && Number(saved.teamSize) >= 2 && Number(saved.teamSize) <= 4;
-        const size = savedSizeIsValid ? Number(saved.teamSize) : 2;
-        const storedMembers = Array.isArray(saved.members) ? saved.members : [];
-        setTeamSize(size);
-        setMembers(Array.from({ length: size }, (_, i) => {
-            const item = storedMembers[i] as Partial<Member> | undefined;
-            return {
-              name: typeof item?.name === "string" ? item.name : "",
-              email: typeof item?.email === "string" ? item.email : "",
-              phone: typeof item?.phone === "string" ? item.phone : "",
-            };
-        }));
-        if (savedSizeIsValid && (saved.step === 1 || saved.step === 2 || saved.step === 3)) setStep(saved.step);
-        else setStep(1);
-        if (typeof saved.teamName === "string") setTeamName(saved.teamName);
-        if (typeof saved.college === "string") setCollege(saved.college);
-        if (saved.domain === "healthcare" || saved.domain === "finance") setDomain(saved.domain);
-        if (saved.merchChoice === "undecided" || saved.merchChoice === "buy" || saved.merchChoice === "skip") setMerchChoice(saved.merchChoice);
-        const savedMerchQuantity = Number.isInteger(saved.merchQuantity) && Number(saved.merchQuantity) > 0 ? Number(saved.merchQuantity) : 1;
-        setMerchQuantity(savedMerchQuantity);
-        if (saved.merchSizeCounts && typeof saved.merchSizeCounts === "object") {
-          const storedCounts = saved.merchSizeCounts as Partial<Record<MerchSize, unknown>>;
-          let available = savedMerchQuantity;
-          const safeCounts = Object.fromEntries(merchSizes.map(({ label }) => {
-            const rawCount = Number(storedCounts[label]);
-            const count = Number.isFinite(rawCount) ? Math.min(available, Math.max(0, Math.floor(rawCount))) : 0;
-            available -= count;
-            return [label, count];
-          })) as Record<MerchSize, number>;
-          setMerchSizeCounts(safeCounts);
-        }
-        if (typeof saved.registrationPaid === "boolean") setRegistrationPaid(saved.registrationPaid);
-        if (typeof saved.registrationComplete === "boolean") setRegistrationComplete(saved.registrationComplete);
+    let cancelled = false;
+    const restore = async () => {
+      try {
+        // Remove participant details left by the previous localStorage-only wizard.
+        try { window.localStorage.removeItem("showdown-registration-progress-v1"); } catch { /* Browser storage can be disabled. */ }
+        const response = await fetch("/api/registration", { cache: "no-store", credentials: "same-origin" });
+        if (!response.ok) throw new Error("Could not restore saved registration.");
+        const payload = await response.json() as { registration: null | {
+          teamName: string; collegeName: string; domain: string; members: Member[]; teamSize: number;
+          step: 1 | 2 | 3; registrationPaymentSubmitted: boolean; registrationPaymentStatus: string;
+          merchChoice: "undecided" | "buy" | "skip"; merchQuantity: number;
+          merchSizeCounts: Record<MerchSize, number>; registrationComplete: boolean; paymentVerificationPending: boolean;
+          registrationFeePaise: number; merchUnitPricePaise: number;
+        } };
+        if (cancelled || !payload.registration) return;
+        const saved = payload.registration;
+        setTeamName(saved.teamName);
+        setCollege(saved.collegeName);
+        setDomain(saved.domain);
+        setTeamSize(saved.teamSize);
+        setRegistrationFeePaise(saved.registrationFeePaise);
+        setMerchUnitPricePaise(saved.merchUnitPricePaise);
+        setMembers(saved.members);
+        setStep(saved.step);
+        setRegistrationPaymentSubmitted(saved.registrationPaymentSubmitted);
+        setRegistrationPaymentStatus(saved.registrationPaymentStatus);
+        setPaymentVerificationPending(saved.paymentVerificationPending);
+        setMerchChoice(saved.merchChoice);
+        setMerchQuantity(saved.merchQuantity);
+        setMerchSizeCounts(saved.merchSizeCounts);
+        setRegistrationComplete(saved.registrationComplete);
+      } catch {
+        if (!cancelled) setServiceMessage("We couldn’t reach registration storage. Your details will not be submitted until the connection is restored.");
+      } finally {
+        if (!cancelled) setRestored(true);
       }
-    } catch {
-      // Keep the form usable if saved browser data is unavailable or malformed.
-    }
-    setRestored(true);
+    };
+    void restore();
+    return () => { cancelled = true; };
   }, []);
-
-  useEffect(() => {
-    if (!restored) return;
-    try {
-      window.localStorage.setItem(REGISTRATION_STORAGE_KEY, JSON.stringify({
-        step, teamSize, teamName, college, domain, members, merchChoice,
-        merchQuantity, merchSizeCounts, registrationPaid, registrationComplete,
-      }));
-    } catch {
-      // Storage may be disabled; current-session registration still works.
-    }
-  }, [restored, step, teamSize, teamName, college, domain, members, merchChoice, merchQuantity, merchSizeCounts, registrationPaid, registrationComplete]);
 
   const merchSizeTotal = Object.values(merchSizeCounts).reduce((total, count) => total + count, 0);
   const updateMerchSize = (size: MerchSize, delta: number) => {
@@ -127,7 +119,6 @@ export default function RegistrationWizard() {
   const validateField = (value: string, kind: "team" | "college" | "name" | "email" | "phone") => {
     const normalized = value.normalize("NFKC").trim();
     if (!normalized) return "This field is required.";
-    if (unsafeFieldSyntax.test(normalized)) return "Code or query syntax isn’t allowed here.";
     if (kind === "team" && (normalized.length < 2 || normalized.length > 60 || !teamNamePattern.test(normalized))) return "Use 2–60 letters, numbers, spaces, dots, underscores, or hyphens.";
     if (kind === "college" && (normalized.length < 2 || normalized.length > 120 || !collegeNamePattern.test(normalized))) return "Enter a valid institution name using letters, numbers, and common punctuation.";
     if (kind === "name" && (normalized.length < 2 || normalized.length > 80 || !textNamePattern.test(normalized))) return "Enter a valid name using letters, spaces, apostrophes, periods, or hyphens.";
@@ -139,7 +130,7 @@ export default function RegistrationWizard() {
     return "";
   };
 
-  const proceedToPayment = (event: FormEvent<HTMLFormElement>) => {
+  const proceedToPayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const cleanTeamName = teamName.normalize("NFKC").trim();
     const cleanCollege = college.normalize("NFKC").trim();
@@ -159,11 +150,75 @@ export default function RegistrationWizard() {
     });
     if (teamSize < 2 || teamSize > 4) errors.teamSize = "Choose a team size from 2 to 4.";
     setFieldErrors(errors);
-    if (Object.values(errors).every((error) => !error)) {
+    if (Object.values(errors).some(Boolean)) return;
+
+    setSaving(true);
+    setServiceMessage("");
+    try {
+      const response = await fetch("/api/registration", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ teamName: cleanTeamName, collegeName: cleanCollege, domain: domain || null, members: cleanMembers }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "We could not save your registration.");
       setTeamName(cleanTeamName);
       setCollege(cleanCollege);
       setMembers(cleanMembers);
+      setRegistrationPaymentSubmitted(false);
+      setPaymentVerificationPending(false);
+      setRegistrationComplete(false);
       setStep(2);
+    } catch (error) {
+      setServiceMessage(error instanceof Error ? error.message : "We could not save your registration. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submitRegistrationPayment = async () => {
+    setSaving(true);
+    setServiceMessage("");
+    try {
+      const response = await fetch("/api/registration", {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+        body: JSON.stringify({ action: "registration-payment", upiReference: registrationUpiReference }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "We could not submit this payment reference.");
+      setRegistrationPaymentSubmitted(true);
+      setRegistrationPaymentStatus("SUBMITTED");
+      setPaymentVerificationPending(true);
+      setStep(3);
+    } catch (error) {
+      setServiceMessage(error instanceof Error ? error.message : "We could not submit this payment reference.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submitMerchChoice = async (choice: "buy" | "skip") => {
+    setSaving(true);
+    setServiceMessage("");
+    try {
+      const body = choice === "skip"
+        ? { action: "merch-skip" }
+        : { action: "merch-purchase", quantity: merchQuantity, sizes: merchSizeCounts, upiReference: merchUpiReference };
+      const response = await fetch("/api/registration", {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+        body: JSON.stringify(body),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "We could not complete your registration.");
+      setMerchChoice(choice);
+      setRegistrationComplete(true);
+      setRegistrationPaymentSubmitted(payload.registration.registrationPaymentSubmitted);
+      setPaymentVerificationPending(payload.registration.paymentVerificationPending);
+    } catch (error) {
+      setServiceMessage(error instanceof Error ? error.message : "We could not complete your registration.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -185,6 +240,7 @@ export default function RegistrationWizard() {
         </Link>
         <Link href="/showdown" className="register-back"><ArrowLeft size={15} /> <span>Back to event</span></Link>
       </header>
+
 
       <section className={`register-main${restored ? "" : " is-restoring"}`} aria-labelledby="register-title" aria-busy={!restored}>
         {!restored && <p className="register-restoring" role="status">Restoring your saved registration…</p>}
@@ -218,6 +274,7 @@ export default function RegistrationWizard() {
           <div className="register-progress" role="progressbar" aria-label="Registration progress" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step} aria-valuetext={`Step ${step} of 3`}>
             {[1, 2, 3].map((n) => <i className={step >= n ? "is-filled" : ""} key={n} />)}
           </div>
+          {serviceMessage && <p className="register-api-message" role="alert">{serviceMessage}</p>}
 
           {step === 1 && (
             <>
@@ -285,36 +342,51 @@ export default function RegistrationWizard() {
                     </fieldset>
                   ))}
                 </div>
-                <button className="register-submit" type="submit"><span>Proceed to payment</span><ArrowRight size={16} aria-hidden="true" /></button>
-                <p className="register-status">Team size: {teamSize} · Payment due in Step 2: ₹{teamSize * 250}</p>
+                <button className="register-submit" type="submit" disabled={saving || !restored}><span>{saving ? "Saving team details…" : "Proceed to payment"}</span><ArrowRight size={16} aria-hidden="true" /></button>
+                <p className="register-status">Team size: {teamSize} · Payment due in Step 2: ₹{formatINR(teamSize * registrationFeePaise)}</p>
               </form>
             </>
           )}
 
           {step === 2 && (
             <div className="register-payment">
-              <p className="register-note">Payment is ₹250 per participant. Your total updates from the team size selected in Step 1.</p>
+              <p className="register-note">Payment is ₹{formatINR(registrationFeePaise)} per participant. Your total updates from the team size selected in Step 1.</p>
               <div className="register-total">
-                <span>{teamSize} participants × ₹250</span>
-                <strong>₹{teamSize * 250}</strong>
+                <span>{teamSize} participants × ₹{formatINR(registrationFeePaise)}</span>
+                <strong>₹{formatINR(teamSize * registrationFeePaise)}</strong>
               </div>
               <div className="register-qr-pending" role="status">
                 <span className="register-qr-icon"><QrCode size={42} strokeWidth={1.2} /></span>
                 <b>Official UPI QR pending</b>
                 <small>The payment QR will appear here once supplied by the organisers.</small>
               </div>
-              <div className="register-payment-actions">
-                <button className="register-secondary" type="button" onClick={() => setStep(1)}><ArrowLeft size={15} /> Back</button>
-                <button className="register-submit" type="button" onClick={() => { setRegistrationPaid(true); setStep(3); }}><span>I’ve paid ₹{teamSize * 250} · Continue</span><ArrowRight size={16} /></button>
-              </div>
+              {registrationPaymentSubmitted ? (
+                <div className="register-payment-submitted" role="status">
+                  <b>{registrationPaymentStatus === "VERIFIED" ? "Payment verified" : "Payment reference submitted"}</b>
+                  <span>{registrationPaymentStatus === "VERIFIED" ? "Your registration payment is confirmed." : "An organiser will verify this payment before confirming your registration."}</span>
+                  <button className="register-submit" type="button" onClick={() => { setServiceMessage(""); setStep(3); }}><span>Continue to official merch</span><ArrowRight size={16} /></button>
+                </div>
+              ) : (
+                <>
+                  <label className="register-reference-field" htmlFor="registration-upi-reference">
+                    <span>UPI transaction reference / UTR</span>
+                    <input id="registration-upi-reference" value={registrationUpiReference} onChange={(event) => setRegistrationUpiReference(event.target.value)} autoComplete="off" inputMode="text" maxLength={80} placeholder="Enter the reference after paying" />
+                    <small>Your reference is saved for organiser verification. This does not automatically confirm payment.</small>
+                  </label>
+                  <div className="register-payment-actions">
+                    <button className="register-secondary" type="button" disabled={saving} onClick={() => setStep(1)}><ArrowLeft size={15} /> Back</button>
+                    <button className="register-submit" type="button" disabled={saving || registrationUpiReference.trim().length < 6} onClick={() => void submitRegistrationPayment()}><span>{saving ? "Submitting reference…" : `Submit payment reference · ₹${formatINR(teamSize * registrationFeePaise)}`}</span><ArrowRight size={16} /></button>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
           {step === 3 && (
-            registrationComplete && registrationPaid ? (
+            registrationComplete ? (
               <div className="register-complete" role="status" aria-live="polite">
                 <span className="register-complete-mark"><Sparkles size={21} /></span>
-                <span className="register-step">SHOWDOWNN 2.0 · REGISTRATION COMPLETE</span>
+                <span className="register-step">SHOWDOWNN 2.0 · REGISTRATION RECEIVED</span>
                 <h3>You’re ready to<br /><em>compete.</em></h3>
                 <p>See you in-house at NIT Durgapur on 23rd Jan.</p>
                 <div className="register-complete-team">
@@ -325,8 +397,7 @@ export default function RegistrationWizard() {
                   <span>TEAM MEMBERS</span>
                   <ul>{members.map((member, i) => <li key={i}>{member.name}</li>)}</ul>
                 </div>
-                <small className="register-complete-preview">Preview only · payment is self-confirmed; registration details aren’t sent or saved yet.</small>
-                <button className="register-secondary" type="button" onClick={() => setRegistrationComplete(false)}><ArrowLeft size={15} /> Review official merch</button>
+                <small className="register-complete-preview">Your team details are saved. {paymentVerificationPending ? "Payment confirmation is pending organiser verification." : "All submitted payments are verified."}</small>
               </div>
             ) : <div className="register-merch-step">
               <div className="register-merch-heading">
@@ -348,14 +419,14 @@ export default function RegistrationWizard() {
 
               <button className={`register-merch-buy${merchChoice === "buy" ? " is-selected" : ""}`} type="button" aria-pressed={merchChoice === "buy"} onClick={() => setMerchChoice("buy")}>
                 <span className="register-merch-buy-icon"><Sparkles size={18} /></span>
-                <span className="register-merch-buy-copy"><small>MAKE IT YOURS · ₹350 / T-SHIRT</small><b>Buy the merch. Bring a special vibe to Mukti.</b></span>
+                <span className="register-merch-buy-copy"><small>MAKE IT YOURS · ₹{formatINR(merchUnitPricePaise)} / T-SHIRT</small><b>Buy the merch. Bring a special vibe to Mukti.</b></span>
                 <ArrowRight size={18} aria-hidden="true" />
               </button>
 
               {merchChoice === "buy" && (
                 <div className="register-merch-order">
                   <div className="register-merch-quantity">
-                    <div><b>How many T-shirts?</b><small>₹350 per T-shirt</small></div>
+                    <div><b>How many T-shirts?</b><small>₹{formatINR(merchUnitPricePaise)} per T-shirt</small></div>
                     <div className="register-quantity-control">
                       <button type="button" aria-label="Remove one T-shirt" disabled={merchQuantity <= Math.max(1, merchSizeTotal)} onClick={() => updateMerchQuantity(-1)}><Minus size={15} /></button>
                       <output aria-live="polite">{merchQuantity}</output>
@@ -378,20 +449,25 @@ export default function RegistrationWizard() {
                     </div>
                     <p className="register-size-status" id="merch-size-status" role="status">{merchSizeTotal === merchQuantity ? "All T-shirt sizes assigned." : `Choose ${merchQuantity - merchSizeTotal} more ${merchQuantity - merchSizeTotal === 1 ? "size" : "sizes"}. Size totals cannot exceed your T-shirt quantity.`}</p>
                   </div>
-                  <div className="register-total register-merch-total"><span>{merchQuantity} × ₹350</span><strong>₹{merchQuantity * 350}</strong></div>
+                  <div className="register-total register-merch-total"><span>{merchQuantity} × ₹{formatINR(merchUnitPricePaise)}</span><strong>₹{formatINR(merchQuantity * merchUnitPricePaise)}</strong></div>
                   <div className="register-qr-pending register-merch-qr" role="status">
                     <span className="register-qr-icon"><QrCode size={38} strokeWidth={1.2} /></span>
                     <b>Separate merch payment QR pending</b>
                     <small>The merch QR will be added here when you provide it. It is separate from the registration payment.</small>
                   </div>
-                  <button className="register-submit register-merch-confirm" type="button" disabled={merchSizeTotal !== merchQuantity} aria-describedby="merch-size-status" onClick={() => { setMerchChoice("buy"); setRegistrationComplete(true); }}>
-                    <span>I’ve paid for the merch · Complete registration</span><ArrowRight size={16} aria-hidden="true" />
+                  <label className="register-reference-field" htmlFor="merch-upi-reference">
+                    <span>Merch UPI transaction reference / UTR</span>
+                    <input id="merch-upi-reference" value={merchUpiReference} onChange={(event) => setMerchUpiReference(event.target.value)} autoComplete="off" inputMode="text" maxLength={80} placeholder="Enter the reference after paying" />
+                    <small>This is recorded separately from the registration payment.</small>
+                  </label>
+                  <button className="register-submit register-merch-confirm" type="button" disabled={saving || merchSizeTotal !== merchQuantity || merchUpiReference.trim().length < 6} aria-describedby="merch-size-status" onClick={() => void submitMerchChoice("buy")}>
+                    <span>{saving ? "Saving merch order…" : "Submit merch payment · Complete registration"}</span><ArrowRight size={16} aria-hidden="true" />
                   </button>
                 </div>
               )}
 
-              <button className={`register-merch-skip${merchChoice === "skip" ? " is-selected" : ""}`} type="button" aria-pressed={merchChoice === "skip"} onClick={() => { setMerchChoice("skip"); setRegistrationComplete(true); }}>
-                Continue without merch <ArrowRight size={15} aria-hidden="true" />
+              <button className={`register-merch-skip${merchChoice === "skip" ? " is-selected" : ""}`} type="button" aria-pressed={merchChoice === "skip"} disabled={saving} onClick={() => void submitMerchChoice("skip")}>
+                {saving && merchChoice === "skip" ? "Saving registration…" : "Continue without merch"} <ArrowRight size={15} aria-hidden="true" />
               </button>
               <button className="register-secondary register-merch-back" type="button" onClick={() => setStep(2)}><ArrowLeft size={15} /> Back to payment</button>
             </div>

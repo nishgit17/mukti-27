@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ProblemDomain {
+  HEALTHCARE
+  FINANCE
+}
+
+enum TeamStatus {
+  AWAITING_REGISTRATION_PAYMENT
+  REGISTRATION_PAYMENT_SUBMITTED
+  SUBMITTED_FOR_REVIEW
+  CONFIRMED
+  CANCELLED
+}
+
+enum MerchChoice {
+  UNDECIDED
+  BUY
+  SKIP
+}
+
+enum PaymentPurpose {
+  REGISTRATION
+  MERCH
+}
+
+enum PaymentStatus {
+  PENDING
+  SUBMITTED
+  VERIFIED
+  REJECTED
+  FAILED
+  REFUNDED
+}
+
+enum MerchStatus {
+  AWAITING_PAYMENT
+  PAYMENT_SUBMITTED
+  PAID
+  CANCELLED
+}
+
+enum ShirtSize {
+  S
+  M
+  L
+  XL
+  XXL
+}
+
+model Event {
+  id                   String        @id @default(uuid()) @db.Uuid
+  slug                 String        @unique @db.VarChar(80)
+  name                 String        @db.VarChar(120)
+  registrationFeePaise Int           @default(25000)
+  merchUnitPricePaise  Int           @default(35000)
+  registrationOpen     Boolean       @default(true)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  teams                Team[]
+  participants         Participant[]
+
+  @@map("events")
+}
+
+model Team {
+  id                   String         @id @default(uuid()) @db.Uuid
+  eventId              String         @db.Uuid
+  name                 String         @db.VarChar(60)
+  nameNormalized       String         @db.VarChar(60)
+  collegeName          String         @db.VarChar(120)
+  collegeAisheCode     String?        @db.VarChar(24)
+  collegeCity          String?        @db.VarChar(80)
+  collegeState         String?        @db.VarChar(80)
+  domain               ProblemDomain?
+  status               TeamStatus     @default(AWAITING_REGISTRATION_PAYMENT)
+  merchChoice          MerchChoice    @default(UNDECIDED)
+  resumeTokenHash      String?        @unique @db.Char(64)
+  resumeTokenExpiresAt DateTime?
+  submittedAt          DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  event                Event          @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  participants         Participant[]
+  payments             Payment[]
+  merchOrder           MerchOrder?
+
+  // This candidate key lets PostgreSQL enforce that each participant belongs
+  // to the same event as their team.
+  @@unique([id, eventId])
+  @@unique([eventId, nameNormalized])
+  @@index([eventId, status])
+  @@map("teams")
+}
+
+model Participant {
+  id              String   @id @default(uuid()) @db.Uuid
+  eventId         String   @db.Uuid
+  teamId          String   @db.Uuid
+  name            String   @db.VarChar(80)
+  email           String   @db.VarChar(254)
+  emailNormalized String   @db.VarChar(254)
+  phone           String   @db.VarChar(20)
+  isTeamLead      Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  event           Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  team            Team     @relation(fields: [teamId, eventId], references: [id, eventId], onDelete: Cascade)
+
+  // A participant email may only be registered once per event.
+  @@unique([eventId, emailNormalized])
+  @@index([teamId])
+  @@map("participants")
+}
+
+model Payment {
+  id               String         @id @default(uuid()) @db.Uuid
+  teamId           String         @db.Uuid
+  purpose          PaymentPurpose
+  amountPaise      Int
+  status           PaymentStatus  @default(PENDING)
+  upiReference     String?        @unique @db.VarChar(80)
+  providerOrderId  String?        @unique @db.VarChar(120)
+  submittedAt      DateTime?
+  verifiedAt       DateTime?
+  verifiedBy       String?        @db.VarChar(120)
+  verificationNote String?        @db.VarChar(500)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  team             Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, purpose])
+  @@index([teamId, purpose, status])
+  @@map("payments")
+}
+
+model MerchOrder {
+  id             String              @id @default(uuid()) @db.Uuid
+  teamId         String              @unique @db.Uuid
+  quantity       Int
+  unitPricePaise Int
+  totalPaise     Int
+  status         MerchStatus         @default(AWAITING_PAYMENT)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  team           Team                @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  sizeQuantities MerchSizeQuantity[]
+
+  @@map("merch_orders")
+}
+
+model MerchSizeQuantity {
+  id           String     @id @default(uuid()) @db.Uuid
+  merchOrderId String     @db.Uuid
+  size         ShirtSize
+  quantity     Int
+  merchOrder   MerchOrder @relation(fields: [merchOrderId], references: [id], onDelete: Cascade)
+
+  @@unique([merchOrderId, size])
+  @@map("merch_size_quantities")
+}
