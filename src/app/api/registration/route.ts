@@ -63,7 +63,7 @@ function toClientRegistration(team: NonNullable<Awaited<ReturnType<typeof getReg
     merchPaymentSubmitted: merchPayment?.status === "SUBMITTED" || merchPayment?.status === "VERIFIED",
     merchUpiReference: merchPayment?.upiReference ?? "",
     merchOrderCode: team.merchOrder?.orderCode ?? (team.merchOrder ? `SDW-${team.merchOrder.id.slice(0, 6).toUpperCase()}` : ""),
-    merchTotalPaise: team.merchOrder?.totalPaise ?? (team.merchOrder?.quantity ?? 0) * team.event.merchUnitPricePaise,
+    merchTotalPaise: ((team.merchOrder?.totalRupees ?? (team.merchOrder?.quantity ?? 0) * team.event.merchUnitPriceRupees) * 100),
     merchChoice: team.merchChoice.toLowerCase(),
     merchQuantity: team.merchOrder?.quantity ?? 1,
     merchSizeCounts: sizeCounts,

@@ -17,6 +17,8 @@ export const dynamic = "force-dynamic";
 const EVENT_SLUG = "showdownn-2-0";
 const DEFAULT_UNIT_PRICE_PAISE = 35000;
 
+const rupeesToPaise = (rupees: number) => rupees * 100;
+
 function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -53,8 +55,8 @@ function toClientMerchOrder(order: NonNullable<Awaited<ReturnType<typeof getMerc
     collegeName: order.collegeName ?? "",
     quantity: order.quantity,
     sizeCounts,
-    unitPricePaise: order.unitPricePaise,
-    totalPaise: order.totalPaise,
+    unitPricePaise: rupeesToPaise(order.unitPriceRupees),
+    totalPaise: rupeesToPaise(order.totalRupees),
     status: order.status,
     paymentStatus,
     upiReference: order.payment?.upiReference ?? "",
@@ -68,13 +70,13 @@ export async function GET(request: NextRequest) {
   try {
     const [order, event] = await Promise.all([
       getMerchOrder(request),
-      prisma.event.findUnique({ where: { slug: EVENT_SLUG }, select: { merchUnitPricePaise: true } }),
+      prisma.event.findUnique({ where: { slug: EVENT_SLUG }, select: { merchUnitPriceRupees: true } }),
     ]);
 
     return NextResponse.json(
       {
         order: order ? toClientMerchOrder(order) : null,
-        unitPricePaise: order?.unitPricePaise ?? event?.merchUnitPricePaise ?? DEFAULT_UNIT_PRICE_PAISE,
+        unitPricePaise: order ? rupeesToPaise(order.unitPriceRupees) : event ? rupeesToPaise(event.merchUnitPriceRupees) : DEFAULT_UNIT_PRICE_PAISE,
       },
       { headers: { "Cache-Control": "no-store, private" } },
     );
@@ -106,8 +108,8 @@ export async function POST(request: NextRequest) {
       .filter(([, quantity]) => quantity > 0)
       .map(([size, quantity]) => ({ size: size as "S" | "M" | "L" | "XL" | "XXL", quantity }));
 
-    const unitPricePaise = event.merchUnitPricePaise;
-    const totalPaise = unitPricePaise * input.quantity;
+    const unitPriceRupees = event.merchUnitPriceRupees;
+    const totalRupees = unitPriceRupees * input.quantity;
     const orderData = {
       eventId: event.id,
       buyerName: input.buyerName,
@@ -116,8 +118,8 @@ export async function POST(request: NextRequest) {
       buyerPhone: input.buyerPhone,
       collegeName: input.collegeName,
       quantity: input.quantity,
-      unitPricePaise,
-      totalPaise,
+      unitPriceRupees,
+      totalRupees,
       status: "AWAITING_PAYMENT" as const,
       resumeTokenHash: session.tokenHash,
       resumeTokenExpiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
@@ -139,7 +141,7 @@ export async function POST(request: NextRequest) {
         await tx.payment.upsert({
           where: { merchOrderId: orderId },
           update: {
-            amountPaise: totalPaise,
+            amountRupees: totalRupees,
             status: "PENDING",
             upiReference: null,
             submittedAt: null,
@@ -147,7 +149,7 @@ export async function POST(request: NextRequest) {
           create: {
             merchOrderId: orderId,
             purpose: "MERCH",
-            amountPaise: totalPaise,
+            amountRupees: totalRupees,
           },
         });
       });
@@ -160,7 +162,7 @@ export async function POST(request: NextRequest) {
           payment: {
             create: {
               purpose: "MERCH",
-              amountPaise: totalPaise,
+              amountRupees: totalRupees,
             },
           },
         },

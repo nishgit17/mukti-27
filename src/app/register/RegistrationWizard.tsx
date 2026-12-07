@@ -416,7 +416,7 @@ export default function RegistrationWizard() {
                       buyerName={teamName}
                       subtitle={college ? `${members[0]?.name ? `${members[0].name} · ` : ""}${college}` : members[0]?.email ?? ""}
                       quantity={merchQuantity}
-                      totalPaise={merchQuantity * merchUnitPricePaise}
+                      totalPaise={merchQuantity * merchUnitPriceRupees * 100}
                       assignedSizes={merchSizes.filter(({ label }) => merchSizeCounts[label] > 0).map(({ label }) => ({ label, count: merchSizeCounts[label] }))}
                       upiReference={savedMerchUpiReference || merchUpiReference}
                       passLabel="SHOWDOWNN 2.0 · MERCH PASS"
@@ -433,7 +433,7 @@ export default function RegistrationWizard() {
                             buyerName: teamName,
                             subtitle: college ? `${members[0]?.name ? `${members[0].name} · ` : ""}${college}` : members[0]?.email ?? "",
                             quantity: merchQuantity,
-                            totalPaise: merchQuantity * merchUnitPricePaise,
+                            totalPaise: merchQuantity * merchUnitPriceRupees * 100,
                             assignedSizes: merchSizes.filter(({ label }) => merchSizeCounts[label] > 0).map(({ label }) => ({ label, count: merchSizeCounts[label] })),
                             upiReference: savedMerchUpiReference || merchUpiReference,
                             passLabel: "SHOWDOWNN 2.0 · MERCH PASS",
