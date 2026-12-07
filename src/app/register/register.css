@@ -490,6 +490,9 @@
   box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.14), 0 8px 30px rgba(124, 92, 255, 0.12);
   transform: translateY(-1px);
 }
+.register-field input[aria-invalid="true"] { border-color: rgba(255, 92, 138, .8); box-shadow: 0 0 0 3px rgba(255, 92, 138, .1); }
+.register-field-error { display: block; margin-top: -2px; color: #ff91ad; font-size: 10px; line-height: 1.45; }
+.register-field-error[role="alert"] { animation: r-error-in .18s ease-out both; }
 /* subtle confirmation once a field is filled correctly */
 .register-field input:not(:placeholder-shown):not(:focus):valid {
   border-color: rgba(92, 225, 255, 0.35);
@@ -773,6 +776,7 @@
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
 }
+@keyframes r-error-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes r-meteor {
   0% { opacity: 0; transform: translate(0, 0) rotate(-35deg); }
   1.5% { opacity: 1; }
@@ -1030,6 +1034,23 @@
 .register-merch-quantity > div:first-child { display: grid; gap: 4px; }
 .register-merch-quantity b { color: #e7e3ee; font-size: 12px; }
 .register-merch-quantity small { color: var(--r-mute); font-size: 10px; }
+.register-size-chooser { display: grid; gap: 9px; padding: 13px; border: 1px solid rgba(200,205,255,.1); border-radius: 13px; background: rgba(5,6,13,.38); }
+.register-size-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.register-size-heading b { color: #e7e3ee; font-size: 11px; }
+.register-size-heading span { color: var(--r-violet-soft); font: 9px "Space Mono", monospace; white-space: nowrap; }
+.register-size-list { display: grid; }
+.register-size-row { display: flex; min-height: 42px; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(200,205,255,.075); }
+.register-size-row:last-child { border-bottom: 0; }
+.register-size-name { display: flex; min-width: 60px; align-items: baseline; gap: 9px; }
+.register-size-name b { color: #f0ebf7; font: 700 11px "Space Mono", monospace; }
+.register-size-name span { color: var(--r-mute); font-size: 10px; }
+.register-quantity-control.register-size-control { height: 34px; gap: 7px; padding: 2px; }
+.register-quantity-control.register-size-control button { width: 28px; height: 28px; }
+.register-quantity-control.register-size-control output { min-width: 20px; font-size: 11px; }
+.register-size-control button:disabled { cursor: not-allowed; opacity: .35; }
+.register-size-status { min-height: 15px; margin: 0; color: var(--r-mute); font-size: 10px; line-height: 1.5; }
+.register-size-status[role="status"] { color: #afa9bd; }
+.register-merch-confirm:disabled { cursor: not-allowed; opacity: .42; }
 .register-quantity-control { display: flex; height: 40px; align-items: center; gap: 8px; padding: 3px; border: 1px solid rgba(200,205,255,.16); border-radius: 999px; background: rgba(3,4,9,.6); }
 .register-quantity-control button { display: grid; width: 32px; height: 32px; place-items: center; border: 0; border-radius: 50%; background: rgba(124,92,255,.16); color: #eee8fa; cursor: pointer; }
 .register-quantity-control button:hover { background: rgba(124,92,255,.38); }
@@ -1067,6 +1088,8 @@
   .register-merch-buy-copy small { font-size: 8px; }
   .register-merch-buy-copy b { font-size: 12px; }
   .register-merch-order { padding: 12px; }
+  .register-size-chooser { padding: 11px; }
+  .register-size-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
   .register-complete { min-height: 340px; }
 }
 @media (max-width: 360px) {

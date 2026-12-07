@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
@@ -139,7 +138,7 @@ export default function Showdown() {
         <div className="mt-10 grid items-center gap-8 sm:mt-14 sm:gap-12 lg:grid-cols-[1.1fr_.9fr] lg:gap-20">
           {/* Logo card */}
           <Reveal>
-            <Link
+            <a
               href={SITE}
               aria-label="Open the Showdownn page"
               className="showdown-image group relative block aspect-square w-full overflow-hidden rounded-[2rem] border border-neutral-200 bg-neutral-50"
@@ -170,7 +169,7 @@ export default function Showdown() {
               <span className="absolute right-5 top-5 grid h-12 w-12 scale-75 place-items-center rounded-full bg-neutral-950 text-white opacity-0 transition duration-300 group-hover:scale-100 group-hover:opacity-100">
                 <ArrowUpRight size={18} />
               </span>
-            </Link>
+            </a>
           </Reveal>
 
           {/* Copy */}
@@ -215,7 +214,7 @@ export default function Showdown() {
 
             <Reveal delay={320} className="mt-10">
               <div className="flex flex-wrap items-center gap-5">
-                <Link
+                <a
                   href={SITE}
                   className="group inline-flex items-center gap-4 rounded-full bg-neutral-950 py-2 pl-7 pr-2 text-xs font-medium uppercase tracking-[.2em] text-white transition-colors duration-300 hover:bg-violet-600"
                 >
@@ -223,7 +222,7 @@ export default function Showdown() {
                   <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-neutral-950 transition-transform duration-300 group-hover:rotate-45">
                     <ArrowUpRight size={16} />
                   </span>
-                </Link>
+                </a>
                 <span className="font-mono text-[11px] tracking-wider text-neutral-400">
                   /showdown
                 </span>

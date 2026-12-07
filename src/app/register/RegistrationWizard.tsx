@@ -7,9 +7,20 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, HeartPulse, Landmark, Minus, Plus,
 import "./register.css";
 
 type Member = { name: string; email: string; phone: string };
+type MerchSize = "S" | "M" | "L" | "XL" | "XXL";
+type FieldErrors = Record<string, string>;
 const newMember = (): Member => ({ name: "", email: "", phone: "" });
 const at = (i: number) => ({ "--i": i }) as CSSProperties;
 const REGISTRATION_STORAGE_KEY = "showdown-registration-progress-v1";
+const merchSizes: { label: MerchSize; value: number }[] = [
+  { label: "S", value: 38 }, { label: "M", value: 40 }, { label: "L", value: 42 },
+  { label: "XL", value: 44 }, { label: "XXL", value: 46 },
+];
+const unsafeFieldSyntax = /[<>`\\\u0000-\u001f\u007f]|javascript\s*:|data\s*:\s*text\/html|\bon[a-z]+\s*=|=>|\b(?:alert|prompt|confirm|eval|function|Function|fetch|import|require|document|window|globalThis|console|localStorage|sessionStorage|setTimeout|setInterval)\b\s*(?:\(|\.)|\b(?:const|let|var)\s+\w+\s*=|--|\/\*|\*\/|;|\b(?:union\s+select|select\s+[^]*?\s+from|insert\s+into|update\s+[^]*?\s+set|delete\s+from|drop\s+(?:table|database)|alter\s+(?:table|database)|truncate\s+table|create\s+(?:table|database|user|index)|exec(?:ute)?\s+(?:xp_|sp_))\b/i;
+const textNamePattern = /^[\p{L}\p{M}]+(?:[ .’'-][\p{L}\p{M}]+)*$/u;
+const teamNamePattern = /^[\p{L}\p{M}\p{N}](?:[\p{L}\p{M}\p{N} ._'’-]*[\p{L}\p{M}\p{N}])?$/u;
+const collegeNamePattern = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .,&()/'’-]*$/u;
+const emailPattern = /^[A-Z0-9.!#$%&'*+/=?^_{|}~-]+@(?:[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?\.)+[A-Z]{2,}$/i;
 const flowSteps = [
   { title: "Team details.", note: "Teams of 2–4 participants" },
   { title: "Complete payment.", note: "₹250 per participant" },
@@ -25,9 +36,11 @@ export default function RegistrationWizard() {
   const [members, setMembers] = useState<Member[]>([newMember(), newMember()]);
   const [merchChoice, setMerchChoice] = useState<"undecided" | "buy" | "skip">("undecided");
   const [merchQuantity, setMerchQuantity] = useState(1);
+  const [merchSizeCounts, setMerchSizeCounts] = useState<Record<MerchSize, number>>({ S: 0, M: 0, L: 0, XL: 0, XXL: 0 });
   const [registrationPaid, setRegistrationPaid] = useState(false);
   const [registrationComplete, setRegistrationComplete] = useState(false);
   const [restored, setRestored] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
     try {
@@ -52,7 +65,19 @@ export default function RegistrationWizard() {
         if (typeof saved.college === "string") setCollege(saved.college);
         if (saved.domain === "healthcare" || saved.domain === "finance") setDomain(saved.domain);
         if (saved.merchChoice === "undecided" || saved.merchChoice === "buy" || saved.merchChoice === "skip") setMerchChoice(saved.merchChoice);
-        if (Number.isInteger(saved.merchQuantity) && Number(saved.merchQuantity) > 0) setMerchQuantity(Number(saved.merchQuantity));
+        const savedMerchQuantity = Number.isInteger(saved.merchQuantity) && Number(saved.merchQuantity) > 0 ? Number(saved.merchQuantity) : 1;
+        setMerchQuantity(savedMerchQuantity);
+        if (saved.merchSizeCounts && typeof saved.merchSizeCounts === "object") {
+          const storedCounts = saved.merchSizeCounts as Partial<Record<MerchSize, unknown>>;
+          let available = savedMerchQuantity;
+          const safeCounts = Object.fromEntries(merchSizes.map(({ label }) => {
+            const rawCount = Number(storedCounts[label]);
+            const count = Number.isFinite(rawCount) ? Math.min(available, Math.max(0, Math.floor(rawCount))) : 0;
+            available -= count;
+            return [label, count];
+          })) as Record<MerchSize, number>;
+          setMerchSizeCounts(safeCounts);
+        }
         if (typeof saved.registrationPaid === "boolean") setRegistrationPaid(saved.registrationPaid);
         if (typeof saved.registrationComplete === "boolean") setRegistrationComplete(saved.registrationComplete);
       }
@@ -67,12 +92,27 @@ export default function RegistrationWizard() {
     try {
       window.localStorage.setItem(REGISTRATION_STORAGE_KEY, JSON.stringify({
         step, teamSize, teamName, college, domain, members, merchChoice,
-        merchQuantity, registrationPaid, registrationComplete,
+        merchQuantity, merchSizeCounts, registrationPaid, registrationComplete,
       }));
     } catch {
       // Storage may be disabled; current-session registration still works.
     }
-  }, [restored, step, teamSize, teamName, college, domain, members, merchChoice, merchQuantity, registrationPaid, registrationComplete]);
+  }, [restored, step, teamSize, teamName, college, domain, members, merchChoice, merchQuantity, merchSizeCounts, registrationPaid, registrationComplete]);
+
+  const merchSizeTotal = Object.values(merchSizeCounts).reduce((total, count) => total + count, 0);
+  const updateMerchSize = (size: MerchSize, delta: number) => {
+    setMerchSizeCounts((current) => {
+      const currentTotal = Object.values(current).reduce((total, count) => total + count, 0);
+      if (delta > 0 && currentTotal >= merchQuantity) return current;
+      return { ...current, [size]: Math.max(0, current[size] + delta) };
+    });
+  };
+  const updateMerchQuantity = (delta: number) => {
+    setMerchQuantity((current) => {
+      const next = Math.max(1, current + delta);
+      return next < merchSizeTotal ? current : next;
+    });
+  };
 
   const handleTeamSize = (size: number) => {
     setTeamSize(size);
@@ -82,10 +122,49 @@ export default function RegistrationWizard() {
   const updateMember = (index: number, key: keyof Member, value: string) => {
     setMembers((current) => current.map((member, i) => i === index ? { ...member, [key]: value } : member));
   };
+  const clearFieldError = (key: string) => setFieldErrors((current) => current[key] ? { ...current, [key]: "" } : current);
+
+  const validateField = (value: string, kind: "team" | "college" | "name" | "email" | "phone") => {
+    const normalized = value.normalize("NFKC").trim();
+    if (!normalized) return "This field is required.";
+    if (unsafeFieldSyntax.test(normalized)) return "Code or query syntax isn’t allowed here.";
+    if (kind === "team" && (normalized.length < 2 || normalized.length > 60 || !teamNamePattern.test(normalized))) return "Use 2–60 letters, numbers, spaces, dots, underscores, or hyphens.";
+    if (kind === "college" && (normalized.length < 2 || normalized.length > 120 || !collegeNamePattern.test(normalized))) return "Enter a valid institution name using letters, numbers, and common punctuation.";
+    if (kind === "name" && (normalized.length < 2 || normalized.length > 80 || !textNamePattern.test(normalized))) return "Enter a valid name using letters, spaces, apostrophes, periods, or hyphens.";
+    if (kind === "email" && (normalized.length > 254 || !emailPattern.test(normalized))) return "Enter a valid email address.";
+    if (kind === "phone") {
+      const digits = normalized.replace(/\D/g, "");
+      if (!/^\+?\d[\d ()-]*$/.test(normalized) || digits.length < 8 || digits.length > 15) return "Enter a valid phone number with 8–15 digits.";
+    }
+    return "";
+  };
 
   const proceedToPayment = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (event.currentTarget.reportValidity()) setStep(2);
+    const cleanTeamName = teamName.normalize("NFKC").trim();
+    const cleanCollege = college.normalize("NFKC").trim();
+    const cleanMembers = members.map((member) => ({
+      name: member.name.normalize("NFKC").trim(),
+      email: member.email.normalize("NFKC").trim(),
+      phone: member.phone.normalize("NFKC").trim(),
+    }));
+    const errors: FieldErrors = {
+      teamName: validateField(cleanTeamName, "team"),
+      college: validateField(cleanCollege, "college"),
+    };
+    cleanMembers.forEach((member, i) => {
+      errors[`member-${i}-name`] = validateField(member.name, "name");
+      errors[`member-${i}-email`] = validateField(member.email, "email");
+      errors[`member-${i}-phone`] = validateField(member.phone, "phone");
+    });
+    if (teamSize < 2 || teamSize > 4) errors.teamSize = "Choose a team size from 2 to 4.";
+    setFieldErrors(errors);
+    if (Object.values(errors).every((error) => !error)) {
+      setTeamName(cleanTeamName);
+      setCollege(cleanCollege);
+      setMembers(cleanMembers);
+      setStep(2);
+    }
   };
 
   return (
@@ -143,15 +222,17 @@ export default function RegistrationWizard() {
           {step === 1 && (
             <>
               <p className="register-note">Enter each participant’s contact information. Your selected team size controls the per-person payment total in Step 2.</p>
-              <form onSubmit={proceedToPayment}>
+              <form noValidate onSubmit={proceedToPayment}>
                 <div className="register-fields">
                   <label className="register-field register-field--wide" htmlFor="team-name">
                     <span>Team name</span>
-                    <input id="team-name" name="team-name" value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder="Your team’s name" autoComplete="organization" required />
+                    <input id="team-name" name="team-name" value={teamName} onChange={(e) => { setTeamName(e.target.value); clearFieldError("teamName"); }} onBlur={() => setFieldErrors((current) => ({ ...current, teamName: validateField(teamName, "team") }))} placeholder="Your team’s name" autoComplete="organization" maxLength={60} aria-invalid={Boolean(fieldErrors.teamName)} aria-describedby={fieldErrors.teamName ? "team-name-error" : undefined} required />
+                    {fieldErrors.teamName && <small className="register-field-error" id="team-name-error" role="alert">{fieldErrors.teamName}</small>}
                   </label>
                   <label className="register-field register-field--wide" htmlFor="college">
                     <span>College / institution</span>
-                    <input id="college" name="college" value={college} onChange={(e) => setCollege(e.target.value)} placeholder="Your institution" autoComplete="organization" required />
+                    <input id="college" name="college" value={college} onChange={(e) => { setCollege(e.target.value); clearFieldError("college"); }} onBlur={() => setFieldErrors((current) => ({ ...current, college: validateField(college, "college") }))} placeholder="Your institution" autoComplete="organization" maxLength={120} aria-invalid={Boolean(fieldErrors.college)} aria-describedby={fieldErrors.college ? "college-error" : undefined} required />
+                    {fieldErrors.college && <small className="register-field-error" id="college-error" role="alert">{fieldErrors.college}</small>}
                   </label>
 
                   <fieldset className="register-fieldset">
@@ -164,6 +245,7 @@ export default function RegistrationWizard() {
                         </label>
                       ))}
                     </div>
+                    {fieldErrors.teamSize && <small className="register-field-error" role="alert">{fieldErrors.teamSize}</small>}
                   </fieldset>
 
                   <fieldset className="register-fieldset register-field--wide">
@@ -186,15 +268,18 @@ export default function RegistrationWizard() {
                       <div className="register-member-fields">
                         <label className="register-field" htmlFor={`member-${i}-name`}>
                           <span>Full name</span>
-                          <input id={`member-${i}-name`} name={`members[${i}][name]`} value={member.name} onChange={(e) => updateMember(i, "name", e.target.value)} placeholder="Participant name" autoComplete={i === 0 ? "name" : "off"} required />
+                          <input id={`member-${i}-name`} name={`members[${i}][name]`} value={member.name} onChange={(e) => { updateMember(i, "name", e.target.value); clearFieldError(`member-${i}-name`); }} onBlur={() => setFieldErrors((current) => ({ ...current, [`member-${i}-name`]: validateField(member.name, "name") }))} placeholder="Participant name" autoComplete={i === 0 ? "name" : "off"} maxLength={80} aria-invalid={Boolean(fieldErrors[`member-${i}-name`])} aria-describedby={fieldErrors[`member-${i}-name`] ? `member-${i}-name-error` : undefined} required />
+                          {fieldErrors[`member-${i}-name`] && <small className="register-field-error" id={`member-${i}-name-error`} role="alert">{fieldErrors[`member-${i}-name`]}</small>}
                         </label>
                         <label className="register-field" htmlFor={`member-${i}-email`}>
                           <span>Email address</span>
-                          <input id={`member-${i}-email`} name={`members[${i}][email]`} type="email" value={member.email} onChange={(e) => updateMember(i, "email", e.target.value)} placeholder="you@college.edu" autoComplete={i === 0 ? "email" : "off"} required />
+                          <input id={`member-${i}-email`} name={`members[${i}][email]`} type="email" value={member.email} onChange={(e) => { updateMember(i, "email", e.target.value); clearFieldError(`member-${i}-email`); }} onBlur={() => setFieldErrors((current) => ({ ...current, [`member-${i}-email`]: validateField(member.email, "email") }))} placeholder="you@college.edu" autoComplete={i === 0 ? "email" : "off"} maxLength={254} aria-invalid={Boolean(fieldErrors[`member-${i}-email`])} aria-describedby={fieldErrors[`member-${i}-email`] ? `member-${i}-email-error` : undefined} required />
+                          {fieldErrors[`member-${i}-email`] && <small className="register-field-error" id={`member-${i}-email-error`} role="alert">{fieldErrors[`member-${i}-email`]}</small>}
                         </label>
                         <label className="register-field" htmlFor={`member-${i}-phone`}>
                           <span>Phone number</span>
-                          <input id={`member-${i}-phone`} name={`members[${i}][phone]`} type="tel" value={member.phone} onChange={(e) => updateMember(i, "phone", e.target.value)} placeholder="+91 00000 00000" autoComplete={i === 0 ? "tel" : "off"} required />
+                          <input id={`member-${i}-phone`} name={`members[${i}][phone]`} type="tel" value={member.phone} onChange={(e) => { updateMember(i, "phone", e.target.value); clearFieldError(`member-${i}-phone`); }} onBlur={() => setFieldErrors((current) => ({ ...current, [`member-${i}-phone`]: validateField(member.phone, "phone") }))} placeholder="+91 00000 00000" autoComplete={i === 0 ? "tel" : "off"} inputMode="tel" maxLength={20} aria-invalid={Boolean(fieldErrors[`member-${i}-phone`])} aria-describedby={fieldErrors[`member-${i}-phone`] ? `member-${i}-phone-error` : undefined} required />
+                          {fieldErrors[`member-${i}-phone`] && <small className="register-field-error" id={`member-${i}-phone-error`} role="alert">{fieldErrors[`member-${i}-phone`]}</small>}
                         </label>
                       </div>
                     </fieldset>
@@ -272,10 +357,26 @@ export default function RegistrationWizard() {
                   <div className="register-merch-quantity">
                     <div><b>How many T-shirts?</b><small>₹350 per T-shirt</small></div>
                     <div className="register-quantity-control">
-                      <button type="button" aria-label="Remove one T-shirt" onClick={() => setMerchQuantity((q) => Math.max(1, q - 1))}><Minus size={15} /></button>
+                      <button type="button" aria-label="Remove one T-shirt" disabled={merchQuantity <= Math.max(1, merchSizeTotal)} onClick={() => updateMerchQuantity(-1)}><Minus size={15} /></button>
                       <output aria-live="polite">{merchQuantity}</output>
-                      <button type="button" aria-label="Add one T-shirt" onClick={() => setMerchQuantity((q) => q + 1)}><Plus size={15} /></button>
+                      <button type="button" aria-label="Add one T-shirt" onClick={() => updateMerchQuantity(1)}><Plus size={15} /></button>
                     </div>
+                  </div>
+                  <div className="register-size-chooser" role="group" aria-label="T-shirt sizes and quantities">
+                    <div className="register-size-heading"><b>Choose a size for each T-shirt</b><span>{merchSizeTotal} / {merchQuantity} assigned</span></div>
+                    <div className="register-size-list">
+                      {merchSizes.map(({ label, value }) => (
+                        <div className="register-size-row" key={label}>
+                          <div className="register-size-name"><b>{label}</b><span>{value}</span></div>
+                          <div className="register-quantity-control register-size-control">
+                            <button type="button" aria-label={`Remove one size ${label}`} disabled={merchSizeCounts[label] === 0} onClick={() => updateMerchSize(label, -1)}><Minus size={13} /></button>
+                            <output aria-live="polite">{merchSizeCounts[label]}</output>
+                            <button type="button" aria-label={`Add one size ${label}`} disabled={merchSizeTotal >= merchQuantity} onClick={() => updateMerchSize(label, 1)}><Plus size={13} /></button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="register-size-status" id="merch-size-status" role="status">{merchSizeTotal === merchQuantity ? "All T-shirt sizes assigned." : `Choose ${merchQuantity - merchSizeTotal} more ${merchQuantity - merchSizeTotal === 1 ? "size" : "sizes"}. Size totals cannot exceed your T-shirt quantity.`}</p>
                   </div>
                   <div className="register-total register-merch-total"><span>{merchQuantity} × ₹350</span><strong>₹{merchQuantity * 350}</strong></div>
                   <div className="register-qr-pending register-merch-qr" role="status">
@@ -283,7 +384,7 @@ export default function RegistrationWizard() {
                     <b>Separate merch payment QR pending</b>
                     <small>The merch QR will be added here when you provide it. It is separate from the registration payment.</small>
                   </div>
-                  <button className="register-submit register-merch-confirm" type="button" onClick={() => { setMerchChoice("buy"); setRegistrationComplete(true); }}>
+                  <button className="register-submit register-merch-confirm" type="button" disabled={merchSizeTotal !== merchQuantity} aria-describedby="merch-size-status" onClick={() => { setMerchChoice("buy"); setRegistrationComplete(true); }}>
                     <span>I’ve paid for the merch · Complete registration</span><ArrowRight size={16} aria-hidden="true" />
                   </button>
                 </div>
