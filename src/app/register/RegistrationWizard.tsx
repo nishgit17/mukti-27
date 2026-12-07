@@ -3,7 +3,8 @@
 import type { CSSProperties, FormEvent } from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, HeartPulse, Landmark, Minus, Plus, QrCode, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Download, HeartPulse, Landmark, Minus, Plus, QrCode, Sparkles } from "lucide-react";
+import { MerchPassCard, SignalBurst, downloadMerchPassPng } from "@/components/merch/MerchOrderPass";
 import "./register.css";
 
 type Member = { name: string; email: string; phone: string };
@@ -43,6 +44,10 @@ export default function RegistrationWizard() {
   const [paymentVerificationPending, setPaymentVerificationPending] = useState(false);
   const [registrationUpiReference, setRegistrationUpiReference] = useState("");
   const [merchUpiReference, setMerchUpiReference] = useState("");
+  const [savedMerchUpiReference, setSavedMerchUpiReference] = useState("");
+  const [merchOrderCode, setMerchOrderCode] = useState("");
+  const [celebrateMerch, setCelebrateMerch] = useState(false);
+  const [downloadingPass, setDownloadingPass] = useState(false);
   const [registrationComplete, setRegistrationComplete] = useState(false);
   const [restored, setRestored] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -61,7 +66,8 @@ export default function RegistrationWizard() {
           teamName: string; collegeName: string; domain: string; members: Member[]; teamSize: number;
           step: 1 | 2 | 3; registrationPaymentSubmitted: boolean; registrationPaymentStatus: string;
           merchChoice: "undecided" | "buy" | "skip"; merchQuantity: number;
-          merchSizeCounts: Record<MerchSize, number>; registrationComplete: boolean; paymentVerificationPending: boolean;
+          merchSizeCounts: Record<MerchSize, number>; merchOrderCode?: string; merchUpiReference?: string;
+          registrationComplete: boolean; paymentVerificationPending: boolean;
           registrationFeePaise: number; merchUnitPricePaise: number;
         } };
         if (cancelled || !payload.registration) return;
@@ -80,6 +86,8 @@ export default function RegistrationWizard() {
         setMerchChoice(saved.merchChoice);
         setMerchQuantity(saved.merchQuantity);
         setMerchSizeCounts(saved.merchSizeCounts);
+        setMerchOrderCode(saved.merchOrderCode ?? "");
+        setSavedMerchUpiReference(saved.merchUpiReference ?? "");
         setRegistrationComplete(saved.registrationComplete);
       } catch {
         if (!cancelled) setServiceMessage("We couldn’t reach registration storage. Your details will not be submitted until the connection is restored.");
@@ -212,6 +220,9 @@ export default function RegistrationWizard() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "We could not complete your registration.");
       setMerchChoice(choice);
+      setMerchOrderCode(payload.registration.merchOrderCode ?? "");
+      setSavedMerchUpiReference(payload.registration.merchUpiReference ?? "");
+      setCelebrateMerch(choice === "buy");
       setRegistrationComplete(true);
       setRegistrationPaymentSubmitted(payload.registration.registrationPaymentSubmitted);
       setPaymentVerificationPending(payload.registration.paymentVerificationPending);
@@ -384,7 +395,8 @@ export default function RegistrationWizard() {
 
           {step === 3 && (
             registrationComplete ? (
-              <div className="register-complete" role="status" aria-live="polite">
+              <div className="register-complete merch-complete-stage" role="status" aria-live="polite">
+                <SignalBurst active={celebrateMerch && merchChoice === "buy"} />
                 <span className="register-complete-mark"><Sparkles size={21} /></span>
                 <span className="register-step">SHOWDOWNN 2.0 · REGISTRATION RECEIVED</span>
                 <h3>You’re ready to<br /><em>compete.</em></h3>
@@ -397,6 +409,43 @@ export default function RegistrationWizard() {
                   <span>TEAM MEMBERS</span>
                   <ul>{members.map((member, i) => <li key={i}>{member.name}</li>)}</ul>
                 </div>
+                {merchChoice === "buy" && (
+                  <>
+                    <MerchPassCard
+                      orderCode={merchOrderCode || "SDW-MERCH"}
+                      buyerName={teamName}
+                      subtitle={college ? `${members[0]?.name ? `${members[0].name} · ` : ""}${college}` : members[0]?.email ?? ""}
+                      quantity={merchQuantity}
+                      totalPaise={merchQuantity * merchUnitPricePaise}
+                      assignedSizes={merchSizes.filter(({ label }) => merchSizeCounts[label] > 0).map(({ label }) => ({ label, count: merchSizeCounts[label] }))}
+                      upiReference={savedMerchUpiReference || merchUpiReference}
+                      passLabel="SHOWDOWNN 2.0 · MERCH PASS"
+                    />
+                    <div className="merch-complete-actions">
+                      <button
+                        className="register-submit merch-download-btn"
+                        type="button"
+                        disabled={downloadingPass}
+                        onClick={() => {
+                          setDownloadingPass(true);
+                          void downloadMerchPassPng({
+                            orderCode: merchOrderCode || "SDW-MERCH",
+                            buyerName: teamName,
+                            subtitle: college ? `${members[0]?.name ? `${members[0].name} · ` : ""}${college}` : members[0]?.email ?? "",
+                            quantity: merchQuantity,
+                            totalPaise: merchQuantity * merchUnitPricePaise,
+                            assignedSizes: merchSizes.filter(({ label }) => merchSizeCounts[label] > 0).map(({ label }) => ({ label, count: merchSizeCounts[label] })),
+                            upiReference: savedMerchUpiReference || merchUpiReference,
+                            passLabel: "SHOWDOWNN 2.0 · MERCH PASS",
+                          }).finally(() => setDownloadingPass(false));
+                        }}
+                      >
+                        <Download size={15} />
+                        <span>{downloadingPass ? "Preparing pass…" : "Download merch pass"}</span>
+                      </button>
+                    </div>
+                  </>
+                )}
                 <small className="register-complete-preview">Your team details are saved. {paymentVerificationPending ? "Payment confirmation is pending organiser verification." : "All submitted payments are verified."}</small>
               </div>
             ) : <div className="register-merch-step">

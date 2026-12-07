@@ -1,0 +1,52 @@
+@import "../../register/register.css";
+
+.merch-buy-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: rgba(200, 205, 255, 0.1);
+}
+
+.register-field > span small {
+  margin-left: 6px;
+  color: var(--r-dim);
+  font-size: 10px;
+}
+
+.register-submit {
+  cursor: pointer;
+}
+
+.register-submit:disabled {
+  opacity: 0.45;
+}
+
+.merch-order-summary {
+  display: grid;
+  gap: 10px;
+  padding: 15px;
+  border: 1px solid rgba(200, 205, 255, 0.12);
+  border-radius: 14px;
+  background: rgba(4, 5, 12, 0.36);
+}
+
+.merch-order-summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 12px;
+  color: #e4dff0;
+}
+
+.merch-order-summary-row span {
+  color: var(--r-violet-soft);
+  font: 10px "Space Mono", monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.merch-order-summary-row b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
