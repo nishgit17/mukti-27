@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { getRegistration, createRegistrationToken, setRegistrationCookie } from "@/lib/registration-session";
@@ -60,6 +61,9 @@ function toClientRegistration(team: NonNullable<Awaited<ReturnType<typeof getReg
     registrationPaymentSubmitted,
     registrationPaymentStatus: registrationPayment?.status ?? "PENDING",
     merchPaymentSubmitted: merchPayment?.status === "SUBMITTED" || merchPayment?.status === "VERIFIED",
+    merchUpiReference: merchPayment?.upiReference ?? "",
+    merchOrderCode: team.merchOrder?.orderCode ?? (team.merchOrder ? `SDW-${team.merchOrder.id.slice(0, 6).toUpperCase()}` : ""),
+    merchTotalPaise: team.merchOrder?.totalPaise ?? (team.merchOrder?.quantity ?? 0) * team.event.merchUnitPricePaise,
     merchChoice: team.merchChoice.toLowerCase(),
     merchQuantity: team.merchOrder?.quantity ?? 1,
     merchSizeCounts: sizeCounts,
@@ -258,6 +262,7 @@ export async function PATCH(request: NextRequest) {
         await tx.merchOrder.upsert({
           where: { teamId: team.id },
           update: {
+            ...(team.merchOrder?.orderCode ? {} : { orderCode: `SDW-${randomBytes(3).toString("hex").toUpperCase()}` }),
             quantity: input.quantity,
             unitPricePaise,
             totalPaise,
@@ -265,7 +270,9 @@ export async function PATCH(request: NextRequest) {
             sizeQuantities: { deleteMany: {}, create: sizeQuantities },
           },
           create: {
+            eventId: team.eventId,
             teamId: team.id,
+            orderCode: `SDW-${randomBytes(3).toString("hex").toUpperCase()}`,
             quantity: input.quantity,
             unitPricePaise,
             totalPaise,

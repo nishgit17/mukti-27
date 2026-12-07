@@ -1,0 +1,539 @@
+"use client";
+
+import type { CSSProperties, FormEvent } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Minus, Plus, QrCode } from "lucide-react";
+import MerchOrderPass from "@/components/merch/MerchOrderPass";
+import "./merch-buy.css";
+
+type MerchSize = "S" | "M" | "L" | "XL" | "XXL";
+type FieldErrors = Record<string, string>;
+
+const at = (i: number) => ({ "--i": i }) as CSSProperties;
+const formatINR = (paise: number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: paise % 100 ? 2 : 0 }).format(paise / 100);
+const merchSizes: { label: MerchSize; value: number }[] = [
+  { label: "S", value: 38 },
+  { label: "M", value: 40 },
+  { label: "L", value: 42 },
+  { label: "XL", value: 44 },
+  { label: "XXL", value: 46 },
+];
+const emptySizes = (): Record<MerchSize, number> => ({ S: 0, M: 0, L: 0, XL: 0, XXL: 0 });
+const textNamePattern = /^[\p{L}\p{M}]+(?:[ .’'-][\p{L}\p{M}]+)*$/u;
+const collegeNamePattern = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .,&()/'’-]*$/u;
+const emailPattern = /^[A-Z0-9.!#$%&'*+/=?^_{|}~-]+@(?:[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?\.)+[A-Z]{2,}$/i;
+
+const flowSteps = [
+  { title: "Choose sizes.", note: "Select quantity, sizes & details" },
+  { title: "Place order.", note: "Review summary & pay via UPI" },
+  { title: "Order confirmed.", note: "Saved with your order code" },
+];
+
+export default function MerchOrderWizard() {
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [unitPricePaise, setUnitPricePaise] = useState(35000);
+  const [quantity, setQuantity] = useState(1);
+  const [sizeCounts, setSizeCounts] = useState<Record<MerchSize, number>>(emptySizes);
+  const [buyerName, setBuyerName] = useState("");
+  const [buyerEmail, setBuyerEmail] = useState("");
+  const [buyerPhone, setBuyerPhone] = useState("");
+  const [collegeName, setCollegeName] = useState("");
+  const [orderCode, setOrderCode] = useState("");
+  const [upiReference, setUpiReference] = useState("");
+  const [submittedUpiReference, setSubmittedUpiReference] = useState("");
+  const [orderComplete, setOrderComplete] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
+  const [paymentVerificationPending, setPaymentVerificationPending] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [serviceMessage, setServiceMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const restore = async () => {
+      try {
+        const response = await fetch("/api/merch", { cache: "no-store", credentials: "same-origin" });
+        if (!response.ok) throw new Error("Could not load merch order state.");
+        const payload = await response.json() as {
+          unitPricePaise?: number;
+          order: null | {
+            orderCode: string;
+            buyerName: string;
+            buyerEmail: string;
+            buyerPhone: string;
+            collegeName: string;
+            quantity: number;
+            sizeCounts: Record<MerchSize, number>;
+            unitPricePaise: number;
+            upiReference: string;
+            step: 1 | 2 | 3;
+            orderComplete: boolean;
+            paymentVerificationPending: boolean;
+          };
+        };
+        if (cancelled) return;
+        if (payload.unitPricePaise) setUnitPricePaise(payload.unitPricePaise);
+        const saved = payload.order;
+        if (!saved) return;
+        setOrderCode(saved.orderCode);
+        setBuyerName(saved.buyerName);
+        setBuyerEmail(saved.buyerEmail);
+        setBuyerPhone(saved.buyerPhone);
+        setCollegeName(saved.collegeName);
+        setQuantity(saved.quantity);
+        setSizeCounts(saved.sizeCounts);
+        setUnitPricePaise(saved.unitPricePaise);
+        setSubmittedUpiReference(saved.upiReference);
+        setStep(saved.step);
+        setOrderComplete(saved.orderComplete);
+        setPaymentVerificationPending(saved.paymentVerificationPending);
+      } catch {
+        if (!cancelled) {
+          setServiceMessage("We couldn’t reach merch order storage. Your order will not be placed until the connection is restored.");
+        }
+      } finally {
+        if (!cancelled) setRestored(true);
+      }
+    };
+    void restore();
+    return () => { cancelled = true; };
+  }, []);
+
+  const sizeTotal = Object.values(sizeCounts).reduce((total, count) => total + count, 0);
+  const assignedSizes = merchSizes.filter(({ label }) => sizeCounts[label] > 0);
+
+  const updateSize = (size: MerchSize, delta: number) => {
+    setSizeCounts((current) => {
+      const currentTotal = Object.values(current).reduce((total, count) => total + count, 0);
+      if (delta > 0 && currentTotal >= quantity) return current;
+      return { ...current, [size]: Math.max(0, current[size] + delta) };
+    });
+    clearFieldError("sizes");
+  };
+
+  const updateQuantity = (delta: number) => {
+    setQuantity((current) => {
+      const next = Math.max(1, Math.min(20, current + delta));
+      return next < sizeTotal ? current : next;
+    });
+    clearFieldError("sizes");
+  };
+
+  const clearFieldError = (key: string) => setFieldErrors((current) => (current[key] ? { ...current, [key]: "" } : current));
+
+  const validateField = (value: string, kind: "name" | "email" | "phone" | "college") => {
+    const normalized = value.normalize("NFKC").trim();
+    if (kind === "college") {
+      if (!normalized) return "";
+      if (normalized.length < 2 || normalized.length > 120 || !collegeNamePattern.test(normalized)) {
+        return "Enter a valid institution name using letters, numbers, and common punctuation.";
+      }
+      return "";
+    }
+    if (!normalized) return "This field is required.";
+    if (kind === "name" && (normalized.length < 2 || normalized.length > 80 || !textNamePattern.test(normalized))) {
+      return "Enter a valid name using letters, spaces, apostrophes, periods, or hyphens.";
+    }
+    if (kind === "email" && (normalized.length > 254 || !emailPattern.test(normalized))) {
+      return "Enter a valid email address.";
+    }
+    if (kind === "phone") {
+      const digits = normalized.replace(/\D/g, "");
+      if (!/^\+?\d[\d ()-]*$/.test(normalized) || digits.length < 8 || digits.length > 15) {
+        return "Enter a valid phone number with 8–15 digits.";
+      }
+    }
+    return "";
+  };
+
+  const proceedToPayment = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const cleanName = buyerName.normalize("NFKC").trim();
+    const cleanEmail = buyerEmail.normalize("NFKC").trim();
+    const cleanPhone = buyerPhone.normalize("NFKC").trim();
+    const cleanCollege = collegeName.normalize("NFKC").trim();
+
+    const errors: FieldErrors = {
+      buyerName: validateField(cleanName, "name"),
+      buyerEmail: validateField(cleanEmail, "email"),
+      buyerPhone: validateField(cleanPhone, "phone"),
+      collegeName: validateField(cleanCollege, "college"),
+      sizes: sizeTotal === quantity ? "" : `Assign sizes for all ${quantity} ${quantity === 1 ? "T-shirt" : "T-shirts"}.`,
+    };
+
+    setFieldErrors(errors);
+    if (Object.values(errors).some(Boolean)) return;
+
+    setSaving(true);
+    setServiceMessage("");
+    try {
+      const response = await fetch("/api/merch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          buyerName: cleanName,
+          buyerEmail: cleanEmail,
+          buyerPhone: cleanPhone,
+          collegeName: cleanCollege || null,
+          quantity,
+          sizes: sizeCounts,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "We could not save your merch order.");
+      setBuyerName(payload.order.buyerName);
+      setBuyerEmail(payload.order.buyerEmail);
+      setBuyerPhone(payload.order.buyerPhone);
+      setCollegeName(payload.order.collegeName);
+      setOrderCode(payload.order.orderCode);
+      setUnitPricePaise(payload.order.unitPricePaise);
+      setOrderComplete(false);
+      setCelebrate(false);
+      setPaymentVerificationPending(false);
+      setStep(2);
+    } catch (error) {
+      setServiceMessage(error instanceof Error ? error.message : "We could not save your merch order. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmMerchOrder = async () => {
+    setSaving(true);
+    setServiceMessage("");
+    try {
+      const response = await fetch("/api/merch", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ action: "submit-payment", upiReference: upiReference.trim() }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "We could not confirm your merch order.");
+      setOrderCode(payload.order.orderCode);
+      setSubmittedUpiReference(payload.order.upiReference);
+      setOrderComplete(payload.order.orderComplete);
+      setPaymentVerificationPending(payload.order.paymentVerificationPending);
+      setCelebrate(true);
+      setStep(3);
+    } catch (error) {
+      setServiceMessage(error instanceof Error ? error.message : "We could not confirm your merch order. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const startNewOrder = async () => {
+    setSaving(true);
+    setServiceMessage("");
+    try {
+      await fetch("/api/merch", { method: "DELETE", credentials: "same-origin" });
+      setOrderCode("");
+      setQuantity(1);
+      setSizeCounts(emptySizes());
+      setUpiReference("");
+      setSubmittedUpiReference("");
+      setOrderComplete(false);
+      setCelebrate(false);
+      setPaymentVerificationPending(false);
+      setFieldErrors({});
+      setStep(1);
+    } catch {
+      setServiceMessage("Could not reset the session. Please refresh and try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <main className="register-page">
+      <div className="register-bg" aria-hidden="true">
+        <span className="register-aurora register-aurora--a" />
+        <span className="register-aurora register-aurora--b" />
+        <span className="register-grid" />
+        <span className="register-stars" />
+        <span className="register-stars register-stars--far" />
+        <span className="register-meteor" />
+      </div>
+
+      <header className="register-nav register-reveal" style={at(0)}>
+        <Link href="/#merch" className="register-brand" aria-label="Back to MUKTI Merch">
+          <img src="/images/mukti.svg" alt="" />
+          <span>MUKTI <b>MERCH</b></span>
+        </Link>
+        <Link href="/#merch" className="register-back"><ArrowLeft size={15} /> <span>Back to MUKTI</span></Link>
+      </header>
+
+      <section className={`register-main${restored ? "" : " is-restoring"}`} aria-labelledby="merch-order-title" aria-busy={!restored}>
+        {!restored && <p className="register-restoring" role="status">Restoring your saved merch order…</p>}
+
+        <div className="register-intro">
+          <span className="register-kicker register-reveal" style={at(1)}><i /> OFFICIAL MERCH · MUKTI 2027</span>
+          <h1 id="merch-order-title">
+            <span className="register-line register-reveal" style={at(2)}>Wear</span>{" "}
+            <span className="register-line register-reveal" style={at(3)}>the</span>{" "}
+            <span className="register-line register-reveal" style={at(4)}><em>signal.</em></span>
+          </h1>
+          <p className="register-reveal" style={at(5)}>
+            Order the official MUKTI 2027 × Showdownn tee. Pick your sizes, review your order, and submit your UPI payment reference.
+          </p>
+          <ol className="register-steps">
+            {flowSteps.map((item, i) => (
+              <li className={`register-step-item register-reveal${step === i + 1 ? " is-active" : step > i + 1 ? " is-complete" : ""}`} style={at(6 + i)} key={item.title}>
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                <div><b>{item.title}</b><small>{item.note}</small></div>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="register-card register-reveal register-reveal--card" style={at(3)}>
+          <div className="register-card-head">
+            <div>
+              <span className="register-step">STEP 0{step} / 03</span>
+              <h2>{step === 1 ? "Choose sizes" : step === 2 ? "Place order" : "Order confirmed"}</h2>
+            </div>
+            <span className="register-orbit" aria-hidden="true"><i /></span>
+          </div>
+
+          <div className="register-progress" role="progressbar" aria-label="Merch order progress" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step} aria-valuetext={`Step ${step} of 3`}>
+            {[1, 2, 3].map((n) => <i className={step >= n ? "is-filled" : ""} key={n} />)}
+          </div>
+          {serviceMessage && <p className="register-api-message" role="alert">{serviceMessage}</p>}
+
+          {step === 1 && (
+            <form noValidate onSubmit={proceedToPayment} className="register-merch-step">
+              <div className="register-merch-looks" aria-label="MUKTI 2027 T-shirt front and back views">
+                <figure className="register-merch-look">
+                  <div className="register-merch-art"><img src="/images/merch-front.png" alt="MUKTI 2027 T-shirt, front view" loading="lazy" /></div>
+                  <figcaption><span>01</span> FRONT VIEW</figcaption>
+                </figure>
+                <figure className="register-merch-look">
+                  <div className="register-merch-art"><img src="/images/merch-back.png" alt="MUKTI 2027 T-shirt, back view" loading="lazy" /></div>
+                  <figcaption><span>02</span> BACK VIEW</figcaption>
+                </figure>
+              </div>
+
+              <div className="register-merch-order">
+                <div className="register-merch-quantity">
+                  <div>
+                    <b>How many T-shirts?</b>
+                    <small>₹{formatINR(unitPricePaise)} per T-shirt · Black Edition</small>
+                  </div>
+                  <div className="register-quantity-control">
+                    <button type="button" aria-label="Remove one T-shirt" disabled={quantity <= Math.max(1, sizeTotal)} onClick={() => updateQuantity(-1)}>
+                      <Minus size={15} />
+                    </button>
+                    <output aria-live="polite">{quantity}</output>
+                    <button type="button" aria-label="Add one T-shirt" disabled={quantity >= 20} onClick={() => updateQuantity(1)}>
+                      <Plus size={15} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="register-size-chooser" role="group" aria-label="T-shirt sizes and quantities">
+                  <div className="register-size-heading">
+                    <b>Choose a size for each T-shirt</b>
+                    <span>{sizeTotal} / {quantity} assigned</span>
+                  </div>
+                  <div className="register-size-list">
+                    {merchSizes.map(({ label, value }) => (
+                      <div className="register-size-row" key={label}>
+                        <div className="register-size-name"><b>{label}</b><span>{value}</span></div>
+                        <div className="register-quantity-control register-size-control">
+                          <button type="button" aria-label={`Remove one size ${label}`} disabled={sizeCounts[label] === 0} onClick={() => updateSize(label, -1)}>
+                            <Minus size={13} />
+                          </button>
+                          <output aria-live="polite">{sizeCounts[label]}</output>
+                          <button type="button" aria-label={`Add one size ${label}`} disabled={sizeTotal >= quantity} onClick={() => updateSize(label, 1)}>
+                            <Plus size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="register-size-status" id="merch-size-status" role="status">
+                    {sizeTotal === quantity
+                      ? "All T-shirt sizes assigned."
+                      : `Choose ${quantity - sizeTotal} more ${quantity - sizeTotal === 1 ? "size" : "sizes"} before continuing.`}
+                  </p>
+                  {fieldErrors.sizes && <small className="register-field-error" role="alert">{fieldErrors.sizes}</small>}
+                </div>
+
+                <div className="register-total register-merch-total">
+                  <span>{quantity} × ₹{formatINR(unitPricePaise)}</span>
+                  <strong>₹{formatINR(quantity * unitPricePaise)}</strong>
+                </div>
+              </div>
+
+              <div className="merch-buy-divider" aria-hidden="true" />
+
+              <div className="register-fields">
+                <label className="register-field register-field--wide" htmlFor="buyer-name">
+                  <span>Full name</span>
+                  <input
+                    id="buyer-name"
+                    name="buyer-name"
+                    value={buyerName}
+                    onChange={(e) => { setBuyerName(e.target.value); clearFieldError("buyerName"); }}
+                    onBlur={() => setFieldErrors((current) => ({ ...current, buyerName: validateField(buyerName, "name") }))}
+                    placeholder="Your full name"
+                    autoComplete="name"
+                    maxLength={80}
+                    aria-invalid={Boolean(fieldErrors.buyerName)}
+                    aria-describedby={fieldErrors.buyerName ? "buyer-name-error" : undefined}
+                    required
+                  />
+                  {fieldErrors.buyerName && <small className="register-field-error" id="buyer-name-error" role="alert">{fieldErrors.buyerName}</small>}
+                </label>
+
+                <label className="register-field" htmlFor="buyer-email">
+                  <span>Email address</span>
+                  <input
+                    id="buyer-email"
+                    name="buyer-email"
+                    type="email"
+                    value={buyerEmail}
+                    onChange={(e) => { setBuyerEmail(e.target.value); clearFieldError("buyerEmail"); }}
+                    onBlur={() => setFieldErrors((current) => ({ ...current, buyerEmail: validateField(buyerEmail, "email") }))}
+                    placeholder="you@college.edu"
+                    autoComplete="email"
+                    maxLength={254}
+                    aria-invalid={Boolean(fieldErrors.buyerEmail)}
+                    aria-describedby={fieldErrors.buyerEmail ? "buyer-email-error" : undefined}
+                    required
+                  />
+                  {fieldErrors.buyerEmail && <small className="register-field-error" id="buyer-email-error" role="alert">{fieldErrors.buyerEmail}</small>}
+                </label>
+
+                <label className="register-field" htmlFor="buyer-phone">
+                  <span>Phone number</span>
+                  <input
+                    id="buyer-phone"
+                    name="buyer-phone"
+                    type="tel"
+                    value={buyerPhone}
+                    onChange={(e) => { setBuyerPhone(e.target.value); clearFieldError("buyerPhone"); }}
+                    onBlur={() => setFieldErrors((current) => ({ ...current, buyerPhone: validateField(buyerPhone, "phone") }))}
+                    placeholder="+91 00000 00000"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    maxLength={20}
+                    aria-invalid={Boolean(fieldErrors.buyerPhone)}
+                    aria-describedby={fieldErrors.buyerPhone ? "buyer-phone-error" : undefined}
+                    required
+                  />
+                  {fieldErrors.buyerPhone && <small className="register-field-error" id="buyer-phone-error" role="alert">{fieldErrors.buyerPhone}</small>}
+                </label>
+
+                <label className="register-field register-field--wide" htmlFor="buyer-college">
+                  <span>College / institution <small>(optional)</small></span>
+                  <input
+                    id="buyer-college"
+                    name="buyer-college"
+                    value={collegeName}
+                    onChange={(e) => { setCollegeName(e.target.value); clearFieldError("collegeName"); }}
+                    onBlur={() => setFieldErrors((current) => ({ ...current, collegeName: validateField(collegeName, "college") }))}
+                    placeholder="NIT Durgapur or your organisation"
+                    autoComplete="organization"
+                    maxLength={120}
+                    aria-invalid={Boolean(fieldErrors.collegeName)}
+                    aria-describedby={fieldErrors.collegeName ? "buyer-college-error" : undefined}
+                  />
+                  {fieldErrors.collegeName && <small className="register-field-error" id="buyer-college-error" role="alert">{fieldErrors.collegeName}</small>}
+                </label>
+              </div>
+
+              <button className="register-submit" type="submit" disabled={saving || !restored || sizeTotal !== quantity}>
+                <span>{saving ? "Saving order details…" : `Place order · ₹${formatINR(quantity * unitPricePaise)}`}</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </form>
+          )}
+
+          {step === 2 && (
+            <div className="register-payment">
+              <p className="register-note">Review your T-shirt order below, complete the UPI payment, and submit your transaction reference to confirm.</p>
+
+              <div className="merch-order-summary">
+                <div className="merch-order-summary-row"><span>Order ref</span><b>{orderCode || "Pending"}</b></div>
+                <div className="merch-order-summary-row"><span>Buyer</span><b>{buyerName}</b></div>
+                <div className="merch-order-summary-row"><span>Contact</span><b>{buyerEmail} · {buyerPhone}</b></div>
+                {collegeName && <div className="merch-order-summary-row"><span>Institution</span><b>{collegeName}</b></div>}
+                <div className="merch-size-chips" aria-label="Selected sizes">
+                  {assignedSizes.map(({ label }) => (
+                    <span className="merch-size-chip" key={label}>{label} × {sizeCounts[label]}</span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="register-total">
+                <span>{quantity} {quantity === 1 ? "T-shirt" : "T-shirts"} × ₹{formatINR(unitPricePaise)}</span>
+                <strong>₹{formatINR(quantity * unitPricePaise)}</strong>
+              </div>
+
+              <div className="register-qr-pending register-merch-qr" role="status">
+                <span className="register-qr-icon"><QrCode size={38} strokeWidth={1.2} /></span>
+                <b>Official merch UPI QR pending</b>
+                <small>The merch payment QR will appear here once supplied by the organisers.</small>
+              </div>
+
+              <label className="register-reference-field" htmlFor="standalone-merch-upi">
+                <span>UPI transaction reference / UTR</span>
+                <input
+                  id="standalone-merch-upi"
+                  value={upiReference}
+                  onChange={(event) => setUpiReference(event.target.value)}
+                  autoComplete="off"
+                  inputMode="text"
+                  maxLength={80}
+                  placeholder="Enter the reference after paying"
+                />
+                <small>Your reference is saved in the database for organiser verification.</small>
+              </label>
+
+              <div className="register-payment-actions">
+                <button className="register-secondary" type="button" disabled={saving} onClick={() => setStep(1)}>
+                  <ArrowLeft size={15} /> Back
+                </button>
+                <button
+                  className="register-submit"
+                  type="button"
+                  disabled={saving || upiReference.trim().length < 6}
+                  onClick={() => void confirmMerchOrder()}
+                >
+                  <span>{saving ? "Confirming order…" : `Confirm order · ₹${formatINR(quantity * unitPricePaise)}`}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === 3 && orderComplete && (
+            <MerchOrderPass
+              orderCode={orderCode}
+              buyerName={buyerName}
+              subtitle={collegeName ? `${buyerEmail} · ${collegeName}` : buyerEmail}
+              quantity={quantity}
+              totalPaise={quantity * unitPricePaise}
+              assignedSizes={assignedSizes.map(({ label }) => ({ label, count: sizeCounts[label] }))}
+              upiReference={submittedUpiReference}
+              paymentVerificationPending={paymentVerificationPending}
+              celebrate={celebrate}
+              saving={saving}
+              onStartNewOrder={() => void startNewOrder()}
+            />
+          )}
+        </div>
+      </section>
+
+      <footer className="register-footer register-reveal" style={at(12)}>
+        <span><i aria-hidden="true" /> GNU/LINUX USERS’ GROUP · NIT DURGAPUR</span>
+        <Link href="/showdown">EXPLORE SHOWDOWNN <ArrowUpRight size={12} aria-hidden="true" /></Link>
+      </footer>
+    </main>
+  );
+}

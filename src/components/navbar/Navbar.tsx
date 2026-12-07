@@ -6,7 +6,6 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/utils/cn";
-import { DialogDemo } from "@/components/ui/registerForm";
 
 export function NavbarFloat() {
   return (
@@ -67,7 +66,6 @@ function Navbar({ className }: { className?: string }) {
         <NavItem href="/#sponsors" label="Sponsors" hovered={hovered} setHovered={setHovered} isLightBackground={isLightBackground} />
         <NavItem href="/#about" label="About Us" hovered={hovered} setHovered={setHovered} isLightBackground={isLightBackground} />
         <NavItem href="/#merch" label="Merch" hovered={hovered} setHovered={setHovered} isLightBackground={isLightBackground} />
-        <li className="!hidden md:!flex"><DialogDemo buttonLabel="Register" /></li>
         <li className="!flex md:!hidden">
           <button type="button" aria-label={mobileOpen ? "Close navigation" : "Open navigation"} aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)} className={cn("mobile-nav-toggle grid h-10 w-10 place-items-center rounded-full border border-white/25 text-white", isLightBackground && "border-black/20 text-neutral-900")}>
             {mobileOpen ? <X size={18} /> : <Menu size={18} />}
@@ -76,7 +74,6 @@ function Navbar({ className }: { className?: string }) {
       </ul>
       {mobileOpen && <div className={cn("absolute inset-x-0 top-[calc(100%+0.5rem)] rounded-2xl border border-white/15 bg-[#0b0910]/95 p-3 shadow-2xl backdrop-blur-xl md:hidden", isLightBackground && "border-neutral-200 bg-white/95")}>
         {[ ["Speakers", "/#speakers"], ["Sponsors", "/#sponsors"], ["About Us", "/#about"], ["Merch", "/#merch"] ].map(([label, href]) => <Link key={label} href={href} onClick={() => setMobileOpen(false)} className={cn("block rounded-xl px-4 py-3 text-xs uppercase tracking-[.2em]", isLightBackground ? "text-neutral-800 hover:bg-neutral-100" : "text-white/80 hover:bg-white/10")}>{label}</Link>)}
-        <div className="px-2 pt-2"><DialogDemo buttonLabel="Register" /></div>
       </div>}
     </nav>
   );

@@ -1,9 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRef } from "react";
 import type { CSSProperties } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
 
 const shirtViews = [
   {
@@ -66,7 +68,7 @@ export default function MerchShowcase() {
               key={shirt.side}
               className="merch-scroll-panel relative flex h-full w-1/2 shrink-0 items-center"
             >
-              <div className="relative mx-auto grid w-full max-w-7xl items-center gap-5 px-5 pb-14 pt-24 sm:gap-8 sm:px-12 sm:pb-16 sm:pt-28 lg:grid-cols-[.9fr_1.1fr] lg:gap-20 lg:px-20">
+              <div className="relative mx-auto grid w-full max-w-7xl items-center gap-5 px-5 pb-28 pt-24 sm:gap-8 sm:px-12 sm:pb-24 sm:pt-28 lg:grid-cols-[.9fr_1.1fr] lg:gap-20 lg:px-20">
                 {/* Copy */}
                 <div className="relative z-10">
                   <p className="section-kicker">
@@ -155,20 +157,31 @@ export default function MerchShowcase() {
           ))}
         </motion.div>
 
-        {/* Scroll progress (stays put while the rail moves) */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-7 flex items-center justify-center gap-4 px-6">
-          <span className="text-[9px] uppercase tracking-[.35em] text-neutral-400">
-            Scroll to explore <span className="ml-2 text-violet-600">↓</span>
-          </span>
-          <span className="relative h-px w-24 bg-neutral-200 sm:w-40">
-            <motion.span
-              className="absolute inset-0 origin-left bg-violet-500"
-              style={{ scaleX: scrollYProgress }}
-            />
-          </span>
-          <span className="font-mono text-[10px] tracking-wider text-neutral-400">
-            {pad(shirtViews.length)}
-          </span>
+        {/* Scroll progress + Buy merch CTA (stays put while the rail moves) */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex flex-col items-center justify-center gap-3 px-6 sm:bottom-7 sm:flex-row sm:gap-6">
+          <div className="flex items-center gap-4">
+            <span className="text-[9px] uppercase tracking-[.35em] text-neutral-400">
+              Scroll to explore <span className="ml-2 text-violet-600">↓</span>
+            </span>
+            <span className="relative h-px w-24 bg-neutral-200 sm:w-40">
+              <motion.span
+                className="absolute inset-0 origin-left bg-violet-500"
+                style={{ scaleX: scrollYProgress }}
+              />
+            </span>
+            <span className="font-mono text-[10px] tracking-wider text-neutral-400">
+              {pad(shirtViews.length)}
+            </span>
+          </div>
+          <Link
+            href="/merch/buy"
+            className="pointer-events-auto group inline-flex items-center gap-3 rounded-full bg-neutral-950 py-1.5 pl-5 pr-1.5 text-[11px] font-medium uppercase tracking-[.2em] text-white shadow-lg transition-colors duration-300 hover:bg-violet-600"
+          >
+            Buy merch now
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-neutral-950 transition-transform duration-300 group-hover:rotate-45">
+              <ArrowUpRight size={14} />
+            </span>
+          </Link>
         </div>
       </div>
     </section>

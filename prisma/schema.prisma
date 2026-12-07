@@ -67,6 +67,7 @@ model Event {
   updatedAt            DateTime      @updatedAt
   teams                Team[]
   participants         Participant[]
+  merchOrders          MerchOrder[]
 
   @@map("events")
 }
@@ -122,7 +123,8 @@ model Participant {
 
 model Payment {
   id               String         @id @default(uuid()) @db.Uuid
-  teamId           String         @db.Uuid
+  teamId           String?        @db.Uuid
+  merchOrderId     String?        @unique @db.Uuid
   purpose          PaymentPurpose
   amountPaise      Int
   status           PaymentStatus  @default(PENDING)
@@ -134,7 +136,8 @@ model Payment {
   verificationNote String?        @db.VarChar(500)
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
-  team             Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  team             Team?          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  merchOrder       MerchOrder?    @relation(fields: [merchOrderId], references: [id], onDelete: Cascade)
 
   @@unique([teamId, purpose])
   @@index([teamId, purpose, status])
@@ -142,17 +145,31 @@ model Payment {
 }
 
 model MerchOrder {
-  id             String              @id @default(uuid()) @db.Uuid
-  teamId         String              @unique @db.Uuid
-  quantity       Int
-  unitPricePaise Int
-  totalPaise     Int
-  status         MerchStatus         @default(AWAITING_PAYMENT)
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
-  team           Team                @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  sizeQuantities MerchSizeQuantity[]
+  id                   String              @id @default(uuid()) @db.Uuid
+  eventId              String?             @db.Uuid
+  teamId               String?             @unique @db.Uuid
+  orderCode            String?             @unique @db.VarChar(24)
+  buyerName            String?             @db.VarChar(80)
+  buyerEmail           String?             @db.VarChar(254)
+  buyerEmailNormalized String?             @db.VarChar(254)
+  buyerPhone           String?             @db.VarChar(20)
+  collegeName          String?             @db.VarChar(120)
+  quantity             Int
+  unitPricePaise       Int
+  totalPaise           Int
+  status               MerchStatus         @default(AWAITING_PAYMENT)
+  resumeTokenHash      String?             @unique @db.Char(64)
+  resumeTokenExpiresAt DateTime?
+  submittedAt          DateTime?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  event                Event?              @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  team                 Team?               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  sizeQuantities       MerchSizeQuantity[]
+  payment              Payment?
 
+  @@index([eventId, status])
+  @@index([buyerEmailNormalized])
   @@map("merch_orders")
 }
 
