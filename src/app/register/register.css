@@ -975,8 +975,13 @@
 .register-progress i:first-child::after { animation: none; transform: scaleX(1); }
 .register-progress i.is-filled { background: linear-gradient(90deg, var(--r-violet), var(--r-cyan)); box-shadow: 0 0 12px rgba(124, 92, 255, .45); }
 .register-member { min-width: 0; margin: 2px 0 20px; padding: 16px 14px 2px; border: 1px solid rgba(200, 205, 255, .11); border-radius: 14px; background: rgba(4, 5, 12, .28); }
-.register-member legend { display: flex; align-items: center; gap: 10px; padding: 0 5px; color: #e2dcf0; font-size: 11px; }
-.register-member legend small { color: var(--r-violet-soft); font: 9px "Space Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+.register-member.is-lead { padding-top: 16px; border-color: rgba(92, 225, 255, .38); background: radial-gradient(ellipse at 0% 0%, rgba(124, 92, 255, .16), transparent 60%), rgba(8, 11, 24, .62); box-shadow: 0 0 28px rgba(124, 92, 255, .12); }
+.register-member legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 6px; color: #e2dcf0; font-size: 12px; font-weight: 600; }
+.register-member legend small { color: var(--r-violet-soft); font: 700 10px "Space Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+.register-member-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; color: #ffffff; font-size: 13px; font-weight: 600; line-height: 1; }
+.register-member-head > span { display: inline-flex; align-items: center; line-height: 1; }
+.register-lead-badge { display: inline-flex; align-items: center; padding: 5px 10px; border: 1px solid rgba(92, 225, 255, .48); border-radius: 999px; background: rgba(92, 225, 255, .14); color: #dff9ff; font: 700 10.5px/1 "Space Mono", monospace; letter-spacing: .09em; text-transform: uppercase; box-shadow: 0 0 16px rgba(92, 225, 255, .16); }
+.register-lead-note { margin: 0 0 14px; color: #b5bdd8; font-size: 11px; line-height: 1.45; }
 .register-member-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
 .register-member .register-field { margin-bottom: 12px; }
 .register-member .register-field input { height: 46px; }
