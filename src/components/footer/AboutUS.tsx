@@ -15,7 +15,7 @@ const STATS = [
 
 const SOCIALS = [
   { href: "https://www.facebook.com/nitdgplug", label: "Facebook", Icon: Facebook },
-  { href: "https://www.instagram.com/nitdgplug/", label: "Instagram", Icon: Instagram },
+  { href: "https://www.instagram.com/mukti.nitdlug/", label: "Instagram", Icon: Instagram },
   {
     href: "https://www.linkedin.com/company/lugnitdgp/mycompany/",
     label: "LinkedIn",

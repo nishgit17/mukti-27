@@ -504,7 +504,7 @@ const about = event.tagline.split(" ");
       </section>
 
       <footer className="sd-footer">
-        <div className="sd-wrap sd-footer-top"><Roll href="#home">Back to top</Roll><Roll href={event.discordUrl}>Discord</Roll><Roll href="https://www.instagram.com/nitdgplug/">Instagram</Roll><Roll href={`mailto:${event.email}`}>Email</Roll></div>
+        <div className="sd-wrap sd-footer-top"><Roll href="#home">Back to top</Roll><Roll href={event.discordUrl}>Discord</Roll><Roll href="https://www.instagram.com/mukti.nitdlug/">Instagram</Roll><Roll href={`mailto:${event.email}`}>Email</Roll></div>
         <div className="sd-footer-clip"><div className="sd-footer-word" aria-hidden="true">SHOWDOWNN</div></div>
         <div className="sd-wrap sd-footer-bot sd-meta"><span>GNU/Linux Users’ Group · NIT Durgapur</span><img className="sd-foot-logo" src="/showdown-logo.png" alt="Showdownn" /><span>Mukti 2027</span></div>
       </footer>
