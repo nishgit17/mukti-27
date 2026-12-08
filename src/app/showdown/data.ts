@@ -61,11 +61,11 @@ export const faqs = [
 ] as const;
 
 export const rules = [
-  "Registration is free for eligible participants; selected offline teams pay ₹1,000 as convenience charges.",
+  "All teams pay a flat ₹1,000 fee regardless of the number of members.",
   "Teams must have 2–4 members, any background is welcome, every team needs a unique name, and team changes are not permitted after registration closes.",
   "Choose one Fintech or Logistics problem statement and do not switch during the event.",
   "Submit an initial PPT; a functional prototype is optional but encouraged. Only on-time submissions are evaluated.",
-  "Shortlisting is based on the initial submission. The rules page says shortlisted teams are announced 14 Dec and payment is due 17 Dec; the final offline shortlist is announced 20 Dec. These dates conflict with the separate timeline’s 1 Jan and 6 Jan milestones.",
+  "Shortlisting is based on the initial submission. Exact dates for the shortlist announcement, payment window, and final on-campus lineup are not finalised yet and will be shared via official announcements and registered email.",
   "Only final-shortlisted teams can attend the on-site round at NIT Durgapur.",
   "Maintain professional behaviour and respect participants, organisers, and judges. Plagiarism, hacking, or cheating means immediate disqualification.",
   "Teams retain project ownership, credit open-source tools and third-party libraries, and allow Showdownn to feature projects for promotional purposes.",

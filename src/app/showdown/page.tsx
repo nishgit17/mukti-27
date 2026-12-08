@@ -20,12 +20,16 @@ const fx = { vel: 0, boost: 0 }; // shared scroll velocity + hero fly-through bo
 const NAV = [["About", "#about"], ["Problems", "#tracks"], ["Timeline", "#schedule"], ["Prizes", "#prizes"], ["FAQ", "#faq"], ["Contact", "#contact"]];
 const WORDS = ["Team up", "Code", "Create", "Conquer", "NIT Durgapur"];
 const pad = (n: number) => String(n + 1).padStart(2, "0");
-// Logos live in /public. Replace judge placeholders (and set img: "/judge-1.jpg" etc.) when confirmed.
+// Logos live in /public. Replace judge entries (and set img: "/judge-1.jpg" etc.) once the panel is finalised.
 const PARTNERS = [
   { name: "Unstop", logo: "/unstop-logo.svg", url: "https://unstop.com" },
   { name: "GeeksforGeeks", logo: "/gfg-logo.svg", url: "https://www.geeksforgeeks.org" },
 ];
-const JUDGES = [1, 2, 3].map((n) => ({ name: "[PLACEHOLDER] Judge " + n, role: "Role · Organisation", img: "" }));
+const JUDGES = [
+  { name: "To be announced", role: "Industry & Research · Panel 01", img: "" },
+  { name: "To be announced", role: "Engineering & Product · Panel 02", img: "" },
+  { name: "To be announced", role: "Domain Specialist · Panel 03", img: "" },
+];
 
 /* Starfield: 3 depth layers, stars stretch with scroll speed */
 function Stars() {
@@ -453,11 +457,15 @@ const about = event.tagline.split(" ");
 
       <section id="judges" className="sd-sec">
         <div className="sd-wrap">
-          <header className="sd-head"><span className="sd-meta sd-up">Judging panel</span><h2 className="sd-h2 sd-up">Meet the<br /><em>judges.</em></h2></header>
+          <header className="sd-head">
+            <span className="sd-meta sd-up">Judging panel · Lineup TBA</span>
+            <h2 className="sd-h2 sd-up">Judges.<br /><em>Revealing soon.</em></h2>
+            <p className="sd-lead sd-up">Our judging panel hasn’t been finalised yet. Check back soon as we announce the builders and leaders reviewing Showdownn 2.0.</p>
+          </header>
           <div className="sd-judges">
             {JUDGES.map((j, i) => (
               <div className="sd-judge" key={i}>
-                <div className="sd-judge-img">{j.img ? <img src={j.img} alt={j.name} /> : <><span className="sd-halo" /><span className="sd-halo r" /></>}<span className="sd-meta">Judge {pad(i)}</span><i>{pad(i)}</i></div>
+                <div className="sd-judge-img">{j.img ? <img src={j.img} alt={j.name} /> : <><span className="sd-halo" /><span className="sd-halo r" /></>}<span className="sd-meta">TBA · {pad(i)}</span><i>{pad(i)}</i></div>
                 <div><b className="sd-judge-name">{j.name}</b><span className="sd-meta sd-judge-role">{j.role}</span></div>
               </div>
             ))}

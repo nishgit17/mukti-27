@@ -331,12 +331,26 @@ export default function RegistrationWizard() {
                   </fieldset>
 
                   {members.map((member, i) => (
-                    <fieldset className="register-member register-field--wide" key={i}>
-                      <legend><span>Participant {String(i + 1).padStart(2, "0")}</span>{i === 0 && <small>Team lead</small>}</legend>
+                    <fieldset className={`register-member register-field--wide${i === 0 ? " is-lead" : ""}`} key={i}>
+                      <legend className={i === 0 ? "register-sr" : undefined}>
+                        <span>Participant {String(i + 1).padStart(2, "0")}</span>
+                        {i === 0 && <small>Team Lead</small>}
+                      </legend>
+                      {i === 0 && (
+                        <>
+                          <div className="register-member-head">
+                            <span>Participant 01</span>
+                            <small className="register-lead-badge">Team Lead</small>
+                          </div>
+                          <p className="register-lead-note">
+                            Enter the team leader’s details first — official shortlist updates and coordination go to this contact.
+                          </p>
+                        </>
+                      )}
                       <div className="register-member-fields">
                         <label className="register-field" htmlFor={`member-${i}-name`}>
                           <span>Full name</span>
-                          <input id={`member-${i}-name`} name={`members[${i}][name]`} value={member.name} onChange={(e) => { updateMember(i, "name", e.target.value); clearFieldError(`member-${i}-name`); }} onBlur={() => setFieldErrors((current) => ({ ...current, [`member-${i}-name`]: validateField(member.name, "name") }))} placeholder="Participant name" autoComplete={i === 0 ? "name" : "off"} maxLength={80} aria-invalid={Boolean(fieldErrors[`member-${i}-name`])} aria-describedby={fieldErrors[`member-${i}-name`] ? `member-${i}-name-error` : undefined} required />
+                          <input id={`member-${i}-name`} name={`members[${i}][name]`} value={member.name} onChange={(e) => { updateMember(i, "name", e.target.value); clearFieldError(`member-${i}-name`); }} onBlur={() => setFieldErrors((current) => ({ ...current, [`member-${i}-name`]: validateField(member.name, "name") }))} placeholder={i === 0 ? "Team lead full name" : "Participant name"} autoComplete={i === 0 ? "name" : "off"} maxLength={80} aria-invalid={Boolean(fieldErrors[`member-${i}-name`])} aria-describedby={fieldErrors[`member-${i}-name`] ? `member-${i}-name-error` : undefined} required />
                           {fieldErrors[`member-${i}-name`] && <small className="register-field-error" id={`member-${i}-name-error`} role="alert">{fieldErrors[`member-${i}-name`]}</small>}
                         </label>
                         <label className="register-field" htmlFor={`member-${i}-email`}>
