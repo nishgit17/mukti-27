@@ -301,7 +301,7 @@ export default function Hero() {
           className="flex flex-wrap justify-center gap-x-5 gap-y-2 border-t border-white/10 pt-4 text-center text-[8px] uppercase tracking-[.16em] text-white/50 sm:flex-nowrap sm:justify-between sm:gap-0 sm:pt-5 sm:text-[10px] sm:tracking-[.28em]"
         >
           <span>Code · Build · Compete</span>
-          <span>22 — 01 — 2027</span>
+          <span>22.01.2027 - 24.01.2027</span>
           <span>NIT Durgapur, India</span>
         </div>
       </div>

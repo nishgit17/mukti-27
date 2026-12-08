@@ -3,7 +3,7 @@
 import type { CSSProperties, FormEvent } from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Download, HeartPulse, Landmark, Minus, Plus, QrCode, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Download, Landmark, Minus, Plus, QrCode, Sparkles, Truck } from "lucide-react";
 import { MerchPassCard, SignalBurst, downloadMerchPassPng } from "@/components/merch/MerchOrderPass";
 import "./register.css";
 
@@ -320,12 +320,12 @@ export default function RegistrationWizard() {
                     <legend>Problem domain <small>Optional for now</small></legend>
                     <div className="register-domains">
                       <label className="register-domain" style={{ "--accent": "#5ce1ff" } as CSSProperties}>
-                        <input className="register-sr" type="radio" name="domain" value="healthcare" checked={domain === "healthcare"} onChange={() => setDomain("healthcare")} />
-                        <span><HeartPulse size={18} aria-hidden="true" /><b>Healthcare</b></span>
+                        <input className="register-sr" type="radio" name="domain" value="fintech" checked={domain === "fintech"} onChange={() => setDomain("fintech")} />
+                        <span><Landmark size={18} aria-hidden="true" /><b>Fintech</b></span>
                       </label>
                       <label className="register-domain" style={{ "--accent": "#7c5cff" } as CSSProperties}>
-                        <input className="register-sr" type="radio" name="domain" value="finance" checked={domain === "finance"} onChange={() => setDomain("finance")} />
-                        <span><Landmark size={18} aria-hidden="true" /><b>Finance</b></span>
+                        <input className="register-sr" type="radio" name="domain" value="logistics" checked={domain === "logistics"} onChange={() => setDomain("logistics")} />
+                        <span><Truck size={18} aria-hidden="true" /><b>Logistics</b></span>
                       </label>
                     </div>
                   </fieldset>

@@ -10,7 +10,7 @@ const SITE = "/showdown";
 
 const STATS = [
   { value: "12", suffix: "H", label: "Offline sprint" },
-  { value: "03", suffix: "", label: "Domains" },
+  { value: "02", suffix: "", label: "Domains" },
   { value: "06", suffix: "", label: "Problem statements" },
 ];
 
@@ -163,7 +163,7 @@ export default function Showdown() {
               />
 
               <span className="absolute bottom-5 left-5 rounded-full border border-neutral-200 bg-white/85 px-4 py-2 text-[9px] uppercase tracking-[.3em] text-neutral-700 backdrop-blur">
-                12H / Offline / 3 domains
+                12H / Offline / 2 domains
               </span>
 
               <span className="absolute right-5 top-5 grid h-12 w-12 scale-75 place-items-center rounded-full bg-neutral-950 text-white opacity-0 transition duration-300 group-hover:scale-100 group-hover:opacity-100">
@@ -183,14 +183,14 @@ export default function Showdown() {
             <Reveal delay={80}>
               <p className="max-w-xl text-2xl font-semibold leading-[1.25] tracking-tight text-neutral-950 sm:text-3xl">
                 Showdownn is NIT Durgapur’s only-premier hackathon, uniting bright minds to tackle
-                real-world challenges in <span style={HIGHLIGHT}>Healthcare and Finance</span>.
+                real-world challenges in <span style={HIGHLIGHT}>Fintech and Logistics</span>.
               </p>
             </Reveal>
 
             <Reveal delay={160}>
               <p className="showdown-copy-description mt-6 max-w-lg text-sm leading-7">
                 Compete with top-talented individuals, innovate with purpose, and showcase your
-                skills in an intense 12-hour offline hackathon. With three domains and six problem
+                skills in an intense 12-hour offline hackathon. With two domains and six problem
                 statements, this hackathon is designed to push boundaries. Join us to code, create,
                 and conquer!
               </p>

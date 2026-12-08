@@ -21,7 +21,7 @@ export const registrationInputSchema = z.object({
   collegeAisheCode: z.string().trim().max(24).optional().nullable(),
   collegeCity: z.string().trim().max(80).optional().nullable(),
   collegeState: z.string().trim().max(80).optional().nullable(),
-  domain: z.enum(["healthcare", "finance"]).optional().nullable(),
+  domain: z.enum(["fintech", "logistics"]).optional().nullable(),
   members: z.array(memberSchema).min(2).max(4),
 }).strict().superRefine((value, context) => {
   const emails = value.members.map(({ email }) => email);

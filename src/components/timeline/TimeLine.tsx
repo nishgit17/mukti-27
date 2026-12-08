@@ -1,10 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 
 type Item = { title: string; time: string; description: string };
 type Day = { label: string; headline: string; highlight: string; items: Item[] };
+
+// Archived MUKTI 2.0 schedule and layout. Keep this format intact; update DAYS
+// and set this flag to true when the official MUKTI '27 schedule is released.
+const SHOW_MUKTI_27_SCHEDULE = false;
 
 const DAYS: Day[] = [
   {
@@ -239,11 +244,13 @@ export default function Timeline() {
 
           <Reveal delay={200} className="hidden sm:block">
             <span className="mb-4 inline-flex rounded-full border border-neutral-300 px-4 py-2 font-mono text-[11px] uppercase tracking-[.3em] text-neutral-700">
-              {pad(DAYS.length)} Days
+              {SHOW_MUKTI_27_SCHEDULE ? `${pad(DAYS.length)} Days` : "MUKTI ’27"}
             </span>
           </Reveal>
         </div>
 
+        {SHOW_MUKTI_27_SCHEDULE ? (
+          <>
         {/* Day tabs */}
         <Reveal delay={100} className="mt-12">
           <div
@@ -372,6 +379,42 @@ export default function Timeline() {
             </ol>
           </div>
         </div>
+          </>
+        ) : (
+          <Reveal delay={100} className="mt-14">
+            <div className="grid gap-8 rounded-[2rem] border border-neutral-200 bg-neutral-50 p-6 sm:p-10 lg:grid-cols-[.8fr_1.2fr] lg:items-center">
+              <div className="relative mx-auto aspect-square w-full max-w-[340px] overflow-hidden rounded-[1.6rem] border border-neutral-200 bg-white">
+                <div aria-hidden="true" className="absolute inset-0" style={DOT_GRID} />
+                <div aria-hidden="true" className="timeline-spin absolute inset-[7%] rounded-full border border-dashed border-neutral-300">
+                  <span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500 shadow-[0_0_16px_rgba(139,92,246,.8)]" />
+                </div>
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="text-[10px] uppercase tracking-[.4em] text-violet-600">Official schedule</span>
+                  <Image
+                    src="/images/mukti.png"
+                    alt="Mukti logo"
+                    width={192}
+                    height={154}
+                    className="my-3 h-auto w-[clamp(7rem,38vw,12rem)] object-contain brightness-0"
+                  />
+                  <span className="font-mono text-[10px] uppercase tracking-[.3em] text-neutral-500">Coming soon</span>
+                </div>
+              </div>
+              <div className="lg:pl-4">
+                <p className="mb-5 text-[9px] uppercase tracking-[.45em] text-violet-600">NIT DGP / MUKTI 2027</p>
+                <p className="max-w-xl text-2xl font-semibold leading-[1.25] tracking-tight text-neutral-950 sm:text-3xl">
+                  The official <span style={HIGHLIGHT}>Mukti ’27 schedule</span> is coming soon.
+                </p>
+                <p className="mt-6 max-w-lg text-sm leading-7 text-neutral-600">
+                  Event dates, session timings, and day-wise details will be announced here. Stay tuned for the official release.
+                </p>
+                <div className="mt-8 border-y border-neutral-200 py-4 font-mono text-[10px] uppercase tracking-[.24em] text-neutral-500 sm:mt-10 sm:py-5">
+                  Schedule release <span className="ml-2 text-violet-600">Pending announcement</span>
+                </div>
+              </div>
+            </div>
+          </Reveal>
+        )}
       </div>
     </section>
   );

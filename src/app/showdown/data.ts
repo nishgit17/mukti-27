@@ -23,13 +23,15 @@ export const event = {
 } as const;
 
 export const tracks = [
-  { title: "Healthcare", image: "/showdown/healthcare.webp", description: "Build an innovative solution addressing challenges in healthcare that is effective, user-friendly, and accessible to all.", problems: problemStatements.Healthcare },
-  { title: "Finance", image: "/showdown/finance.webp", description: "Develop a groundbreaking solution to financial industry challenges that is efficient, intuitive, and accessible to everyone.", problems: problemStatements.Finance },
+  { title: "Fintech", image: "/showdown/finance.webp", description: "Build practical financial technology that makes payments, credit, and trade clearer, safer, and more accessible.", problems: problemStatements.Fintech },
+  { title: "Logistics", image: "/showdown/map.webp", description: "Design smarter ways to move, track, and fulfill goods across changing real-world conditions.", problems: problemStatements.Logistics },
 ];
 
-export const schedule = [
+// Archived Showdownn ’24 schedule. Keep this data alongside the existing
+// timeline UI so it can be restored and edited when the new edition is ready.
+export const pastEditionSchedule = [
   ["14 Nov 2024 · 21:00 IST", "Registration begins", "Registration opens to eligible participants."],
-  ["22 Nov 2024 · 20:00 IST", "Problem statement drop", "Healthcare and Finance domains, each with three challenges, are released."],
+  ["22 Nov 2024 · 20:00 IST", "Problem statement drop", "Fintech and Logistics domains, each with three challenges, are released."],
   ["31 Dec 2024 · 22:00 IST", "Registration closes", "Final call to register, according to the published timeline."],
   ["31 Dec 2024 · 22:00 IST", "Idea submission deadline", "Submit an initial PPT and, if possible, a prototype video."],
   ["1 Jan 2025 · 18:00 IST", "Shortlist & payment portal", "Shortlisted teams are announced and the payment portal opens."],
@@ -39,13 +41,17 @@ export const schedule = [
   ["19 Jan 2025 · 10:00 IST", "Awards & closing", "Winners are announced and the event closes."],
 ] as const;
 
+export const schedule = [
+  ["MUKTI ’27 · OFFICIAL UPDATE", "The official MUKTI ’27 schedule is coming soon", "Event dates, session timings, and day-wise details will be announced here once confirmed."],
+] as const;
+
 export const faqs = [
   ["Who can participate?", "Showdownn is open to college students from any year and specialization. Inter-college and inter-specialization teams are welcome."],
   ["How many members per team?", "Teams must have 2 to 4 members. Each team must have a unique name, and team composition cannot change after registration closes."],
   ["Is there a registration fee?", "Registration is free. Selected teams for the offline hackathon pay ₹1,000 as convenience charges for the on-campus event."],
   ["What is the prize pool?", "The published prize pool is over ₹20,000, with certificates recognising expertise and impact."],
   ["Will participants receive goodies?", "Yes. Eligible participants receive exclusive Showdownn swag and goodies."],
-  ["What are the themes?", "Healthcare and Finance, with three unique problem statements in each domain. Teams select one statement and may not switch midway."],
+  ["What are the themes?", "Fintech and Logistics, with three unique problem statements in each domain. Teams select one statement and may not switch midway."],
   ["What is the format and duration?", "The final on-campus round is a 12-hour hackathon at NIT Durgapur."],
   ["What do teams submit?", "An initial PowerPoint presentation is required; a working prototype is optional but encouraged. Published dates conflict: the timeline gives 31 Dec 2024 for registration and submission; the FAQ says PPT by 12 Dec and registration by 10 Dec; the rules say submission by 10 Dec, shortlist on 14 Dec, payment by 17 Dec, and final shortlist on 20 Dec. Check official email/Unstop announcements for applicable deadlines."],
   ["How are teams shortlisted?", "Initial submissions are evaluated for quality, feasibility, and creativity. The final rules also cite creativity, technical execution, feasibility, and alignment with the chosen problem statement."],
@@ -57,7 +63,7 @@ export const faqs = [
 export const rules = [
   "Registration is free for eligible participants; selected offline teams pay ₹1,000 as convenience charges.",
   "Teams must have 2–4 members, any background is welcome, every team needs a unique name, and team changes are not permitted after registration closes.",
-  "Choose one Healthcare or Finance problem statement and do not switch during the event.",
+  "Choose one Fintech or Logistics problem statement and do not switch during the event.",
   "Submit an initial PPT; a functional prototype is optional but encouraged. Only on-time submissions are evaluated.",
   "Shortlisting is based on the initial submission. The rules page says shortlisted teams are announced 14 Dec and payment is due 17 Dec; the final offline shortlist is announced 20 Dec. These dates conflict with the separate timeline’s 1 Jan and 6 Jan milestones.",
   "Only final-shortlisted teams can attend the on-site round at NIT Durgapur.",

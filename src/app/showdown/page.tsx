@@ -105,7 +105,20 @@ function parseBrief(text: string) {
 }
 
 type Problem = { title: string; intro: string; description: string; domain: string; n: number };
-const problems: Problem[] = tracks.flatMap((t) => t.problems.map((p, i) => ({ ...p, domain: t.title, n: i })));
+// The previous edition's complete briefs stay in `tracks`/`statements.js` as
+// the reference source. Flip this switch and edit those records for MUKTI ’27.
+const SHOW_PAST_EDITION_PROBLEMS = false;
+const pastEditionProblems: Problem[] = tracks.flatMap((t) => t.problems.map((p, i) => ({ ...p, domain: t.title, n: i })));
+const upcomingProblems: Problem[] = tracks.flatMap((t) =>
+  Array.from({ length: 3 }, (_, i) => ({
+    title: "Problem statements coming soon",
+    intro: `The official MUKTI ’27 ${t.title} challenge brief will be released soon.`,
+    description: "The official MUKTI ’27 problem statement will be published here.",
+    domain: t.title,
+    n: i,
+  })),
+);
+const problems = SHOW_PAST_EDITION_PROBLEMS ? pastEditionProblems : upcomingProblems;
 
 export default function ShowdownPage() {
   const [menu, setMenu] = useState(false);
@@ -233,27 +246,29 @@ export default function ShowdownPage() {
           scrollTrigger: { trigger: grid, start: "top 85%", end: "top 15%", scrub: 1, invalidateOnRefresh: true },
         });
 
-        /* 8 Timeline: pinned horizontal run, curved path draws itself, comet activates milestones */
-        const v = vp.current!, r = row.current!, beam = root.querySelector<SVGPathElement>(".sd-tl-beam")!;
-        const ms = gsap.utils.toArray<HTMLElement>(".sd-ms");
-        const dist = () => Math.max(0, r.scrollWidth - v.clientWidth);
-        const len = beam.getTotalLength();
-        gsap.set(beam, { strokeDasharray: len, strokeDashoffset: len });
-        const st = { trigger: v, start: "top top", end: () => `+=${dist()}`, scrub: 0.9, invalidateOnRefresh: true };
-        const slide = gsap.to(r, { x: () => -dist(), ease: "none", scrollTrigger: { ...st, pin: true } });
-        gsap.to(beam, { strokeDashoffset: 0, ease: "none", scrollTrigger: { ...st, onUpdate: (s) => ms.forEach((m, i) => m.classList.toggle("is-on", s.progress >= (i + 0.5) / ms.length)) } });
-        gsap.to(".sd-comet", { motionPath: { path: beam, align: beam, alignOrigin: [0.5, 0.5] }, ease: "none", scrollTrigger: st });
+        /* 8 Timeline: keep the existing animated timeline when milestones exist. */
+        if (schedule.length > 1) {
+          const v = vp.current!, r = row.current!, beam = root.querySelector<SVGPathElement>(".sd-tl-beam")!;
+          const ms = gsap.utils.toArray<HTMLElement>(".sd-ms");
+          const dist = () => Math.max(0, r.scrollWidth - v.clientWidth);
+          const len = beam.getTotalLength();
+          gsap.set(beam, { strokeDasharray: len, strokeDashoffset: len });
+          const st = { trigger: v, start: "top top", end: () => `+=${dist()}`, scrub: 0.9, invalidateOnRefresh: true };
+          const slide = gsap.to(r, { x: () => -dist(), ease: "none", scrollTrigger: { ...st, pin: true } });
+          gsap.to(beam, { strokeDashoffset: 0, ease: "none", scrollTrigger: { ...st, onUpdate: (s) => ms.forEach((m, i) => m.classList.toggle("is-on", s.progress >= (i + 0.5) / ms.length)) } });
+          gsap.to(".sd-comet", { motionPath: { path: beam, align: beam, alignOrigin: [0.5, 0.5] }, ease: "none", scrollTrigger: st });
 
-        /* round 3: comet tail, 3D card fly-ins, ghost numerals, HUD counter */
-        gsap.utils.toArray<HTMLElement>(".sd-tail").forEach((el, i) => gsap.to(el, { motionPath: { path: beam, align: beam, alignOrigin: [0.5, 0.5] }, ease: "none", scrollTrigger: { ...st, scrub: 0.9 + (i + 1) * 0.3 } }));
-        ms.forEach((m) => {
-          const n = m.querySelector(".sd-ms-n");
-          gsap.fromTo(m, { rotateY: 55, y: 100, scale: 0.75, filter: "blur(12px)", transformPerspective: 900 }, { rotateY: 0, y: 0, scale: 1, filter: "blur(0px)", transformPerspective: 900, ease: "power3.out", scrollTrigger: { trigger: m, containerAnimation: slide, start: "left 96%", end: "left 52%", scrub: true } });
-          if (n) gsap.fromTo(n, { x: 70 }, { x: -50, ease: "none", scrollTrigger: { trigger: m, containerAnimation: slide, start: "left 100%", end: "right 0%", scrub: true } });
-        });
-        const cur = root.querySelector<HTMLElement>(".sd-tl-cur")!, bar = root.querySelector<HTMLElement>(".sd-tl-bar u")!;
-        ScrollTrigger.create({ trigger: v, start: "top top", end: () => "+=" + dist(), invalidateOnRefresh: true, onToggle: (s) => { fx.boost = s.isActive ? 8 : 0; }, onUpdate: (s) => { cur.textContent = String(Math.min(ms.length, Math.floor(s.progress * ms.length) + 1)).padStart(2, "0"); gsap.set(bar, { scaleX: s.progress }); } });
-        return () => ms.forEach((m) => m.classList.remove("is-on"));
+          /* Comet tail, 3D card fly-ins, ghost numerals, HUD counter */
+          gsap.utils.toArray<HTMLElement>(".sd-tail").forEach((el, i) => gsap.to(el, { motionPath: { path: beam, align: beam, alignOrigin: [0.5, 0.5] }, ease: "none", scrollTrigger: { ...st, scrub: 0.9 + (i + 1) * 0.3 } }));
+          ms.forEach((m) => {
+            const n = m.querySelector(".sd-ms-n");
+            gsap.fromTo(m, { rotateY: 55, y: 100, scale: 0.75, filter: "blur(12px)", transformPerspective: 900 }, { rotateY: 0, y: 0, scale: 1, filter: "blur(0px)", transformPerspective: 900, ease: "power3.out", scrollTrigger: { trigger: m, containerAnimation: slide, start: "left 96%", end: "left 52%", scrub: true } });
+            if (n) gsap.fromTo(n, { x: 70 }, { x: -50, ease: "none", scrollTrigger: { trigger: m, containerAnimation: slide, start: "left 100%", end: "right 0%", scrub: true } });
+          });
+          const cur = root.querySelector<HTMLElement>(".sd-tl-cur")!, bar = root.querySelector<HTMLElement>(".sd-tl-bar u")!;
+          ScrollTrigger.create({ trigger: v, start: "top top", end: () => "+=" + dist(), invalidateOnRefresh: true, onToggle: (s) => { fx.boost = s.isActive ? 8 : 0; }, onUpdate: (s) => { cur.textContent = String(Math.min(ms.length, Math.floor(s.progress * ms.length) + 1)).padStart(2, "0"); gsap.set(bar, { scaleX: s.progress }); } });
+          return () => ms.forEach((m) => m.classList.remove("is-on"));
+        }
       });
 
       /* Micro-interactions (desktop, fine pointer): cursor, magnetic buttons, 3D tilt + glow */
@@ -336,8 +351,8 @@ const about = event.tagline.split(" ");
         <div className="sd-hero-top sd-meta"><span>Code. Build. Compete.</span><span>A hackathon by GLUG</span></div>
         <h1 className="sd-title" aria-label="Showdownn 2.0"><span className="m">SHOW</span><em className="m">DOWNN</em></h1>
         <div className="sd-hero-in">
-          <p className="sd-meta">Showdownn 2.0 · Mukti 2027 · Coming soon · Date [PLACEHOLDER] · NIT Durgapur</p>
-          <p className="sd-meta sd-dim">Previous edition · {event.dates}</p>
+          <p className="sd-meta">Showdownn 2.0 · Mukti 2027 · Coming soon </p>
+          <p className="sd-meta">Dates 22.01.2027 - 24.01.2027 · NIT Durgapur</p>
           <Link className="sd-btn sd-glow" href="/register" data-magnetic>Register <ArrowUpRight size={16} /></Link>
         </div>
       </section>
@@ -358,22 +373,30 @@ const about = event.tagline.split(" ");
         <div className="sd-wrap sd-bento">
           <div className="sd-tile t-big sd-up"><img className="sd-tile-logo" src="/showdown-logo.png" alt="" aria-hidden="true" /><span className="sd-meta">Prize pool</span><b>₹<span className="sd-count" data-value="20000">0</span><sup>+</sup></b></div>
           <div className="sd-tile t-ring sd-up"><svg className="sd-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" /><circle className="sd-ring-p" cx="50" cy="50" r="42" /></svg><div><b><span className="sd-count" data-value="12">0</span>h</b><br /><span className="sd-meta">Build window</span></div></div>
-          <div className="sd-tile sd-up"><div className="sd-chips"><span><i />Healthcare</span><span><i />Finance</span></div><div><b><span className="sd-count" data-value="2">0</span></b><br /><span className="sd-meta">Domains</span></div></div>
+          <div className="sd-tile sd-up"><div className="sd-chips"><span><i />Fintech</span><span><i />Logistics</span></div><div><b><span className="sd-count" data-value="2">0</span></b><br /><span className="sd-meta">Domains</span></div></div>
           <div className="sd-tile t-wide sd-up"><div className="sd-pips" aria-hidden="true"><i /><i /><i /><i /></div><div><b>2–4</b><br /><span className="sd-meta">Per team</span></div></div>
         </div>
       </section>
 
       <section id="tracks" className="sd-sec">
         <div className="sd-wrap">
-          <header className="sd-head"><span className="sd-meta sd-up">Problem statements</span><h2 className="sd-h2 sd-up">Two domains.<br /><em>Six problems.</em></h2><p className="sd-lead sd-up">Choose one challenge from Healthcare or Finance. Open a card to read the full brief.</p></header>
+          <header className="sd-head"><span className="sd-meta sd-up">Problem statements · MUKTI ’27</span><h2 className="sd-h2 sd-up">Two domains.<br /><em>Six problems.</em></h2><p className="sd-lead sd-up">The official MUKTI ’27 problem statements will be released soon. Stay tuned for the challenge briefs.</p></header>
           <div className="sd-ps-grid">
             {problems.map((p, i) => (
-              <div className="sd-ps-card" key={p.title} onClick={() => setBrief(p)}>
-                <button className="sd-card-in" onClick={(e) => { e.stopPropagation(); setBrief(p); }} aria-label={`Read brief: ${p.title}`}>
-                  <span className="sd-card-glow" aria-hidden="true" />
-                  <span className="sd-card-ring" aria-hidden="true" />
-                  <span className="sd-meta">{p.domain} · {pad(p.n)}</span><h3>{p.title}</h3><p>{p.intro}</p><span className="sd-read">Read brief <ArrowUpRight size={14} /></span><i>{pad(i)}</i>
-                </button>
+              <div className={`sd-ps-card${SHOW_PAST_EDITION_PROBLEMS ? "" : " sd-ps-card--upcoming"}`} key={`${p.domain}-${p.n}`}>
+                {SHOW_PAST_EDITION_PROBLEMS ? (
+                  <button className="sd-card-in" onClick={() => setBrief(p)} aria-label={`Read brief: ${p.title}`}>
+                    <span className="sd-card-glow" aria-hidden="true" />
+                    <span className="sd-card-ring" aria-hidden="true" />
+                    <span className="sd-meta">{p.domain} · {pad(p.n)}</span><h3>{p.title}</h3><p>{p.intro}</p><span className="sd-read">Read brief <ArrowUpRight size={14} /></span><i>{pad(i)}</i>
+                  </button>
+                ) : (
+                  <article className="sd-card-in sd-card-in--upcoming">
+                    <span className="sd-card-glow" aria-hidden="true" />
+                    <span className="sd-card-ring" aria-hidden="true" />
+                    <span className="sd-meta">{p.domain} · {pad(p.n)}</span><h3>{p.title}</h3><p>{p.intro}</p><span className="sd-read">Brief coming soon</span><i>{pad(i)}</i>
+                  </article>
+                )}
               </div>
             ))}
           </div>
@@ -392,10 +415,10 @@ const about = event.tagline.split(" ");
         )}
       </AnimatePresence>
 
-      <section id="schedule" className="sd-sec sd-timeline">
-        <div className="sd-wrap"><header className="sd-head"><span className="sd-meta sd-up">Timeline · IST</span><h2 className="sd-h2 sd-up">Every milestone.<br /><em>One destination.</em></h2></header></div>
+      <section id="schedule" className={`sd-sec sd-timeline${schedule.length === 1 ? " sd-timeline--upcoming" : ""}`}>
+        <div className="sd-wrap"><header className="sd-head"><span className="sd-meta sd-up">MUKTI ’27 · Official schedule</span><h2 className="sd-h2 sd-up">The schedule.<br /><em>Coming soon.</em></h2></header></div>
         <div className="sd-tl-vp" ref={vp}>
-          <div className="sd-tl-hud" aria-hidden="true"><span className="sd-meta"><b className="sd-tl-cur">01</b> / {pad(schedule.length - 1)}</span><i className="sd-tl-bar"><u /></i></div>
+          <div className="sd-tl-hud" aria-hidden="true"><span className="sd-meta"><b className="sd-tl-cur">01</b> / {pad(schedule.length)}</span><i className="sd-tl-bar"><u /></i></div>
           <div className="sd-tl-row" ref={row}>
             <svg className="sd-tl-svg" viewBox="0 0 2880 360" preserveAspectRatio="none" aria-hidden="true">
               <path className="sd-tl-base" d="M40 240 C180 220 190 100 360 120 S520 300 680 240 S850 95 1000 135 S1180 295 1320 245 S1500 92 1660 135 S1820 295 1980 242 S2140 100 2300 142 S2490 295 2660 225 S2780 140 2840 155" />
@@ -411,7 +434,7 @@ const about = event.tagline.split(" ");
         <div className="sd-wrap">
           <header className="sd-head"><span className="sd-meta sd-up">Rewards</span><h2 className="sd-h2 sd-up">Built with intent.<br /><em>Recognised.</em></h2></header>
           <div className="sd-prize">
-            <article className="sd-pz big sd-up"><img className="sd-tile-logo" src="/showdown-logo.png" alt="" aria-hidden="true" /><span className="sd-meta">Published total · Showdownn ’24</span><b>₹<span className="sd-count" data-value="20000">0</span><sup>+</sup></b><p>{event.prizeNote}</p><span className="sd-meta">Per-position split [PLACEHOLDER]</span></article>
+            <article className="sd-pz big sd-up"><img className="sd-tile-logo" src="/showdown-logo.png" alt="" aria-hidden="true" /><span className="sd-meta">Published total · Showdownn ’24</span><b>₹<span className="sd-count" data-value="20000">0</span><sup>+</sup></b><p>{event.prizeNote}</p></article>
             <article className="sd-pz sd-up"><i>02</i><span className="sd-meta">Perks</span><b>Swag & mentors</b><p>Participant swag and goodies, plus mentor sessions.</p></article>
             <article className="sd-pz sd-up"><i>03</i><span className="sd-meta">Recognition</span><b>Certificates</b><p>Certificates and a final showcase.</p></article>
           </div>
@@ -465,7 +488,7 @@ const about = event.tagline.split(" ");
 
       <section id="contact" className="sd-sec">
         <div className="sd-wrap sd-split">
-          <header className="sd-head"><span className="sd-meta sd-up">Organisers</span><h2 className="sd-h2 sd-up">Reach the<br /><em>source.</em></h2><p className="sd-lead sd-up">{event.organizer}<br />{event.venue}</p></header>
+          <header className="sd-head"><span className="sd-meta sd-up">Organisers</span><h2 className="sd-h2 sd-h2--single-line sd-up">Reach the <em>source.</em></h2><p className="sd-lead sd-up">{event.organizer}<br />{event.venue}</p></header>
           <div className="sd-contacts">
             {event.contacts.map((c) => <a key={c.name} href={`tel:${c.phone.replaceAll(" ", "")}`} className="sd-up"><span className="sd-meta">{c.name}</span>{c.phone}</a>)}
             <a href={`mailto:${event.email}`} className="sd-up"><span className="sd-meta">Email</span>{event.email}</a>

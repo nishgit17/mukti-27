@@ -261,7 +261,7 @@ export default function AboutUs() {
             <p className="font-mono text-[10px] uppercase leading-6 tracking-[.25em] text-neutral-500 sm:text-right">
               MUKTI 2027
               <br />
-              22 — 01 — 2027
+                <span>22.01.2027 - 24.01.2027</span>
               <br />
               NIT DURGAPUR, INDIA
             </p>

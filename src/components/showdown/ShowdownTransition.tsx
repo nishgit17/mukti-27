@@ -385,7 +385,7 @@ export default function ShowdownTransition() {
         >
           Outcode
           <br />
-          <span className="text-[#a77bff]">The Creator</span>
+          <span className="text-[#a77bff]">The Creator.</span>
         </p>
 
         {/* Bottom-right corner text */}
@@ -411,6 +411,7 @@ export default function ShowdownTransition() {
             textAnchor="middle"
             dominantBaseline="alphabetic"
             textRendering="geometricPrecision"
+            fontWeight="900"
             className="showdown-transition-title fill-white text-[clamp(1.25rem,8vw,7.2rem)] font-black uppercase leading-none tracking-[-.075em] sm:text-[clamp(2rem,8vw,7.2rem)]"
           >
             <tspan>{beforeO}</tspan>
