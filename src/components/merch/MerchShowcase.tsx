@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
 import type { CSSProperties } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
+import MerchImageZoom from "@/components/merch/MerchImageZoom";
 
 const shirtViews = [
   {
@@ -133,13 +133,11 @@ export default function MerchShowcase() {
                     </div>
 
                     <div className="absolute inset-[10%]">
-                      <Image
+                      <MerchImageZoom
                         src={shirt.src}
                         alt={shirt.alt}
-                        fill
-                        priority
-                        sizes="(min-width: 1024px) 40vw, 80vw"
-                        className="object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.18)]"
+                        triggerClassName="absolute inset-0"
+                        imageClassName="object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.18)]"
                       />
                     </div>
 

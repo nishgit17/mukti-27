@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Minus, Plus, QrCode } from "lucide-react";
 import MerchOrderPass from "@/components/merch/MerchOrderPass";
+import MerchImageZoom from "@/components/merch/MerchImageZoom";
 import "./merch-buy.css";
 
 type MerchSize = "S" | "M" | "L" | "XL" | "XXL";
@@ -308,11 +309,11 @@ export default function MerchOrderWizard() {
             <form noValidate onSubmit={proceedToPayment} className="register-merch-step">
               <div className="register-merch-looks" aria-label="MUKTI 2027 T-shirt front and back views">
                 <figure className="register-merch-look">
-                  <div className="register-merch-art"><img src="/images/merch-front.png" alt="MUKTI 2027 T-shirt, front view" loading="lazy" /></div>
+                  <div className="register-merch-art"><MerchImageZoom src="/images/merch-front.png" alt="MUKTI 2027 T-shirt, front view" imageClassName="object-contain" /></div>
                   <figcaption><span>01</span> FRONT VIEW</figcaption>
                 </figure>
                 <figure className="register-merch-look">
-                  <div className="register-merch-art"><img src="/images/merch-back.png" alt="MUKTI 2027 T-shirt, back view" loading="lazy" /></div>
+                  <div className="register-merch-art"><MerchImageZoom src="/images/merch-back.png" alt="MUKTI 2027 T-shirt, back view" imageClassName="object-contain" /></div>
                   <figcaption><span>02</span> BACK VIEW</figcaption>
                 </figure>
               </div>

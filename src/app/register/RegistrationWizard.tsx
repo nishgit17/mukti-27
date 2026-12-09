@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Download, Landmark, Minus, Plus, QrCode, Sparkles, Truck } from "lucide-react";
 import { MerchPassCard, SignalBurst, downloadMerchPassPng } from "@/components/merch/MerchOrderPass";
+import MerchImageZoom from "@/components/merch/MerchImageZoom";
 import "./register.css";
 
 type Member = { name: string; email: string; phone: string };
@@ -471,11 +472,11 @@ export default function RegistrationWizard() {
 
               <div className="register-merch-looks" aria-label="Showdownn T-shirt front and back views">
                 <figure className="register-merch-look">
-                  <div className="register-merch-art"><img src="/images/merch-front.png" alt="Showdownn T-shirt, front view" loading="lazy" /></div>
+                  <div className="register-merch-art"><MerchImageZoom src="/images/merch-front.png" alt="Showdownn T-shirt, front view" imageClassName="object-contain" /></div>
                   <figcaption><span>01</span> FRONT VIEW</figcaption>
                 </figure>
                 <figure className="register-merch-look">
-                  <div className="register-merch-art"><img src="/images/merch-back.png" alt="Showdownn T-shirt, back view" loading="lazy" /></div>
+                  <div className="register-merch-art"><MerchImageZoom src="/images/merch-back.png" alt="Showdownn T-shirt, back view" imageClassName="object-contain" /></div>
                   <figcaption><span>02</span> BACK VIEW</figcaption>
                 </figure>
               </div>

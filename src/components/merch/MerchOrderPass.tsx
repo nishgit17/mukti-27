@@ -4,6 +4,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, Copy, Download, ShoppingBag, Sparkles } from "lucide-react";
+import MerchImageZoom from "@/components/merch/MerchImageZoom";
 import "./merch-pass.css";
 
 export type MerchSize = "S" | "M" | "L" | "XL" | "XXL";
@@ -457,8 +458,8 @@ export function MerchPassCard({
       </div>
 
       <div className="merch-pass-body">
-        <div className="merch-pass-thumb" aria-hidden="true">
-          <img src="/images/merch-front.png" alt="" />
+        <div className="merch-pass-thumb">
+          <MerchImageZoom src="/images/merch-front.png" alt="MUKTI T-shirt, front view" imageClassName="object-contain" />
         </div>
 
         <div className="merch-pass-info">
