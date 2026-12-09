@@ -180,7 +180,7 @@ export default function AboutUs() {
                   href={SITE}
                   target="_blank"
                   rel="noreferrer"
-                  className="group inline-flex items-center gap-4 rounded-full bg-neutral-950 py-2 pl-7 pr-2 text-xs font-medium uppercase tracking-[.2em] text-white transition-colors duration-300 hover:bg-violet-600"
+                  className="group inline-flex items-center gap-4 rounded-full bg-neutral-950 py-2 pl-7 pr-2 text-xs font-medium uppercase tracking-[.2em] !text-white transition-colors duration-300 hover:bg-violet-600"
                 >
                   Visit our website
                   <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-neutral-950 transition-transform duration-300 group-hover:rotate-45">
@@ -268,7 +268,7 @@ export default function AboutUs() {
           </footer>
 
           <p className="mt-10 border-t border-neutral-200 pt-5 text-center text-[10px] tracking-wider text-neutral-400">
-            ©2025 GNU/Linux Users’ Group. All rights reserved.
+            ©2026 GNU/Linux Users’ Group. All rights reserved.
           </p>
         </Reveal>
       </div>

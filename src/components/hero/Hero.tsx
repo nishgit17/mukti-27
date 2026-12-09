@@ -229,7 +229,7 @@ export default function Hero() {
           data-fade
           className="flex justify-between gap-4 border-b border-white/10 pb-4 pt-2 text-[8px] uppercase tracking-[.18em] text-white/45 sm:gap-0 sm:pb-6 sm:text-[10px] sm:tracking-[.3em]"
         >
-          <span>NIT Durgapur · Est. 2003</span>
+          <span>MUKTI · Est. 2017</span>
           <span>Open source / open future</span>
         </div>
 
