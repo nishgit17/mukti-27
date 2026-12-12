@@ -357,7 +357,7 @@ const about = event.tagline.split(" ");
         <div className="sd-hero-in">
           <p className="sd-meta">Showdownn 2.0 · Mukti 2027 · Coming soon </p>
           <p className="sd-meta">Dates 22.01.2027 - 24.01.2027 · NIT Durgapur</p>
-          <Link className="sd-btn sd-glow" href="/register" data-magnetic>Register <ArrowUpRight size={16} /></Link>
+          <Link className="sd-btn sd-glow sd-register-temporarily-hidden" href="/register" data-magnetic>Register <ArrowUpRight size={16} /></Link>
         </div>
       </section>
 

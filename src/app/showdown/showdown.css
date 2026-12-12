@@ -76,6 +76,7 @@ body:has(.showdown-page)::-webkit-scrollbar,
 .sd-roll:hover > span, .sd-roll:focus-visible > span { transform: translateY(-100%); }
 .sd-roll:hover::after, .sd-roll:focus-visible::after { transform: translateY(-100%); }
 .sd-btn { display: inline-flex; min-height: 52px; align-items: center; gap: 10px; padding: 0 30px; border: 1px solid #ffffff30; border-radius: 999px; background: var(--glass); font: 400 13px var(--mono); letter-spacing: .14em; text-transform: uppercase; backdrop-filter: blur(14px); transition: border-color .3s, background .3s; }
+.sd-register-temporarily-hidden { display: none !important; }
 .sd-btn:hover { border-color: var(--violet); background: #7C5CFF33; }
 .sd-btn-sm { min-height: 40px; padding: 0 20px; font-size: 12px; }
 .sd-glow { border-color: var(--violet); box-shadow: 0 0 40px #7C5CFF66, inset 0 0 20px #7C5CFF33; }
