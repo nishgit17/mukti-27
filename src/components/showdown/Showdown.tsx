@@ -8,6 +8,14 @@ import ShowdownTransition from "@/components/showdown/ShowdownTransition";
 
 const SITE = "/showdown";
 
+// Registration fee in INR, charged per team. It must match the Showdownn page and the Razorpay checkout.
+const FEE = 1000;
+const TEAM_SIZE = 4;
+const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+const FEE_LABEL = inr(FEE);
+const FEE_UNIT = "Per team";
+const TEAM_NOTE = `Team size: ${TEAM_SIZE} members`;
+
 const STATS = [
   { value: "12", suffix: "H", label: "Offline sprint" },
   { value: "02", suffix: "", label: "Domains" },
@@ -212,7 +220,22 @@ export default function Showdown() {
               </div>
             </Reveal>
 
-            <Reveal delay={320} className="mt-10">
+            {/* Registration fee (kept small but clearly visible) */}
+            <Reveal delay={280} className="mt-6">
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="text-xl font-bold tracking-tight text-neutral-950 sm:text-2xl">
+                  {FEE_LABEL}
+                </span>
+                <span className="text-[10px] uppercase tracking-[.22em] text-neutral-500">
+                  INR · {FEE_UNIT} · Registration fee · Inclusive of all taxes
+                </span>
+              </p>
+              <p className="mt-1.5 text-[10px] uppercase tracking-[.22em] text-neutral-500">
+                {TEAM_NOTE}
+              </p>
+            </Reveal>
+
+            <Reveal delay={320} className="mt-8">
               <div className="flex flex-wrap items-center gap-5">
                 <a
                   href={SITE}
