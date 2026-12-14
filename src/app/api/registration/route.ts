@@ -1,10 +1,8 @@
-import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { getRegistration, createRegistrationToken, setRegistrationCookie } from "@/lib/registration-session";
 import { prisma } from "@/lib/prisma";
 import {
-  merchPurchaseSchema,
   registrationInputSchema,
   registrationUpdateSchema,
 } from "@/lib/registration-validation";
@@ -42,9 +40,9 @@ function getPayment(team: NonNullable<Awaited<ReturnType<typeof getRegistration>
 function toClientRegistration(team: NonNullable<Awaited<ReturnType<typeof getRegistration>>>) {
   const registrationPayment = getPayment(team, "REGISTRATION");
   const merchPayment = getPayment(team, "MERCH");
-  const registrationPaymentSubmitted = registrationPayment?.status === "SUBMITTED" || registrationPayment?.status === "VERIFIED";
+  const registrationPaymentSubmitted = registrationPayment?.status === "VERIFIED";
   const registrationComplete = team.status === "SUBMITTED_FOR_REVIEW" || team.status === "CONFIRMED";
-  const paymentVerificationPending = team.payments.some((payment) => payment.status !== "VERIFIED");
+  const paymentVerificationPending = team.merchChoice === "BUY" && merchPayment?.status !== "VERIFIED";
   const sizeCounts = { S: 0, M: 0, L: 0, XL: 0, XXL: 0 };
   for (const item of team.merchOrder?.sizeQuantities ?? []) sizeCounts[item.size] = item.quantity;
 
@@ -60,7 +58,7 @@ function toClientRegistration(team: NonNullable<Awaited<ReturnType<typeof getReg
     step: registrationComplete ? 3 : registrationPaymentSubmitted ? 3 : 2,
     registrationPaymentSubmitted,
     registrationPaymentStatus: registrationPayment?.status ?? "PENDING",
-    merchPaymentSubmitted: merchPayment?.status === "SUBMITTED" || merchPayment?.status === "VERIFIED",
+    merchPaymentSubmitted: merchPayment?.status === "VERIFIED",
     merchUpiReference: merchPayment?.upiReference ?? "",
     merchOrderCode: team.merchOrder?.orderCode ?? (team.merchOrder ? `SDW-${team.merchOrder.id.slice(0, 6).toUpperCase()}` : ""),
     merchTotalPaise: ((team.merchOrder?.totalRupees ?? (team.merchOrder?.quantity ?? 0) * team.event.merchUnitPriceRupees) * 100),
@@ -147,7 +145,7 @@ export async function POST(request: NextRequest) {
         });
         await tx.payment.upsert({
           where: { teamId_purpose: { teamId, purpose: "REGISTRATION" } },
-          update: { amountRupees: event.registrationFeeRupees * input.members.length, status: "PENDING", upiReference: null, submittedAt: null },
+          update: { amountRupees: event.registrationFeeRupees * input.members.length, status: "PENDING", providerOrderId: null, providerPaymentId: null, upiReference: null, submittedAt: null, verifiedAt: null },
           create: { teamId, purpose: "REGISTRATION", amountRupees: event.registrationFeeRupees * input.members.length },
         });
       });
@@ -199,96 +197,29 @@ export async function PATCH(request: NextRequest) {
   if (!parsed.success) return jsonError("The submitted information is incomplete or invalid.", 400);
   const team = await getRegistration(request).catch(() => null);
   if (!team) return jsonError("Your saved registration could not be found. Please start again.", 401);
+  if (parsed.data.action === "registration-payment" || parsed.data.action === "merch-purchase") {
+    return jsonError("Manual payment references are disabled. Complete payment through Razorpay Checkout.", 410);
+  }
 
   if (team.status === "SUBMITTED_FOR_REVIEW" || team.status === "CONFIRMED") {
     const registrationPayment = getPayment(team, "REGISTRATION");
     const merchPayment = getPayment(team, "MERCH");
-    const sameRegistrationReference = parsed.data.action === "registration-payment"
-      && registrationPayment?.upiReference === parsed.data.upiReference;
     const sameSkip = parsed.data.action === "merch-skip" && team.merchChoice === "SKIP";
-    const sameMerchSubmission = parsed.data.action === "merch-purchase"
-      && team.merchChoice === "BUY"
-      && merchPayment?.upiReference === parsed.data.upiReference
-      && team.merchOrder?.quantity === parsed.data.quantity
-      && team.merchOrder.sizeQuantities.every(({ size, quantity }) => parsed.data.action === "merch-purchase" && parsed.data.sizes[size] === quantity)
-      && Object.values(parsed.data.sizes).reduce((sum, quantity) => sum + quantity, 0) === team.merchOrder.quantity;
-
-    if (sameRegistrationReference || sameSkip || sameMerchSubmission) {
+    if (sameSkip) {
       return NextResponse.json({ registration: toClientRegistration(team) }, { headers: { "Cache-Control": "no-store, private" } });
     }
     return jsonError("This registration has already been submitted and is locked for organiser review.", 409);
   }
 
   try {
-    if (parsed.data.action === "registration-payment") {
-      const payment = getPayment(team, "REGISTRATION");
-      if (!payment) return jsonError("The registration payment record could not be found.", 409);
-      if (payment.status === "VERIFIED") return jsonError("This registration payment is already verified.", 409);
-      if (payment.status === "SUBMITTED" && payment.upiReference !== parsed.data.upiReference) {
-        return jsonError("A payment reference is already under review for this registration.", 409);
-      }
-
-      await prisma.$transaction([
-        prisma.payment.update({
-          where: { id: payment.id },
-          data: { upiReference: parsed.data.upiReference, status: "SUBMITTED", submittedAt: new Date() },
-        }),
-        prisma.team.update({ where: { id: team.id }, data: { status: "REGISTRATION_PAYMENT_SUBMITTED" } }),
-      ]);
-    } else if (parsed.data.action === "merch-skip") {
+    if (parsed.data.action === "merch-skip") {
       const registrationPayment = getPayment(team, "REGISTRATION");
-      if (!registrationPayment || !["SUBMITTED", "VERIFIED"].includes(registrationPayment.status)) {
-        return jsonError("Submit the registration payment reference before continuing.", 409);
+      if (registrationPayment?.status !== "VERIFIED") {
+        return jsonError("Complete the registration payment through Razorpay before continuing.", 409);
       }
       await prisma.team.update({
         where: { id: team.id },
         data: { merchChoice: "SKIP", status: "SUBMITTED_FOR_REVIEW", submittedAt: new Date() },
-      });
-    } else if (parsed.data.action === "merch-purchase") {
-      const registrationPayment = getPayment(team, "REGISTRATION");
-      if (!registrationPayment || !["SUBMITTED", "VERIFIED"].includes(registrationPayment.status)) {
-        return jsonError("Submit the registration payment reference before continuing.", 409);
-      }
-      const input = merchPurchaseSchema.parse(parsed.data);
-      const sizeTotal = Object.values(input.sizes).reduce((total, quantity) => total + quantity, 0);
-      if (sizeTotal !== input.quantity) return jsonError("The size quantities must equal the T-shirt quantity.", 400);
-      const sizeQuantities = Object.entries(input.sizes)
-        .filter(([, quantity]) => quantity > 0)
-        .map(([size, quantity]) => ({ size: size as "S" | "M" | "L" | "XL" | "XXL", quantity }));
-      const unitPriceRupees = team.event.merchUnitPriceRupees;
-      const totalRupees = unitPriceRupees * input.quantity;
-
-      await prisma.$transaction(async (tx) => {
-        await tx.merchOrder.upsert({
-          where: { teamId: team.id },
-          update: {
-            ...(team.merchOrder?.orderCode ? {} : { orderCode: `SDW-${randomBytes(3).toString("hex").toUpperCase()}` }),
-            quantity: input.quantity,
-            unitPriceRupees,
-            totalRupees,
-            status: "PAYMENT_SUBMITTED",
-            sizeQuantities: { deleteMany: {}, create: sizeQuantities },
-          },
-          create: {
-            eventId: team.eventId,
-            teamId: team.id,
-            orderCode: `SDW-${randomBytes(3).toString("hex").toUpperCase()}`,
-            quantity: input.quantity,
-            unitPriceRupees,
-            totalRupees,
-            status: "PAYMENT_SUBMITTED",
-            sizeQuantities: { create: sizeQuantities },
-          },
-        });
-        await tx.payment.upsert({
-          where: { teamId_purpose: { teamId: team.id, purpose: "MERCH" } },
-          update: { amountRupees: totalRupees, upiReference: input.upiReference, status: "SUBMITTED", submittedAt: new Date() },
-          create: { teamId: team.id, purpose: "MERCH", amountRupees: totalRupees, upiReference: input.upiReference, status: "SUBMITTED", submittedAt: new Date() },
-        });
-        await tx.team.update({
-          where: { id: team.id },
-          data: { merchChoice: "BUY", status: "SUBMITTED_FOR_REVIEW", submittedAt: new Date() },
-        });
       });
     }
 

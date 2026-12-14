@@ -3,9 +3,10 @@
 import type { CSSProperties, FormEvent } from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Minus, Plus, QrCode } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Minus, Plus } from "lucide-react";
 import MerchOrderPass from "@/components/merch/MerchOrderPass";
 import MerchImageZoom from "@/components/merch/MerchImageZoom";
+import RazorpayPayButton from "@/components/payments/RazorpayPayButton";
 import "./merch-buy.css";
 
 type MerchSize = "S" | "M" | "L" | "XL" | "XXL";
@@ -27,7 +28,7 @@ const emailPattern = /^[A-Z0-9.!#$%&'*+/=?^_{|}~-]+@(?:[A-Z0-9](?:[A-Z0-9-]*[A-Z
 
 const flowSteps = [
   { title: "Choose sizes.", note: "Select quantity, sizes & details" },
-  { title: "Place order.", note: "Review summary & pay via UPI" },
+  { title: "Place order.", note: "Review summary & pay securely" },
   { title: "Order confirmed.", note: "Saved with your order code" },
 ];
 
@@ -41,8 +42,6 @@ export default function MerchOrderWizard() {
   const [buyerPhone, setBuyerPhone] = useState("");
   const [collegeName, setCollegeName] = useState("");
   const [orderCode, setOrderCode] = useState("");
-  const [upiReference, setUpiReference] = useState("");
-  const [submittedUpiReference, setSubmittedUpiReference] = useState("");
   const [orderComplete, setOrderComplete] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [paymentVerificationPending, setPaymentVerificationPending] = useState(false);
@@ -68,7 +67,6 @@ export default function MerchOrderWizard() {
             quantity: number;
             sizeCounts: Record<MerchSize, number>;
             unitPricePaise: number;
-            upiReference: string;
             step: 1 | 2 | 3;
             orderComplete: boolean;
             paymentVerificationPending: boolean;
@@ -86,7 +84,6 @@ export default function MerchOrderWizard() {
         setQuantity(saved.quantity);
         setSizeCounts(saved.sizeCounts);
         setUnitPricePaise(saved.unitPricePaise);
-        setSubmittedUpiReference(saved.upiReference);
         setStep(saved.step);
         setOrderComplete(saved.orderComplete);
         setPaymentVerificationPending(saved.paymentVerificationPending);
@@ -202,31 +199,6 @@ export default function MerchOrderWizard() {
     }
   };
 
-  const confirmMerchOrder = async () => {
-    setSaving(true);
-    setServiceMessage("");
-    try {
-      const response = await fetch("/api/merch", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ action: "submit-payment", upiReference: upiReference.trim() }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "We could not confirm your merch order.");
-      setOrderCode(payload.order.orderCode);
-      setSubmittedUpiReference(payload.order.upiReference);
-      setOrderComplete(payload.order.orderComplete);
-      setPaymentVerificationPending(payload.order.paymentVerificationPending);
-      setCelebrate(true);
-      setStep(3);
-    } catch (error) {
-      setServiceMessage(error instanceof Error ? error.message : "We could not confirm your merch order. Please try again.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const startNewOrder = async () => {
     setSaving(true);
     setServiceMessage("");
@@ -235,8 +207,6 @@ export default function MerchOrderWizard() {
       setOrderCode("");
       setQuantity(1);
       setSizeCounts(emptySizes());
-      setUpiReference("");
-      setSubmittedUpiReference("");
       setOrderComplete(false);
       setCelebrate(false);
       setPaymentVerificationPending(false);
@@ -457,7 +427,7 @@ export default function MerchOrderWizard() {
 
           {step === 2 && (
             <div className="register-payment">
-              <p className="register-note">Review your T-shirt order below, complete the UPI payment, and submit your transaction reference to confirm.</p>
+              <p className="register-note">Review your T-shirt order below and complete secure Razorpay Checkout.</p>
 
               <div className="merch-order-summary">
                 <div className="merch-order-summary-row"><span>Order ref</span><b>{orderCode || "Pending"}</b></div>
@@ -476,39 +446,11 @@ export default function MerchOrderWizard() {
                 <strong>₹{formatINR(quantity * unitPricePaise)}</strong>
               </div>
 
-              <div className="register-qr-pending register-merch-qr" role="status">
-                <span className="register-qr-icon"><QrCode size={38} strokeWidth={1.2} /></span>
-                <b>Official merch UPI QR pending</b>
-                <small>The merch payment QR will appear here once supplied by the organisers.</small>
-              </div>
-
-              <label className="register-reference-field" htmlFor="standalone-merch-upi">
-                <span>UPI transaction reference / UTR</span>
-                <input
-                  id="standalone-merch-upi"
-                  value={upiReference}
-                  onChange={(event) => setUpiReference(event.target.value)}
-                  autoComplete="off"
-                  inputMode="text"
-                  maxLength={80}
-                  placeholder="Enter the reference after paying"
-                />
-                <small>Your reference is saved in the database for organiser verification.</small>
-              </label>
-
               <div className="register-payment-actions">
                 <button className="register-secondary" type="button" disabled={saving} onClick={() => setStep(1)}>
                   <ArrowLeft size={15} /> Back
                 </button>
-                <button
-                  className="register-submit"
-                  type="button"
-                  disabled={saving || upiReference.trim().length < 6}
-                  onClick={() => void confirmMerchOrder()}
-                >
-                  <span>{saving ? "Confirming order…" : `Confirm order · ₹${formatINR(quantity * unitPricePaise)}`}</span>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </button>
+                <RazorpayPayButton endpoint="/api/merch/payment" label={`Pay ₹${formatINR(quantity * unitPricePaise)} securely`} onVerified={() => { setOrderComplete(true); setPaymentVerificationPending(false); setCelebrate(true); setStep(3); }} onError={setServiceMessage} />
               </div>
             </div>
           )}
@@ -521,7 +463,7 @@ export default function MerchOrderWizard() {
               quantity={quantity}
               totalPaise={quantity * unitPricePaise}
               assignedSizes={assignedSizes.map(({ label }) => ({ label, count: sizeCounts[label] }))}
-              upiReference={submittedUpiReference}
+              upiReference=""
               paymentVerificationPending={paymentVerificationPending}
               celebrate={celebrate}
               saving={saving}
