@@ -9,7 +9,7 @@ import {
   setMerchCookie,
 } from "@/lib/merch-session";
 import { prisma } from "@/lib/prisma";
-import { merchOrderInputSchema, merchOrderPatchSchema } from "@/lib/merch-validation";
+import { merchOrderInputSchema } from "@/lib/merch-validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,7 +45,7 @@ function toClientMerchOrder(order: NonNullable<Awaited<ReturnType<typeof getMerc
   for (const item of order.sizeQuantities) sizeCounts[item.size] = item.quantity;
 
   const paymentStatus = order.payment?.status ?? "PENDING";
-  const orderComplete = order.status === "PAYMENT_SUBMITTED" || order.status === "PAID";
+  const orderComplete = order.status === "PAID" && paymentStatus === "VERIFIED";
 
   return {
     orderCode: order.orderCode ?? "",
@@ -143,8 +143,11 @@ export async function POST(request: NextRequest) {
           update: {
             amountRupees: totalRupees,
             status: "PENDING",
+            providerOrderId: null,
+            providerPaymentId: null,
             upiReference: null,
             submittedAt: null,
+            verifiedAt: null,
           },
           create: {
             merchOrderId: orderId,
@@ -191,60 +194,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const parsed = merchOrderPatchSchema.safeParse(await readJsonBody(request));
-  if (!parsed.success) return jsonError("The submitted payment reference is invalid.", 400);
-
-  const order = await getMerchOrder(request).catch(() => null);
-  if (!order) return jsonError("Your saved merch order could not be found. Please start again.", 401);
-
-  if (order.status === "PAYMENT_SUBMITTED" || order.status === "PAID") {
-    if (order.payment?.upiReference === parsed.data.upiReference) {
-      return NextResponse.json(
-        { order: toClientMerchOrder(order) },
-        { headers: { "Cache-Control": "no-store, private" } },
-      );
-    }
-    return jsonError("This merch order has already been submitted and is locked for verification.", 409);
-  }
-
-  try {
-    const payment = order.payment;
-    if (!payment) return jsonError("The payment record for this merch order could not be found.", 409);
-    if (payment.status === "VERIFIED") return jsonError("This merch payment is already verified.", 409);
-
-    await prisma.$transaction([
-      prisma.payment.update({
-        where: { id: payment.id },
-        data: {
-          upiReference: parsed.data.upiReference,
-          status: "SUBMITTED",
-          submittedAt: new Date(),
-        },
-      }),
-      prisma.merchOrder.update({
-        where: { id: order.id },
-        data: {
-          status: "PAYMENT_SUBMITTED",
-          submittedAt: new Date(),
-        },
-      }),
-    ]);
-
-    const savedOrder = await prisma.merchOrder.findUnique({
-      where: { id: order.id },
-      include: { sizeQuantities: true, payment: true },
-    });
-    if (!savedOrder) return jsonError("We could not load the saved merch order. Please try again.", 500);
-
-    return NextResponse.json(
-      { order: toClientMerchOrder(savedOrder) },
-      { headers: { "Cache-Control": "no-store, private" } },
-    );
-  } catch (error) {
-    if (isUniqueConflict(error)) return jsonError("This UPI transaction reference has already been submitted.", 409);
-    console.error("Merch payment submission failed.", error);
-    return jsonError("We could not submit this payment reference. Please try again.", 503);
-  }
+  return jsonError("Manual payment references are disabled. Complete payment through Razorpay Checkout.", 410);
 }
 
 export async function DELETE() {

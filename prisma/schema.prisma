@@ -132,6 +132,7 @@ model Payment {
   status           PaymentStatus  @default(PENDING)
   upiReference     String?        @unique @db.VarChar(80)
   providerOrderId  String?        @unique @db.VarChar(120)
+  providerPaymentId String?       @unique @db.VarChar(120)
   submittedAt      DateTime?
   verifiedAt       DateTime?
   verifiedBy       String?        @db.VarChar(120)
