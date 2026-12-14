@@ -97,32 +97,28 @@ function Portal({ hot }: { hot: MutableRefObject<boolean> }) {
 }
 
 function parseBrief(text: string) {
-  const out: { h?: string; p: string[] }[] = [];
+  const out: { h?: string; p: string[]; list?: string[] }[] = [];
   text.split("\n\n").forEach((part) => {
     const t = part.trim();
     if (!t) return;
     if (/^##\s*/.test(t)) { const [head, ...rest] = t.split("\n"); out.push({ h: head.replace(/^##\s*/, ""), p: rest.map((r) => r.trim()).filter(Boolean) }); }
+    else if (t.split("\n").every((line) => /^-\s+/.test(line.trim()))) out.push({ p: [], list: t.split("\n").map((line) => line.trim().replace(/^-\s+/, "")) });
     else if (out.length) out[out.length - 1].p.push(t);
     else out.push({ p: [t] });
   });
   return out;
 }
 
-type Problem = { title: string; intro: string; description: string; domain: string; n: number };
-// The previous edition's complete briefs stay in `tracks`/`statements.js` as
-// the reference source. Flip this switch and edit those records for MUKTI ’27.
-const SHOW_PAST_EDITION_PROBLEMS = false;
-const pastEditionProblems: Problem[] = tracks.flatMap((t) => t.problems.map((p, i) => ({ ...p, domain: t.title, n: i })));
-const upcomingProblems: Problem[] = tracks.flatMap((t) =>
-  Array.from({ length: 3 }, (_, i) => ({
-    title: "Problem statements coming soon",
-    intro: `The official MUKTI ’27 ${t.title} challenge brief will be released soon.`,
-    description: "The official MUKTI ’27 problem statement will be published here.",
-    domain: t.title,
-    n: i,
-  })),
-);
-const problems = SHOW_PAST_EDITION_PROBLEMS ? pastEditionProblems : upcomingProblems;
+function formatBriefText(text: string) {
+  return text.split(/(\*\*.*?\*\*)/g).map((part, i) =>
+    part.startsWith("**") && part.endsWith("**")
+      ? <strong key={i}>{part.slice(2, -2)}</strong>
+      : part,
+  );
+}
+
+type Problem = { theme: string; title: string; intro: string; description: string; domain: string; n: number };
+const problems: Problem[] = tracks.flatMap((t) => t.problems.map((p, i) => ({ ...p, domain: t.title, n: i })));
 
 export default function ShowdownPage() {
   const [menu, setMenu] = useState(false);
@@ -384,23 +380,15 @@ const about = event.tagline.split(" ");
 
       <section id="tracks" className="sd-sec">
         <div className="sd-wrap">
-          <header className="sd-head"><span className="sd-meta sd-up">Problem statements · MUKTI ’27</span><h2 className="sd-h2 sd-up">Two domains.<br /><em>Six problems.</em></h2><p className="sd-lead sd-up">The official MUKTI ’27 problem statements will be released soon. Stay tuned for the challenge briefs.</p></header>
+          <header className="sd-head"><span className="sd-meta sd-up">Problem statements · MUKTI ’27</span><h2 className="sd-h2 sd-up">Two domains.<br /><em>Six problems.</em></h2><p className="sd-lead sd-up">Explore the six challenge briefs across Fintech and Logistics. Choose one statement to build your solution around.</p></header>
           <div className="sd-ps-grid">
             {problems.map((p, i) => (
-              <div className={`sd-ps-card${SHOW_PAST_EDITION_PROBLEMS ? "" : " sd-ps-card--upcoming"}`} key={`${p.domain}-${p.n}`}>
-                {SHOW_PAST_EDITION_PROBLEMS ? (
-                  <button className="sd-card-in" onClick={() => setBrief(p)} aria-label={`Read brief: ${p.title}`}>
-                    <span className="sd-card-glow" aria-hidden="true" />
-                    <span className="sd-card-ring" aria-hidden="true" />
-                    <span className="sd-meta">{p.domain} · {pad(p.n)}</span><h3>{p.title}</h3><p>{p.intro}</p><span className="sd-read">Read brief <ArrowUpRight size={14} /></span><i>{pad(i)}</i>
-                  </button>
-                ) : (
-                  <article className="sd-card-in sd-card-in--upcoming">
-                    <span className="sd-card-glow" aria-hidden="true" />
-                    <span className="sd-card-ring" aria-hidden="true" />
-                    <span className="sd-meta">{p.domain} · {pad(p.n)}</span><h3>{p.title}</h3><p>{p.intro}</p><span className="sd-read">Brief coming soon</span><i>{pad(i)}</i>
-                  </article>
-                )}
+              <div className="sd-ps-card" key={`${p.domain}-${p.n}`}>
+                <button className="sd-card-in" onClick={() => setBrief(p)} aria-label={`Read brief: ${p.title}`}>
+                  <span className="sd-card-glow" aria-hidden="true" />
+                  <span className="sd-card-ring" aria-hidden="true" />
+                  <span className="sd-meta">{p.domain} · {pad(p.n)}</span><h3>{p.theme}</h3><p>{p.title}</p><span className="sd-read">Read brief <ArrowUpRight size={14} /></span><i>{pad(i)}</i>
+                </button>
               </div>
             ))}
           </div>
@@ -412,8 +400,8 @@ const about = event.tagline.split(" ");
           <motion.div className="sd-modal" role="dialog" aria-modal="true" aria-label={brief.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setBrief(null)}>
             <motion.article className="sd-modal-in" data-lenis-prevent initial={{ y: 60, scale: 0.96 }} animate={{ y: 0, scale: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} onClick={(e) => e.stopPropagation()}>
               <button className="sd-menu-x" onClick={() => setBrief(null)} aria-label="Close brief"><X size={20} /></button>
-              <span className="sd-meta">{brief.domain} · Problem {pad(brief.n)}</span><h3>{brief.title}</h3><p className="sd-lead">{brief.intro}</p>
-              {parseBrief(brief.description).map((b, i) => <section key={i}>{b.h && <h4>{b.h}</h4>}{b.p.map((x, j) => <p key={j}>{x}</p>)}</section>)}
+              <span className="sd-meta">{brief.domain} · Problem {pad(brief.n)}</span><h3>{brief.theme}</h3><p className="sd-lead">{brief.title}</p><p>{brief.intro}</p>
+              {parseBrief(brief.description).map((b, i) => <section key={i}>{b.h && <h4>{b.h}</h4>}{b.p.map((x, j) => <p key={j}>{formatBriefText(x)}</p>)}{b.list && <ul>{b.list.map((x, j) => <li key={j}>{formatBriefText(x)}</li>)}</ul>}</section>)}
             </motion.article>
           </motion.div>
         )}
