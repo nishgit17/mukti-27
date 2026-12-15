@@ -50,3 +50,17 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+.register-reference-field small a {
+  color: #a78bfa;
+  font-weight: 600;
+  text-decoration: none;
+  background: none;
+  transition: color 0.2s ease;
+}
+
+.register-reference-field small a:hover,
+.register-reference-field small a:focus-visible {
+  color: #ddd6fe;
+  outline: none;
+}

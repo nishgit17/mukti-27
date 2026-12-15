@@ -2,11 +2,11 @@
 
 import type { CSSProperties, FormEvent } from "react";
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Download, Landmark, Minus, Plus, Sparkles, Truck } from "lucide-react";
 import { MerchPassCard, SignalBurst, downloadMerchPassPng } from "@/components/merch/MerchOrderPass";
 import MerchImageZoom from "@/components/merch/MerchImageZoom";
-import RazorpayPayButton from "@/components/payments/RazorpayPayButton";
 import "./register.css";
 
 type Member = { name: string; email: string; phone: string };
@@ -44,6 +44,8 @@ export default function RegistrationWizard() {
   const [registrationPaymentSubmitted, setRegistrationPaymentSubmitted] = useState(false);
   const [registrationPaymentStatus, setRegistrationPaymentStatus] = useState("PENDING");
   const [paymentVerificationPending, setPaymentVerificationPending] = useState(false);
+  const [registrationUpiReference, setRegistrationUpiReference] = useState("");
+  const [merchUpiReference, setMerchUpiReference] = useState("");
   const [savedMerchUpiReference, setSavedMerchUpiReference] = useState("");
   const [merchOrderCode, setMerchOrderCode] = useState("");
   const [celebrateMerch, setCelebrateMerch] = useState(false);
@@ -185,20 +187,44 @@ export default function RegistrationWizard() {
     }
   };
 
-  const submitMerchChoice = async () => {
+  const submitRegistrationPayment = async () => {
     setSaving(true);
     setServiceMessage("");
     try {
       const response = await fetch("/api/registration", {
         method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
-        body: JSON.stringify({ action: "merch-skip" }),
+        body: JSON.stringify({ action: "registration-payment", upiReference: registrationUpiReference }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "We could not submit this payment reference.");
+      setRegistrationPaymentSubmitted(true);
+      setRegistrationPaymentStatus("SUBMITTED");
+      setPaymentVerificationPending(true);
+      setStep(3);
+    } catch (error) {
+      setServiceMessage(error instanceof Error ? error.message : "We could not submit this payment reference.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submitMerchChoice = async (choice: "buy" | "skip") => {
+    setSaving(true);
+    setServiceMessage("");
+    try {
+      const body = choice === "skip"
+        ? { action: "merch-skip" }
+        : { action: "merch-purchase", quantity: merchQuantity, sizes: merchSizeCounts, upiReference: merchUpiReference };
+      const response = await fetch("/api/registration", {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+        body: JSON.stringify(body),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "We could not complete your registration.");
-      setMerchChoice("skip");
-      setMerchOrderCode("");
-      setSavedMerchUpiReference("");
-      setCelebrateMerch(false);
+      setMerchChoice(choice);
+      setMerchOrderCode(payload.registration.merchOrderCode ?? "");
+      setSavedMerchUpiReference(payload.registration.merchUpiReference ?? "");
+      setCelebrateMerch(choice === "buy");
       setRegistrationComplete(true);
       setRegistrationPaymentSubmitted(payload.registration.registrationPaymentSubmitted);
       setPaymentVerificationPending(payload.registration.paymentVerificationPending);
@@ -356,9 +382,30 @@ export default function RegistrationWizard() {
                 <span>{teamSize} participants × ₹{formatINR(registrationFeeRupees)}</span>
                 <strong>₹{formatINR(teamSize * registrationFeeRupees)}</strong>
               </div>
-              <p className="register-note">Complete payment in Razorpay. Your registration advances only after the server verifies the captured amount.</p>
-              {registrationPaymentStatus === "VERIFIED" ? <p className="register-payment-submitted" role="status">Payment verified. Continue to official merch.</p> : <RazorpayPayButton endpoint="/api/registration/payment" label={`Pay ₹${formatINR(teamSize * registrationFeeRupees)} securely`} onVerified={() => { setRegistrationPaymentSubmitted(true); setRegistrationPaymentStatus("VERIFIED"); setPaymentVerificationPending(false); setStep(3); }} onError={setServiceMessage} />}
-              <button className="register-secondary" type="button" disabled={saving} onClick={() => setStep(1)}><ArrowLeft size={15} /> Back</button>
+              <div className="register-payment-qr-wrap">
+                <Image className="register-payment-qr" src="/images/mukti-upi-payment-qr.png" alt="UPI payment QR for Dawipayan Das" width={800} height={800} sizes="(max-width: 520px) 100vw, 360px" priority />
+                <b>Pay Dawipayan Das</b>
+                <p>UPI ID: <strong>dawipayandas@oksbi</strong><br />Scan and pay ₹{formatINR(teamSize * registrationFeeRupees)} using any UPI app, then enter your UTR below.</p>
+              </div>
+              {registrationPaymentSubmitted ? (
+                <div className="register-payment-submitted" role="status">
+                  <b>{registrationPaymentStatus === "VERIFIED" ? "Payment verified" : "Payment reference submitted"}</b>
+                  <span>{registrationPaymentStatus === "VERIFIED" ? "Your registration payment is confirmed." : "An organiser will verify this payment before confirming your registration."}</span>
+                  <button className="register-submit" type="button" onClick={() => { setServiceMessage(""); setStep(3); }}><span>Continue to official merch</span><ArrowRight size={16} /></button>
+                </div>
+              ) : (
+                <>
+                  <label className="register-reference-field" htmlFor="registration-upi-reference">
+                    <span>UPI transaction reference / UTR</span>
+                    <input id="registration-upi-reference" value={registrationUpiReference} onChange={(event) => setRegistrationUpiReference(event.target.value)} autoComplete="off" inputMode="text" maxLength={80} placeholder="Enter the reference after paying" />
+                    <small>Your reference is saved for organiser verification. This does not automatically confirm payment.</small>
+                  </label>
+                  <div className="register-payment-actions">
+                    <button className="register-secondary" type="button" disabled={saving} onClick={() => setStep(1)}><ArrowLeft size={15} /> Back</button>
+                    <button className="register-submit" type="button" disabled={saving || registrationUpiReference.trim().length < 6} onClick={() => void submitRegistrationPayment()}><span>{saving ? "Submitting reference…" : `Submit payment reference · ₹${formatINR(teamSize * registrationFeeRupees)}`}</span><ArrowRight size={16} /></button>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -387,7 +434,7 @@ export default function RegistrationWizard() {
                       quantity={merchQuantity}
                       totalPaise={merchQuantity * merchUnitPriceRupees * 100}
                       assignedSizes={merchSizes.filter(({ label }) => merchSizeCounts[label] > 0).map(({ label }) => ({ label, count: merchSizeCounts[label] }))}
-                      upiReference={savedMerchUpiReference}
+                      upiReference={savedMerchUpiReference || merchUpiReference}
                       passLabel="SHOWDOWNN 2.0 · MERCH PASS"
                     />
                     <div className="merch-complete-actions">
@@ -404,7 +451,7 @@ export default function RegistrationWizard() {
                             quantity: merchQuantity,
                             totalPaise: merchQuantity * merchUnitPriceRupees * 100,
                             assignedSizes: merchSizes.filter(({ label }) => merchSizeCounts[label] > 0).map(({ label }) => ({ label, count: merchSizeCounts[label] })),
-                            upiReference: savedMerchUpiReference,
+                            upiReference: savedMerchUpiReference || merchUpiReference,
                             passLabel: "SHOWDOWNN 2.0 · MERCH PASS",
                           }).finally(() => setDownloadingPass(false));
                         }}
@@ -468,19 +515,24 @@ export default function RegistrationWizard() {
                     <p className="register-size-status" id="merch-size-status" role="status">{merchSizeTotal === merchQuantity ? "All T-shirt sizes assigned." : `Choose ${merchQuantity - merchSizeTotal} more ${merchQuantity - merchSizeTotal === 1 ? "size" : "sizes"}. Size totals cannot exceed your T-shirt quantity.`}</p>
                   </div>
                   <div className="register-total register-merch-total"><span>{merchQuantity} × ₹{formatINR(merchUnitPriceRupees)}</span><strong>₹{formatINR(merchQuantity * merchUnitPriceRupees)}</strong></div>
-                  <p className="register-note register-merch-qr">Secure checkout opens when you continue. Your registration completes only after Razorpay confirms the merch payment.</p>
-                  <RazorpayPayButton
-                    endpoint="/api/registration/merch-payment"
-                    label={`Pay ₹${formatINR(merchQuantity * merchUnitPriceRupees)} · Complete registration`}
-                    orderPayload={{ quantity: merchQuantity, sizes: merchSizeCounts }}
-                    onVerified={(details) => { setMerchChoice("buy"); setMerchOrderCode(typeof details?.orderCode === "string" && details.orderCode ? details.orderCode : merchOrderCode); setSavedMerchUpiReference(""); setCelebrateMerch(true); setRegistrationComplete(true); setPaymentVerificationPending(false); }}
-                    onError={setServiceMessage}
-                  />
+                  <div className="register-payment-qr-wrap register-merch-qr">
+                    <Image className="register-payment-qr" src="/images/mukti-upi-payment-qr.png" alt="UPI payment QR for Dawipayan Das" width={800} height={800} sizes="(max-width: 520px) 100vw, 360px" />
+                    <b>Pay Dawipayan Das</b>
+                    <p>UPI ID: <strong>dawipayandas@oksbi</strong><br />Scan and pay ₹{formatINR(merchQuantity * merchUnitPriceRupees)} for merch, then enter the UTR below.</p>
+                  </div>
+                  <label className="register-reference-field" htmlFor="merch-upi-reference">
+                    <span>Merch UPI transaction reference / UTR</span>
+                    <input id="merch-upi-reference" value={merchUpiReference} onChange={(event) => setMerchUpiReference(event.target.value)} autoComplete="off" inputMode="text" maxLength={80} placeholder="Enter the reference after paying" />
+                    <small>This is recorded separately from the registration payment.</small>
+                  </label>
+                  <button className="register-submit register-merch-confirm" type="button" disabled={saving || merchSizeTotal !== merchQuantity || merchUpiReference.trim().length < 6} aria-describedby="merch-size-status" onClick={() => void submitMerchChoice("buy")}>
+                    <span>{saving ? "Saving merch order…" : "Submit merch payment · Complete registration"}</span><ArrowRight size={16} aria-hidden="true" />
+                  </button>
                 </div>
               )}
 
-              <button className={`register-merch-skip${merchChoice === "skip" ? " is-selected" : ""}`} type="button" aria-pressed={merchChoice === "skip"} disabled={saving} onClick={() => void submitMerchChoice()}>
-                {saving ? "Saving registration…" : "Continue without merch"} <ArrowRight size={15} aria-hidden="true" />
+              <button className={`register-merch-skip${merchChoice === "skip" ? " is-selected" : ""}`} type="button" aria-pressed={merchChoice === "skip"} disabled={saving} onClick={() => void submitMerchChoice("skip")}>
+                {saving && merchChoice === "skip" ? "Saving registration…" : "Continue without merch"} <ArrowRight size={15} aria-hidden="true" />
               </button>
               <button className="register-secondary register-merch-back" type="button" onClick={() => setStep(2)}><ArrowLeft size={15} /> Back to payment</button>
             </div>

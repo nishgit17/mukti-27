@@ -59,7 +59,6 @@ function Navbar({ className }: { className?: string }) {
         <li className="mr-auto flex shrink-0 items-center gap-2.5">
           <Link href="/" aria-label="MUKTI home — GLUG and NIT Durgapur" className="flex items-center gap-1.5 sm:gap-2.5">
             <Image src="/images/glug-logo.png" alt="GNU/Linux Users’ Group, NIT Durgapur" width={46} height={46} priority className="h-8 w-8 object-contain sm:h-11 sm:w-11" />
-            <Image src="/images/nit-dgp-logo.png" alt="National Institute of Technology Durgapur" width={46} height={48} priority className="navbar-logo h-8 w-8 object-contain sm:h-11 sm:w-11" />
           </Link>
         </li>
         <NavItem href="/#speakers" label="Speakers" hovered={hovered} setHovered={setHovered} isLightBackground={isLightBackground} />

@@ -258,3 +258,16 @@
     transition: none;
   }
 }
+
+.merch-pass-contact a {
+  color: #a99bff;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.merch-pass-contact a:hover,
+.merch-pass-contact a:focus-visible {
+  color: #dff9ff;
+  outline: none;
+}

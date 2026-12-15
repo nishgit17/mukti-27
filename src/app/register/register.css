@@ -990,6 +990,11 @@
 .register-total { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 17px 18px; border: 1px solid rgba(124, 92, 255, .3); border-radius: 14px; background: linear-gradient(110deg, rgba(124, 92, 255, .12), rgba(92, 225, 255, .04)); }
 .register-total span { color: #c5c8dc; font-size: 13px; }
 .register-total strong { color: #fff; font: 800 clamp(1.7rem, 4vw, 2.5rem)/1 "Syne", sans-serif; letter-spacing: -.05em; }
+.register-payment-qr-wrap { display: grid; justify-items: center; gap: 10px; padding: 18px; border: 1px solid rgba(169, 155, 255, .24); border-radius: 18px; background: radial-gradient(circle at 50% 42%, rgba(124, 92, 255, .12), transparent 54%), rgba(3, 4, 9, .4); text-align: center; }
+.register-payment-qr { display: block; width: min(100%, 320px); height: auto; border-radius: 10px; background: #fff; }
+.register-payment-qr-wrap > b { color: #ece6f6; font-size: 12px; font-weight: 600; }
+.register-payment-qr-wrap p { margin: 0; color: var(--r-mute); font-size: 11px; line-height: 1.6; }
+.register-payment-qr-wrap p strong { color: #e8ddff; font-weight: 600; }
 .register-qr-pending { display: grid; min-height: 250px; align-content: center; justify-items: center; gap: 10px; padding: 24px; border: 1px dashed rgba(169, 155, 255, .36); border-radius: 18px; background: radial-gradient(circle at 50% 42%, rgba(124, 92, 255, .12), transparent 54%), rgba(3, 4, 9, .4); text-align: center; }
 .register-qr-icon { display: grid; width: 88px; height: 88px; place-items: center; border: 1px solid rgba(169, 155, 255, .25); border-radius: 16px; color: #aa8aff; }
 .register-qr-pending b { color: #ece6f6; font-size: 12px; font-weight: 600; }

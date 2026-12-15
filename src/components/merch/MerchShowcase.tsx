@@ -43,7 +43,7 @@ const HIGHLIGHT: CSSProperties = {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-// Set your real price in INR here. It must match /merch/buy and the Razorpay checkout.
+// Set your real price in INR here. It must match /merch/buy and the registration merch step.
 const PRICE = 350;
 const PRICE_LABEL = `₹${PRICE.toLocaleString("en-IN")}`;
 
@@ -86,16 +86,6 @@ export default function MerchShowcase() {
                   <p className="mt-3 max-w-lg text-xs leading-6 text-neutral-600 sm:mt-6 sm:text-sm sm:leading-7">
                     The MUKTI 2027 tee, shown front and back. Silver marks meet the violet Showdown
                     artwork.
-                  </p>
-
-                  {/* Price (kept small but clearly visible) */}
-                  <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 sm:mt-5">
-                    <span className="text-xl font-bold tracking-tight text-neutral-950 sm:text-2xl">
-                      {PRICE_LABEL}
-                    </span>
-                    <span className="text-[10px] uppercase tracking-[.22em] text-neutral-500">
-                      INR · Inclusive of all taxes · Per T-shirt
-                    </span>
                   </p>
 
                   <div className="mt-6 flex items-center gap-3 text-[10px] uppercase tracking-[.32em] text-neutral-500">

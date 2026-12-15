@@ -553,6 +553,9 @@ export default function MerchOrderPass({
           ? "Payment confirmation is pending organiser verification."
           : "Your merch payment has been verified."}
       </small>
+      <small className="register-complete-preview merch-pass-contact">
+        For any issues contact: <a href="mailto:mukti2k27@gmail.com">mukti2k27@gmail.com</a>
+      </small>
 
       <div className="merch-complete-actions">
         <button className="register-submit merch-download-btn" type="button" disabled={downloading} onClick={() => void handleDownload()}>
