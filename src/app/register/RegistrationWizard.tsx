@@ -383,9 +383,9 @@ export default function RegistrationWizard() {
                 <strong>₹{formatINR(teamSize * registrationFeeRupees)}</strong>
               </div>
               <div className="register-payment-qr-wrap">
-                <Image className="register-payment-qr" src="/images/mukti-upi-payment-qr.png" alt="UPI payment QR for Dawipayan Das" width={800} height={800} sizes="(max-width: 520px) 100vw, 360px" priority />
-                <b>Pay Dawipayan Das</b>
-                <p>UPI ID: <strong>dawipayandas@oksbi</strong><br />Scan and pay ₹{formatINR(teamSize * registrationFeeRupees)} using any UPI app, then enter your UTR below.</p>
+                <Image className="register-payment-qr" src="/images/mukti-upi-payment-qr.png" alt="UPI payment QR for Nishant Pandey" width={800} height={800} sizes="(max-width: 520px) 100vw, 360px" priority />
+                <b>Pay Nishant Pandey</b>
+                <p>UPI ID: <strong>nishantpandey1709@okhdfcbank</strong><br />Scan and pay ₹{formatINR(teamSize * registrationFeeRupees)} using any UPI app, then enter your UTR below.</p>
               </div>
               {registrationPaymentSubmitted ? (
                 <div className="register-payment-submitted" role="status">
@@ -516,9 +516,9 @@ export default function RegistrationWizard() {
                   </div>
                   <div className="register-total register-merch-total"><span>{merchQuantity} × ₹{formatINR(merchUnitPriceRupees)}</span><strong>₹{formatINR(merchQuantity * merchUnitPriceRupees)}</strong></div>
                   <div className="register-payment-qr-wrap register-merch-qr">
-                    <Image className="register-payment-qr" src="/images/mukti-upi-payment-qr.png" alt="UPI payment QR for Dawipayan Das" width={800} height={800} sizes="(max-width: 520px) 100vw, 360px" />
-                    <b>Pay Dawipayan Das</b>
-                    <p>UPI ID: <strong>dawipayandas@oksbi</strong><br />Scan and pay ₹{formatINR(merchQuantity * merchUnitPriceRupees)} for merch, then enter the UTR below.</p>
+                    <Image className="register-payment-qr" src="/images/mukti-upi-payment-qr.png" alt="UPI payment QR for Nishant Pandey" width={800} height={800} sizes="(max-width: 520px) 100vw, 360px" />
+                    <b>Pay Nishant Pandey</b>
+                    <p>UPI ID: <strong>nishantpandey1709@okhdfcbank</strong><br />Scan and pay ₹{formatINR(merchQuantity * merchUnitPriceRupees)} for merch, then enter the UTR below.</p>
                   </div>
                   <label className="register-reference-field" htmlFor="merch-upi-reference">
                     <span>Merch UPI transaction reference / UTR</span>

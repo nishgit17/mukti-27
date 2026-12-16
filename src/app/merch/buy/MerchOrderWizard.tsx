@@ -489,9 +489,9 @@ export default function MerchOrderWizard() {
               </div>
 
               <div className="register-payment-qr-wrap register-merch-qr">
-                <Image className="register-payment-qr" src="/images/mukti-upi-payment-qr.png" alt="UPI payment QR for Dawipayan Das" width={800} height={800} sizes="(max-width: 520px) 100vw, 360px" />
-                <b>Pay Dawipayan Das</b>
-                <p>UPI ID: <strong>dawipayandas@oksbi</strong><br />Scan and pay ₹{formatINR(quantity * unitPricePaise)}, then enter your UTR below.</p>
+                <Image className="register-payment-qr" src="/images/mukti-upi-payment-qr.png" alt="UPI payment QR for Nishant Pandey" width={800} height={800} sizes="(max-width: 520px) 100vw, 360px" />
+                <b>Pay Nishant Pandey</b>
+                <p>UPI ID: <strong>nishantpandey1709@okhdfcbank</strong><br />Scan and pay ₹{formatINR(quantity * unitPricePaise)}, then enter your UTR below.</p>
               </div>
 
               <label className="register-reference-field" htmlFor="standalone-merch-upi">
