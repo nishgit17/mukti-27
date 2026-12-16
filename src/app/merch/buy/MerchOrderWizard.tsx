@@ -557,7 +557,7 @@ export default function MerchOrderWizard() {
       </section>
 
       <footer className="register-footer register-reveal" style={at(12)}>
-        <span><i aria-hidden="true" /> GNU/LINUX USERS’ GROUP · NIT DURGAPUR</span>
+        <span><i aria-hidden="true" /><img className="register-footer-logo" src="/images/nit-dgp-logo.png" alt="NIT Durgapur" /> GNU/LINUX USERS’ GROUP · NIT DURGAPUR</span>
         <Link href="/showdown">EXPLORE SHOWDOWNN <ArrowUpRight size={12} aria-hidden="true" /></Link>
       </footer>
     </main>
