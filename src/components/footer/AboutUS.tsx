@@ -258,13 +258,22 @@ export default function AboutUs() {
               </div>
             </div>
 
-            <p className="font-mono text-[10px] uppercase leading-6 tracking-[.25em] text-neutral-500 sm:text-right">
-              MUKTI 2027
-              <br />
-                <span>22.01.2027 - 24.01.2027</span>
-              <br />
-              NIT DURGAPUR, INDIA
-            </p>
+            <div className="flex items-center gap-4 sm:justify-end">
+              <Image
+                src="/images/nit-dgp-logo.png"
+                alt="National Institute of Technology Durgapur"
+                width={48}
+                height={50}
+                className="h-12 w-12 shrink-0 object-contain brightness-0 saturate-100 opacity-85"
+              />
+              <p className="font-mono text-[10px] uppercase leading-6 tracking-[.25em] text-neutral-500 sm:text-right">
+                MUKTI 2027
+                <br />
+                  <span>22.01.2027 - 24.01.2027</span>
+                <br />
+                NIT DURGAPUR, INDIA
+              </p>
+            </div>
           </footer>
 
           <p className="mt-10 border-t border-neutral-200 pt-5 text-center text-[10px] tracking-wider text-neutral-400">

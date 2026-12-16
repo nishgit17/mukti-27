@@ -279,6 +279,8 @@ body:has(.showdown-page)::-webkit-scrollbar,
 .sd-join { isolation: isolate; }
 .sd-join-logo { position: absolute; z-index: -1; inset: 8%; width: 84%; opacity: .22; pointer-events: none; animation: sd-spin 70s linear infinite reverse; }
 .sd-foot-logo { width: 34px; height: 34px; opacity: .8; }
+.sd-footer-org { display: inline-flex; align-items: center; gap: 10px; }
+.sd-nit-logo { width: 30px; height: 30px; flex: none; object-fit: contain; opacity: .88; }
 .sd-footer-bot { align-items: center; }
 
 /* Stats: bento tiles */

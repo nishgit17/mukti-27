@@ -692,6 +692,13 @@
   box-shadow: 0 0 10px var(--r-cyan);
   animation: r-blink 3s ease-in-out infinite;
 }
+.register-footer-logo {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  object-fit: contain;
+  opacity: 0.9;
+}
 .register-footer a {
   display: inline-flex;
   min-height: 36px;
