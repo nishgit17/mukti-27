@@ -33,7 +33,7 @@ export default function RegistrationWizard() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [teamSize, setTeamSize] = useState(2);
   const [registrationFeeRupees, setRegistrationFeeRupees] = useState(250);
-  const [merchUnitPriceRupees, setMerchUnitPriceRupees] = useState(350);
+  const [merchUnitPriceRupees, setMerchUnitPriceRupees] = useState(329);
   const [teamName, setTeamName] = useState("");
   const [college, setCollege] = useState("");
   const [domain, setDomain] = useState("");
@@ -484,14 +484,14 @@ export default function RegistrationWizard() {
 
               <button className={`register-merch-buy${merchChoice === "buy" ? " is-selected" : ""}`} type="button" aria-pressed={merchChoice === "buy"} onClick={() => setMerchChoice("buy")}>
                 <span className="register-merch-buy-icon"><Sparkles size={18} /></span>
-                <span className="register-merch-buy-copy"><small>MAKE IT YOURS · ₹{formatINR(merchUnitPriceRupees)} / T-SHIRT</small><b>Buy the merch. Bring a special vibe to Mukti.</b></span>
+                <span className="register-merch-buy-copy"><small>MAKE IT YOURS · <s className="merch-strike-price">₹379</s> ₹{formatINR(merchUnitPriceRupees)} / T-SHIRT</small><b>Buy the merch. Bring a special vibe to Mukti.</b></span>
                 <ArrowRight size={18} aria-hidden="true" />
               </button>
 
               {merchChoice === "buy" && (
                 <div className="register-merch-order">
                   <div className="register-merch-quantity">
-                    <div><b>How many T-shirts?</b><small>₹{formatINR(merchUnitPriceRupees)} per T-shirt</small></div>
+                    <div><b>How many T-shirts?</b><small><s className="merch-strike-price">₹379</s> ₹{formatINR(merchUnitPriceRupees)} per T-shirt</small></div>
                     <div className="register-quantity-control">
                       <button type="button" aria-label="Remove one T-shirt" disabled={merchQuantity <= Math.max(1, merchSizeTotal)} onClick={() => updateMerchQuantity(-1)}><Minus size={15} /></button>
                       <output aria-live="polite">{merchQuantity}</output>
@@ -514,7 +514,7 @@ export default function RegistrationWizard() {
                     </div>
                     <p className="register-size-status" id="merch-size-status" role="status">{merchSizeTotal === merchQuantity ? "All T-shirt sizes assigned." : `Choose ${merchQuantity - merchSizeTotal} more ${merchQuantity - merchSizeTotal === 1 ? "size" : "sizes"}. Size totals cannot exceed your T-shirt quantity.`}</p>
                   </div>
-                  <div className="register-total register-merch-total"><span>{merchQuantity} × ₹{formatINR(merchUnitPriceRupees)}</span><strong>₹{formatINR(merchQuantity * merchUnitPriceRupees)}</strong></div>
+                  <div className="register-total register-merch-total"><span>{merchQuantity} × <s className="merch-strike-price">₹379</s> ₹{formatINR(merchUnitPriceRupees)}</span><strong>₹{formatINR(merchQuantity * merchUnitPriceRupees)}</strong></div>
                   <div className="register-payment-qr-wrap register-merch-qr">
                     <Image className="register-payment-qr" src="/images/mukti-upi-payment-qr.png" alt="UPI payment QR for Nishant Pandey" width={800} height={800} sizes="(max-width: 520px) 100vw, 360px" />
                     <b>Pay Nishant Pandey</b>

@@ -44,8 +44,10 @@ const HIGHLIGHT: CSSProperties = {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 // Set your real price in INR here. It must match /merch/buy and the registration merch step.
-const PRICE = 350;
+const PRICE = 329;
+const ORIGINAL_PRICE = 379;
 const PRICE_LABEL = `₹${PRICE.toLocaleString("en-IN")}`;
+const ORIGINAL_PRICE_LABEL = `₹${ORIGINAL_PRICE.toLocaleString("en-IN")}`;
 
 export default function MerchShowcase() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -181,7 +183,10 @@ export default function MerchShowcase() {
           >
             Buy merch now
             <span className="text-white/60">·</span>
-            <span className="tracking-[.12em]">{PRICE_LABEL}</span>
+            <span className="inline-flex items-baseline gap-1.5 tracking-[.12em]">
+              <s className="text-white/55 decoration-white/75">{ORIGINAL_PRICE_LABEL}</s>
+              <span>{PRICE_LABEL}</span>
+            </span>
             <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-neutral-950 transition-transform duration-300 group-hover:rotate-45">
               <ArrowUpRight size={14} />
             </span>

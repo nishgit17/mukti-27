@@ -38,7 +38,7 @@ const flowSteps = [
 
 export default function MerchOrderWizard() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [unitPricePaise, setUnitPricePaise] = useState(35000);
+  const [unitPricePaise, setUnitPricePaise] = useState(32900);
   const [quantity, setQuantity] = useState(1);
   const [sizeCounts, setSizeCounts] = useState<Record<MerchSize, number>>(emptySizes);
   const [buyerName, setBuyerName] = useState("");
@@ -334,7 +334,7 @@ export default function MerchOrderWizard() {
                 <div className="register-merch-quantity">
                   <div>
                     <b>How many T-shirts?</b>
-                    <small>₹{formatINR(unitPricePaise)} per T-shirt · Black Edition</small>
+                    <small><s className="merch-strike-price">₹379</s> ₹{formatINR(unitPricePaise)} per T-shirt · Black Edition</small>
                   </div>
                   <div className="register-quantity-control">
                     <button type="button" aria-label="Remove one T-shirt" disabled={quantity <= Math.max(1, sizeTotal)} onClick={() => updateQuantity(-1)}>
@@ -377,7 +377,7 @@ export default function MerchOrderWizard() {
                 </div>
 
                 <div className="register-total register-merch-total">
-                  <span>{quantity} × ₹{formatINR(unitPricePaise)}</span>
+                  <span>{quantity} × <s className="merch-strike-price">₹379</s> ₹{formatINR(unitPricePaise)}</span>
                   <strong>₹{formatINR(quantity * unitPricePaise)}</strong>
                 </div>
               </div>
@@ -484,7 +484,7 @@ export default function MerchOrderWizard() {
               </div>
 
               <div className="register-total">
-                <span>{quantity} {quantity === 1 ? "T-shirt" : "T-shirts"} × ₹{formatINR(unitPricePaise)}</span>
+                <span>{quantity} {quantity === 1 ? "T-shirt" : "T-shirts"} × <s className="merch-strike-price">₹379</s> ₹{formatINR(unitPricePaise)}</span>
                 <strong>₹{formatINR(quantity * unitPricePaise)}</strong>
               </div>
 

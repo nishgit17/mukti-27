@@ -10,7 +10,7 @@ async function main() {
       slug: "showdownn-2-0",
       name: "Showdownn 2.0",
       registrationFeeRupees: 250,
-      merchUnitPriceRupees: 350,
+      merchUnitPriceRupees: 329,
       registrationOpen: true,
     },
   });

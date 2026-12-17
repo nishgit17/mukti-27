@@ -63,7 +63,7 @@ model Event {
   slug                 String        @unique @db.VarChar(80)
   name                 String        @db.VarChar(120)
   registrationFeeRupees Int          @default(250)
-  merchUnitPriceRupees  Int          @default(350)
+  merchUnitPriceRupees  Int          @default(329)
   registrationOpen     Boolean       @default(true)
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt

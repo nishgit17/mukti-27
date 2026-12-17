@@ -15,7 +15,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const EVENT_SLUG = "showdownn-2-0";
-const DEFAULT_UNIT_PRICE_PAISE = 35000;
+const DEFAULT_UNIT_PRICE_PAISE = 32900;
 
 const rupeesToPaise = (rupees: number) => rupees * 100;
 
