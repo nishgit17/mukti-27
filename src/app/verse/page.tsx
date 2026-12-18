@@ -1,0 +1,879 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from "react";
+import {
+  ArrowLeft,
+  Volume2,
+  VolumeX,
+  Swords,
+  ArrowUp,
+  Compass,
+  Diamond,
+  HelpCircle,
+  Home,
+  Shirt,
+  Trophy,
+  User,
+  X,
+  Navigation,
+  Check,
+  MapPin,
+} from "lucide-react";
+import { controller } from "./controller";
+import { Snapshot, stations, gems, bossHP, title, level, loot } from "./game";
+import "./verse.css";
+import { Fight, required } from "./arena";
+import { ShareCard } from "./share";
+
+type Panel =
+  | "Atlas"
+  | "Pilot"
+  | "Rewards"
+  | "Rankings"
+  | "Controls"
+  | "Mission"
+  | "Arena"
+  | "Preview"
+  | "";
+const tabs = [
+  ["Atlas", Compass],
+  ["Rewards", Shirt],
+  ["Rankings", Trophy],
+  ["Pilot", User],
+  ["Controls", HelpCircle],
+] as const;
+export default function Verse() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const ctrl = useRef<ReturnType<typeof controller>>();
+  const [data, setData] = useState<Snapshot>();
+  const [sound, setSound] = useState(false);
+  const [fight, setFight] = useState<Fight>();
+  const [ui, setUI] = useState({ near: -1, goal: -1, fps: 0, low: false });
+  const [panel, setPanel] = useState<Panel>("");
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState(false);
+  const [board, setBoard] = useState(0);
+  const [answer, setAnswer] = useState("");
+  const [now, setNow] = useState(0);
+  const toast = useRef(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const me = data?.me;
+  function notify(text: string) {
+    setNotice(text);
+    clearTimeout(toast.current);
+    toast.current = window.setTimeout(() => setNotice(""), 2600);
+  }
+  const open = useCallback((next: Panel) => {
+    setAnswer("");
+    setPanel(next);
+    ctrl.current?.pause(!!next);
+    if (next) dialog.current?.showModal();
+    else {
+      dialog.current?.close();
+      canvas.current?.focus({ preventScroll: true });
+    }
+  }, []);
+  const interact = useCallback(
+    (i: number) => open(i >= 0 ? "Mission" : "Atlas"),
+    [open],
+  );
+  useEffect(() => {
+    try {
+      ctrl.current = controller(
+        canvas.current!,
+        Array.from(document.querySelectorAll<HTMLElement>(".v-pin")),
+        setData,
+        (near, goal, fps, low) =>
+          setUI((prev) =>
+            prev.near === near &&
+            prev.goal === goal &&
+            prev.fps === fps &&
+            prev.low === low
+              ? prev
+              : { near, goal, fps, low },
+          ),
+        notify,
+        interact,
+        setFight,
+      );
+    } catch (e) {
+      console.error(e);
+      setError(true);
+    }
+    return () => {
+      ctrl.current?.dispose();
+      clearTimeout(toast.current);
+    };
+  }, [interact]);
+  useEffect(() => {
+    if (!data?.challenge || panel !== "Mission") return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(timer);
+  }, [panel, data?.challenge]);
+  function steer(e: PointerEvent<HTMLDivElement>) {
+    const t = e.currentTarget;
+    if (e.type === "pointerdown") t.setPointerCapture(e.pointerId);
+    if (!t.hasPointerCapture(e.pointerId) && e.type !== "lostpointercapture")
+      return;
+    const box = t.getBoundingClientRect(),
+      dx = e.clientX - box.left - box.width / 2,
+      dy = e.clientY - box.top - box.height / 2;
+    const scale =
+      e.type === "lostpointercapture"
+        ? 0
+        : 1 / Math.max(33, Math.hypot(dx, dy));
+    ctrl.current?.stick(dx * scale, dy * scale);
+    (t.firstChild as HTMLElement).style.transform =
+      "translate(" + dx * scale * 33 + "px," + dy * scale * 33 + "px)";
+  }
+  const send = (kind: string, value = "") =>
+    ctrl.current?.send({ kind, value });
+  function travel(i: number) {
+    open("");
+    ctrl.current?.travel(i);
+    if (i === 2) notify("Jump at both gold stripes!");
+  }
+  const i = ui.near,
+    s = stations[i],
+    challenge = data?.challenge;
+  const limit = challenge ? challenge.expires - now : 0;
+  const live =
+    challenge &&
+    limit > 0 &&
+    now > 0 &&
+    challenge.key.includes(" ") === (i === 1);
+  const cleared = me?.done.includes(i) && !(me.daily === i && !me.claimed);
+  const target =
+    ui.goal >= 0
+      ? ui.goal
+      : stations.findIndex((_, n) => !me?.done.includes(n));
+  const start = me && !me.gems.includes(0) && !me.done.length && ui.goal === -1;
+  return (
+    <main
+      className={
+        "verse" +
+        (fight ? " battling" : "") +
+        (panel === "Preview" ? " previewing" : "")
+      }
+    >
+      <canvas
+        ref={canvas}
+        tabIndex={-1}
+        aria-label="MUKTIverse floating campus. Move with WASD and drag to look around."
+      />
+      {stations.map((a, k) => (
+        <button
+          key={k}
+          className="v-pin"
+          hidden
+          style={{ color: a.color }}
+          onClick={() => travel(k)}
+        >
+          {me?.done.includes(k) ? "✓ " : ""}
+          {a.name}
+        </button>
+      ))}
+      {!data && (
+        <div className="v-loading">
+          <b>
+            MUKTI<span>VERSE</span>
+          </b>
+          <p>
+            {error
+              ? "This world needs WebGL 2. Enable hardware acceleration and reload."
+              : notice || "Opening the Nexus…"}
+          </p>
+          <a href="/#showdown">Return to MUKTI</a>
+        </div>
+      )}
+      {data && me && (
+        <>
+          <div className="v-warp" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+          <header>
+            <a className="v-back" href="/#showdown" aria-label="Exit to MUKTI">
+              <ArrowLeft size={18} />
+            </a>
+            <button className="v-logo" onClick={() => open("Pilot")}>
+              MUKTI<span>VERSE</span>
+            </button>
+            <div className="v-currency">
+              <Diamond size={16} />
+              {me.shards}
+            </div>
+            <button className="v-level" onClick={() => open("Pilot")}>
+              LV {level(me.xp)} <small>{me.xp} XP</small>
+              <i style={{ width: (me.xp % 100) + "%" }} />
+            </button>
+          </header>
+          {fight ? (
+            <div className="v-duel">
+              <button onClick={() => open("Arena")}>
+                Wave {fight.wave} · {"♥".repeat(fight.health)}
+                {"♡".repeat(5 - fight.health)} · Ⅱ
+              </button>
+              <meter
+                min={0}
+                max={required(fight.wave)}
+                value={required(fight.wave) - fight.hits}
+              />
+              <small>
+                {fight.tick < 0
+                  ? "Get ready"
+                  : fight.shield
+                    ? "Collect cyan cores · " + fight.shield + " left"
+                    : "Hold F or FIRE · Shield down"}
+              </small>
+              {fight.hurt > 20 && <div className="v-damage" />}
+            </div>
+          ) : (
+            <button className="v-battle" onClick={() => open("Arena")}>
+              <Swords size={18} /> Boss rush
+            </button>
+          )}
+          {fight && fight.health > 0 && (
+            <button
+              className="v-fire"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                ctrl.current?.fire(true);
+              }}
+              onLostPointerCapture={() => ctrl.current?.fire(false)}
+            >
+              Fire
+            </button>
+          )}
+          {fight?.health === 0 && !panel && (
+            <div className="v-end">
+              <small>Run complete</small>
+              <h2>{fight.wave - 1} waves cleared</h2>
+              <p>Personal best · {Math.max(me.record ?? 0, fight.wave - 1)}</p>
+              <button className="v-action" onClick={() => send("fight")}>
+                Retry
+              </button>
+              <button className="v-action" onClick={() => send("home")}>
+                Nexus
+              </button>
+              <ShareCard me={me} />
+            </div>
+          )}
+          <button className="v-objective" onClick={() => open("Atlas")}>
+            <small>
+              <MapPin size={13} />{" "}
+              {ui.goal >= 0
+                ? "Navigating"
+                : start
+                  ? "First steps"
+                  : "Active mission"}
+            </small>
+            <b>
+              {start
+                ? "Collect the blue crystal"
+                : target < 0
+                  ? "All islands restored"
+                  : stations[target].name}
+            </b>
+            <span>
+              {start
+                ? "Move forward to pick it up"
+                : target === 2
+                  ? "Jump before each gap"
+                  : me.done.length + " / 7 missions  ·  Open map"}
+            </span>
+          </button>
+          <nav aria-label="Game tools">
+            <button
+              aria-label={sound ? "Mute audio" : "Enable audio"}
+              title={sound ? "Mute audio" : "Enable audio"}
+              aria-pressed={sound}
+              onClick={() => {
+                setSound(ctrl.current?.sound() ?? false);
+                canvas.current?.focus({ preventScroll: true });
+              }}
+            >
+              {sound ? <Volume2 size={18} /> : <VolumeX size={18} />}
+            </button>
+            {tabs.map(([name, Icon]) => (
+              <button
+                key={name}
+                title={name}
+                aria-label={name}
+                onClick={() => open(name)}
+              >
+                <Icon size={19} />
+              </button>
+            ))}
+          </nav>
+          <button
+            className="v-map"
+            aria-label="World map"
+            onClick={() => open("Atlas")}
+          >
+            {stations.map((t, j) => (
+              <i
+                key={j}
+                style={{
+                  left: 50 + t.x + "%",
+                  top: 50 + t.z + "%",
+                  background: t.color,
+                }}
+              />
+            ))}
+            <span id="v-marker">
+              <Navigation size={14} fill="white" />
+            </span>
+          </button>
+          <div className="v-health">
+            <small>The Creator · {Math.ceil((data.hp / bossHP) * 100)}%</small>
+            <div>
+              <i style={{ width: (data.hp / bossHP) * 100 + "%" }} />
+            </div>
+          </div>
+          <div className="v-keys">
+            <kbd>WASD</kbd> Move <kbd>Drag</kbd> Look <kbd>Space</kbd> Jump{" "}
+            <kbd>E</kbd> Interact
+          </div>
+          <div
+            className="v-pad"
+            onPointerDown={steer}
+            onPointerMove={steer}
+            onLostPointerCapture={steer}
+          >
+            <i />
+          </div>
+          <button
+            className="v-jump"
+            aria-label="Jump"
+            onPointerDown={() => ctrl.current?.jump()}
+          >
+            <ArrowUp />
+          </button>
+          {s && !fight && (
+            <button className="v-use" onClick={() => interact(i)}>
+              E · {s.name}
+            </button>
+          )}
+          {notice && !panel && (
+            <div className="v-toast" role="status">
+              {notice}
+            </div>
+          )}
+        </>
+      )}
+      <dialog ref={dialog} onCancel={() => open("")} aria-label={panel}>
+        <div className="v-panel">
+          <div className="v-heading">
+            <small>MUKTI / {panel}</small>
+            <button aria-label="Close" onClick={() => open("")}>
+              <X size={20} />
+            </button>
+          </div>
+          {me && data && (
+            <>
+              {panel === "Preview" && (
+                <>
+                  <button
+                    className="v-action"
+                    onClick={() => ctrl.current?.preview(Math.PI)}
+                  >
+                    Front
+                  </button>
+                  <button
+                    className="v-action"
+                    onClick={() => ctrl.current?.preview(0)}
+                  >
+                    Back
+                  </button>
+                  <button className="v-action" onClick={() => open("Rewards")}>
+                    Locker
+                  </button>
+                </>
+              )}
+              {panel === "Arena" && (
+                <>
+                  <h1>Boss rush</h1>
+                  <p>
+                    Break the Creator’s shield by collecting the cyan cores.
+                    Jump the orange rings and move out of red blast zones.
+                  </p>
+                  <p>
+                    Hold F or the Fire button to shoot when the shield drops.
+                    Aim is automatic. Each cleared wave restores one heart and
+                    earns 20 shards plus XP.
+                  </p>
+                  <p className="v-highlight">
+                    Best wave · {me.record ?? 0} ·{" "}
+                    {(me.record ?? 0) >= 3
+                      ? "Elite card unlocked"
+                      : "Clear wave 3 for a gold share card"}
+                  </p>
+                  <button
+                    className="v-action"
+                    onClick={() => {
+                      if (!fight?.health) send("fight");
+                      open("");
+                    }}
+                  >
+                    {fight?.health ? "Resume" : "Start run"}
+                  </button>
+                  {fight && (
+                    <button
+                      className="v-action"
+                      onClick={() => {
+                        send("home");
+                        open("");
+                      }}
+                    >
+                      Leave arena
+                    </button>
+                  )}
+                  <ShareCard me={me} />
+                </>
+              )}
+              {panel === "Atlas" && (
+                <>
+                  <h1>World map</h1>
+                  <p>
+                    Select a destination to navigate. Jump manually on Sky
+                    Circuit.
+                  </p>
+                  <p className="v-highlight">
+                    Daily · {stations[me.daily].name}{" "}
+                    {me.claimed ? "✓" : "+100 XP · +50 shards"} · Resets at
+                    midnight IST
+                  </p>
+                  {stations.map((a, j) => (
+                    <button
+                      className="v-row"
+                      key={a.name}
+                      onClick={() => travel(j)}
+                    >
+                      <i style={{ background: a.color }} />
+                      {a.name}
+                      <span>
+                        {me.done.includes(j) ? "Cleared" : a.xp + " XP"}
+                      </span>
+                      <Navigation size={14} />
+                    </button>
+                  ))}
+                  <button
+                    className="v-action"
+                    onClick={() => {
+                      send("home");
+                      open("");
+                    }}
+                  >
+                    <Home size={16} /> Respawn at Nexus
+                  </button>
+                </>
+              )}
+              {panel === "Controls" && (
+                <>
+                  <h1>Restore the Nexus</h1>
+                  <p>
+                    Try Boss rush anytime. See your Pilot panel to share a
+                    result. Tap the speaker icon for sound effects and a synth
+                    loop of Bach’s Prelude in C, BWV 846.
+                  </p>
+                  <p>
+                    Cross the six bridges and solve each island’s challenge.
+                    Return to the black sphere at the centre to face The
+                    Creator.
+                  </p>
+                  <p>
+                    Move with WASD or the touch stick. Drag to turn the camera.
+                    Jump with Space or ↑ on touch. Press E or tap the station
+                    prompt to interact.
+                  </p>
+                  <p>
+                    Tap a floating name or use the compass to navigate. Steering
+                    takes back control. Jump at the gold stripes to clear the
+                    gaps.
+                  </p>
+                  <p>
+                    Collect crystals and complete missions for shards. Spend
+                    them on suits. Every XP earned damages the shared boss. Scan
+                    campus QR links on this browser for bonus shards.
+                  </p>
+                  <p>
+                    Progress is linked to this browser. Clearing its cookies
+                    loses access to your pilot.
+                  </p>
+                  <button className="v-action" onClick={() => open("Atlas")}>
+                    Choose destination
+                  </button>
+                </>
+              )}
+              {panel === "Pilot" && (
+                <>
+                  <h1>{title(me.xp)}</h1>
+                  <ShareCard me={me} />
+                  <p>
+                    Level {level(me.xp)} · {me.xp} XP · Rank #{data.rank}
+                  </p>
+                  <div className="v-metrics">
+                    {[
+                      ["Missions", me.done.length + "/7"],
+                      [
+                        "Explored",
+                        Math.round((me.visited.length / 7) * 100) + "%",
+                      ],
+                      ["Crystals", me.gems.length + "/" + gems.length],
+                      ["Streak", me.streak + " days"],
+                      ["Falls", me.falls],
+                      ["Best wave", me.record ?? 0],
+                      [
+                        "Best decode",
+                        me.best ? (me.best / 1000).toFixed(1) + "s" : "—",
+                      ],
+                      ["Play time", Math.floor(me.seconds / 60) + "m"],
+                      ["Boss damage", me.damage],
+                      ["Display", ui.fps + " FPS" + (ui.low ? " · Eco" : "")],
+                    ].map(([k, v]) => (
+                      <div key={k}>
+                        {k}
+                        <b>{v}</b>
+                      </div>
+                    ))}
+                  </div>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = new FormData(e.currentTarget);
+                      ctrl.current?.send({
+                        kind: "profile",
+                        value: String(f.get("alias")),
+                        team: String(f.get("team")),
+                        college: String(f.get("college")),
+                      });
+                    }}
+                  >
+                    <p>Public leaderboard details · Saved to this browser</p>
+                    <input
+                      aria-label="Alias"
+                      name="alias"
+                      defaultValue={me.name}
+                      required
+                      maxLength={16}
+                    />
+                    <input
+                      name="team"
+                      aria-label="Team"
+                      placeholder="Team (optional)"
+                      defaultValue={me.team}
+                      maxLength={24}
+                    />
+                    <input
+                      name="college"
+                      aria-label="College"
+                      placeholder="College (optional)"
+                      defaultValue={me.college}
+                      maxLength={32}
+                    />
+                    <button className="v-action">Save pilot</button>
+                  </form>
+                </>
+              )}
+              {panel === "Rankings" && (
+                <>
+                  <h1>Leaderboard</h1>
+                  <p>
+                    #{data.rank} · {me.name} · {me.xp} XP
+                  </p>
+                  <div className="v-tabs">
+                    {["Pilots", "Teams", "Colleges"].map((a, j) => (
+                      <button
+                        className={j === board ? "sel" : ""}
+                        key={j}
+                        onClick={() => setBoard(j)}
+                      >
+                        {a}
+                      </button>
+                    ))}
+                  </div>
+                  {(board === 0
+                    ? data.top.map((a) => [a.name, a.xp])
+                    : board === 1
+                      ? data.teams
+                      : data.colleges
+                  ).map(([name, xp], j) => (
+                    <div className="v-row" key={j}>
+                      #{j + 1} {name}
+                      <span>{xp} XP</span>
+                    </div>
+                  ))}
+                  {board > 0 &&
+                    !(board === 1 ? data.teams : data.colleges).length && (
+                      <p>
+                        Add a team or college in your pilot profile to start a
+                        ranking.
+                      </p>
+                    )}
+                  <p>
+                    The Creator · {data.hp.toLocaleString()} /{" "}
+                    {bossHP.toLocaleString()} HP
+                  </p>
+                  <p>
+                    {data.online.length + 1} in this world ·{" "}
+                    {data.online.map((v) => v.name).join(", ")}
+                  </p>
+                </>
+              )}
+              {panel === "Rewards" && (
+                <>
+                  <h1>Suit locker</h1>
+                  <button
+                    className="v-action"
+                    onClick={() => {
+                      open("Preview");
+                      ctrl.current?.preview(0);
+                    }}
+                  >
+                    Try on MUKTI ’27
+                  </button>
+                  {me.suit === 3 && (
+                    <p className="v-highlight">
+                      MUKTI ’27 equipped · Drag the world to see both sides.
+                    </p>
+                  )}
+                  <p>
+                    {me.shards} shards available · Select a suit to buy and
+                    equip.
+                  </p>
+                  {loot.map((a, j) => (
+                    <button
+                      key={a.name}
+                      className="v-row"
+                      disabled={!me.owned.includes(j) && me.shards < a.cost}
+                      onClick={() => send("equip", String(j))}
+                    >
+                      <Shirt fill={a.color} size={20} />
+                      {a.name}
+                      <span>
+                        {me.suit === j
+                          ? "Equipped"
+                          : me.owned.includes(j)
+                            ? "Equip"
+                            : a.cost + " shards"}
+                      </span>
+                    </button>
+                  ))}
+                  {data.stock
+                    .filter(
+                      (item) =>
+                        !me.prizes.some((code) =>
+                          code.startsWith(item.name + " · "),
+                        ),
+                    )
+                    .map((item) => (
+                      <button
+                        key={item.name}
+                        disabled={me.shards < item.cost}
+                        className="v-row"
+                        onClick={() => {
+                          if (
+                            confirm(
+                              "Spend " +
+                                item.cost +
+                                " shards for " +
+                                item.name +
+                                "?",
+                            )
+                          )
+                            send("redeem", item.name);
+                        }}
+                      >
+                        {item.name}
+                        <span>{item.cost} shards</span>
+                      </button>
+                    ))}
+                  {me.prizes.map((code) => (
+                    <pre key={code} style={{ userSelect: "text" }}>
+                      {code}
+                    </pre>
+                  ))}
+                  <p>
+                    {me.done.length === 7
+                      ? "✦ Nexus restored · Founder badge earned"
+                      : "Complete all seven missions to earn the Founder badge."}
+                  </p>
+                  <p>
+                    {data.hp === 0
+                      ? "✦ Community victory · Creator Slayer badge earned"
+                      : "Help the community defeat The Creator to earn a second badge."}
+                  </p>
+                  <a className="v-action" href="/#merch">
+                    View official merch ↗
+                  </a>
+                  {i === 3 && (
+                    <button
+                      className="v-action"
+                      onClick={() => open("Mission")}
+                    >
+                      Return to Vault
+                    </button>
+                  )}
+                </>
+              )}
+              {panel === "Mission" && s && (
+                <>
+                  <h1>{s.name}</h1>
+                  {cleared ? (
+                    <>
+                      <ShareCard me={me} mission={i} />
+                      <p>
+                        <Check /> Mission complete · {s.xp} XP earned
+                      </p>
+                      <button
+                        className="v-action"
+                        onClick={() => open("Atlas")}
+                      >
+                        Next destination
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <p>{s.task}</p>
+                      <p className="v-highlight">{s.hint}</p>
+                      {i === 3 && (
+                        <button
+                          className="v-action"
+                          onClick={() => open("Rewards")}
+                        >
+                          Open locker
+                        </button>
+                      )}
+                      {i === 5 && (
+                        <pre>
+                          for (let i = 0; i ? 10; i++)
+                          <br /> print(i);
+                        </pre>
+                      )}
+                      {i === 4 && (
+                        <>
+                          <pre>git {answer || "…"}</pre>
+                          <div className="v-tabs">
+                            {["commit", "push", "clone", "add"].map((v) => (
+                              <button
+                                key={v}
+                                disabled={answer.includes(v)}
+                                onClick={() =>
+                                  setAnswer((answer + " " + v).trim())
+                                }
+                              >
+                                {v}
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                      {i === 6 && me.done.length < 6 ? (
+                        <button
+                          className="v-action"
+                          onClick={() => open("Atlas")}
+                        >
+                          Find missing islands
+                        </button>
+                      ) : (i === 1 || i === 6) && !live ? (
+                        <button
+                          className="v-action"
+                          onClick={() => {
+                            setAnswer("");
+                            send("start");
+                          }}
+                        >
+                          Start challenge
+                        </button>
+                      ) : (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            send("solve", answer);
+                            setAnswer("");
+                          }}
+                        >
+                          {(i === 1 || i === 6) && challenge && (
+                            <>
+                              <small>
+                                {Math.ceil(limit / 1000)} seconds left
+                              </small>
+                              <pre key={Math.floor(limit / 600)}>
+                                {i === 1
+                                  ? challenge.key
+                                  : limit > 16400
+                                    ? challenge.key[
+                                        Math.floor((20000 - limit) / 600)
+                                      ] || "Ready"
+                                    : answer || "Repeat pulses"}
+                              </pre>
+                            </>
+                          )}
+                          {i === 6 && (
+                            <div className="v-tabs">
+                              {[1, 2, 3, 4].map((n) => (
+                                <button
+                                  type="button"
+                                  key={n}
+                                  disabled={limit > 16400}
+                                  onClick={() => setAnswer(answer + n)}
+                                >
+                                  {n}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          {[0, 1, 5].includes(i) && (
+                            <input
+                              aria-label="Answer"
+                              autoComplete="off"
+                              placeholder={
+                                i === 1
+                                  ? "Three numbers, separated by spaces"
+                                  : "Enter answer"
+                              }
+                              value={answer}
+                              onChange={(e) => setAnswer(e.target.value)}
+                              required
+                            />
+                          )}
+                          <button className="v-action">
+                            {i === 2 || i === 3 ? "Claim XP" : "Submit"}
+                          </button>
+                          {(i === 4 || i === 6) && (
+                            <button type="button" onClick={() => setAnswer("")}>
+                              Reset
+                            </button>
+                          )}
+                        </form>
+                      )}
+                    </>
+                  )}
+                  {i === 1 && (
+                    <a className="v-action" href="/showdown">
+                      Explore Showdownn ↗
+                    </a>
+                  )}
+                </>
+              )}
+              {notice && (
+                <div className="v-result" role="status">
+                  {notice}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </dialog>
+    </main>
+  );
+}

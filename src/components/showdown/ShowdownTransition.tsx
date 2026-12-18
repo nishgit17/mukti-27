@@ -126,6 +126,7 @@ function probeGlyph(
 }
 
 export default function ShowdownTransition() {
+  const portalRef = useRef<HTMLAnchorElement>(null);
   const trackRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -271,6 +272,9 @@ export default function ShowdownTransition() {
 
       // 4. Corner texts are visible while the space is blank, then leave as the zoom begins
       const cornerOut = range(p, CORNER_OUT_START, CORNER_OUT_END);
+      stage.style.setProperty("--portal", String(1 - cornerOut));
+      const portal = portalRef.current;
+      if (portal) portal.hidden = p > REVEAL_START + .04;
       eyebrow.style.opacity = String(1 - cornerOut);
       eyebrow.style.transform = `translate3d(0, ${-24 * cornerOut}px, 0)`;
 
@@ -378,6 +382,10 @@ export default function ShowdownTransition() {
           ))}
         </div>
 
+        <a ref={portalRef} className="verse-entry" href="/verse">
+          <span>Enter MUKTIverse ↗</span>
+        </a>
+
         {/* Top-left corner text */}
         <p
           ref={eyebrowRef}
@@ -423,7 +431,7 @@ export default function ShowdownTransition() {
         <span className="pointer-events-none absolute bottom-6 left-6 z-20 font-mono text-[9px] tracking-[.35em] text-white/30">
           03 / FEATURED EVENT
         </span>
-        <span className="pointer-events-none absolute bottom-6 right-6 z-20 font-mono text-[9px] tracking-[.35em] text-white/30">
+        <span className="pointer-events-none absolute bottom-6 right-6 z-20 hidden sm:block font-mono text-[9px] tracking-[.35em] text-white/30">
           CODE / BUILD / COMPETE
         </span>
       </div>

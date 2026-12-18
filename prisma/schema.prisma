@@ -185,3 +185,15 @@ model MerchSizeQuantity {
   @@unique([merchOrderId, size])
   @@map("merch_size_quantities")
 }
+
+model VersePlayer {
+  id        String   @id
+  state     Json
+  xp        Int      @default(0)
+  damage    Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([xp])
+  @@index([updatedAt])
+  @@map("verse_players")
+}

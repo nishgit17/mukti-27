@@ -12,7 +12,7 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
   useEffect(() => {
     // The standalone Showdown page owns its scroll controller. On phones, native
     // scrolling avoids keeping a second animation loop alive while idle.
-    if (pathname.startsWith("/showdown") || window.matchMedia("(max-width: 760px), (prefers-reduced-motion: reduce)").matches) {
+    if (pathname === "/verse" || pathname.startsWith("/showdown") || window.matchMedia("(max-width: 760px), (prefers-reduced-motion: reduce)").matches) {
       return;
     }
 

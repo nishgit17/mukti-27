@@ -1,0 +1,727 @@
+.verse {
+  --line: 1px solid #c2bbff40;
+  --glass: #0e0b23e0;
+  --mint: #72ffed;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #0b0921;
+  color: #fff;
+  font:
+    500 14px Inter,
+    sans-serif;
+  user-select: none;
+  isolation: isolate;
+  --edge: clamp(14px, 2.4vw, 40px);
+}
+.verse canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.verse canvas:active {
+  cursor: grabbing;
+}
+.verse button,
+.verse a {
+  touch-action: manipulation;
+}
+.verse button:hover:not(:disabled),
+.verse a:hover {
+  color: var(--mint);
+  border-color: var(--mint);
+}
+.verse button:disabled {
+  opacity: 0.48;
+}
+.verse header,
+.verse nav,
+.v-map,
+.v-use,
+.v-objective,
+.v-health,
+.v-keys,
+.v-pin,
+.v-pad,
+.v-jump,
+.v-toast {
+  position: absolute;
+}
+.verse header {
+  inset: var(--edge) var(--edge) auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+.verse header > * {
+  pointer-events: auto;
+}
+.verse header,
+.v-keys,
+.v-health {
+  text-shadow: 0 2px 6px #16102e;
+}
+.v-back,
+.verse nav button,
+.v-jump,
+.v-panel .v-heading button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: var(--line);
+  background: var(--glass);
+  border-radius: 14px;
+}
+.v-logo,
+.v-loading b {
+  font:
+    400 clamp(17px, 2vw, 32px) "Archivo Black",
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.v-logo span,
+.v-loading span {
+  color: #d1acff;
+}
+.v-level,
+.v-currency {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 12px;
+  background: var(--glass);
+  border: var(--line);
+  padding: 0 17px;
+  position: relative;
+  overflow: hidden;
+  font: bold 14px "Space Mono";
+}
+.v-currency {
+  margin-left: auto;
+  color: var(--mint);
+}
+.v-level i,
+.v-health i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--mint);
+}
+.verse small,
+.v-panel small,
+.v-keys,
+.v-use,
+.v-pin {
+  font:
+    700 11px "Space Mono",
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.v-objective {
+  left: var(--edge);
+  top: calc(var(--edge) + 68px);
+  border: var(--line);
+  border-left: 3px solid var(--mint);
+  background: linear-gradient(110deg, #0c102def, #131029b3);
+  padding: 15px 21px;
+  border-radius: 3px 14px 14px 3px;
+  text-align: left;
+}
+.v-objective small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mint);
+}
+.v-objective b {
+  font-size: 17px;
+  display: block;
+  margin: 6px 0 4px;
+}
+.v-objective span {
+  color: #ded8f3;
+  font-size: 13px;
+}
+.verse nav {
+  right: var(--edge);
+  top: calc(var(--edge) + 68px);
+  display: grid;
+  gap: 8px;
+}
+.v-health {
+  left: 50%;
+  translate: -50% 0;
+  top: var(--edge);
+  text-align: center;
+  pointer-events: none;
+}
+.v-health div {
+  margin-top: 6px;
+  width: 175px;
+  height: 3px;
+  background: #130d2a;
+  position: relative;
+}
+.v-health i {
+  background: #ff80c9;
+}
+.v-pin {
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: #110f28ef;
+  padding: 6px 12px;
+  box-shadow: 0 4px 16px #15123545;
+  will-change: transform;
+}
+.v-pin::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  border: 5px solid transparent;
+  border-top-color: currentColor;
+}
+.v-map {
+  bottom: var(--edge);
+  right: var(--edge);
+  border-radius: 50%;
+  width: 104px;
+  height: 104px;
+  border: var(--line);
+  background:
+    repeating-radial-gradient(#ffffff12 0 1px, transparent 1px 15px),
+    var(--glass);
+}
+.v-map i {
+  width: 7px;
+  height: 7px;
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+#v-marker {
+  position: absolute;
+  left: calc(50% - 7px);
+  top: calc(50% - 7px);
+}
+#v-marker svg {
+  rotate: -45deg;
+}
+.v-keys,
+.v-use,
+.v-toast {
+  left: 50%;
+  translate: -50% 0;
+  bottom: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border: var(--line);
+  background: var(--glass);
+  border-radius: 14px;
+  white-space: nowrap;
+}
+.v-keys {
+  font-size: 10px;
+  pointer-events: none;
+}
+.v-keys kbd {
+  padding: 4px 7px;
+  background: #ffffff17;
+  border-radius: 5px;
+}
+.v-use {
+  background: var(--mint);
+  color: #0e1430;
+  bottom: 17%;
+  padding: 14px 22px;
+}
+.verse .v-use:hover:not(:disabled),
+.verse .v-action:hover:not(:disabled) {
+  color: #181333;
+  background: white;
+}
+.v-toast {
+  bottom: 26%;
+  color: var(--mint);
+  pointer-events: none;
+}
+.v-pad,
+.v-jump {
+  display: none;
+}
+.verse dialog {
+  margin: auto;
+  padding: 0;
+  max-height: 88dvh;
+  border: var(--line);
+  border-radius: 24px;
+  width: min(460px, 94vw);
+  color: white;
+  background: linear-gradient(135deg, #241941, #0b0b20 65%);
+  overscroll-behavior: contain;
+}
+.verse dialog::backdrop {
+  background: #05032685;
+  backdrop-filter: blur(5px);
+}
+.v-panel {
+  padding: 24px;
+}
+.v-panel h1 {
+  font: 400 30px "Archivo Black";
+  letter-spacing: -0.04em;
+  margin: 12px 0;
+}
+.v-heading,
+.v-row,
+.v-tabs,
+.v-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.v-heading {
+  justify-content: space-between;
+  color: var(--mint);
+}
+.v-panel p {
+  line-height: 1.6;
+  margin: 12px 0;
+  color: #d6d5ed;
+}
+.v-panel .v-highlight,
+.v-result {
+  color: var(--mint);
+}
+.v-row {
+  padding: 14px 0;
+  width: 100%;
+  border-top: var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.v-row i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.v-row span {
+  margin-left: auto;
+  color: #c9c3ee;
+  font: 12px "Space Mono";
+  white-space: nowrap;
+}
+.v-tabs {
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.v-tabs button,
+.v-action,
+.v-panel input,
+.v-panel pre {
+  border: var(--line);
+  border-radius: 10px;
+  padding: 11px;
+  background: #070719;
+}
+.v-action {
+  margin: 16px 8px 0 0;
+  display: inline-flex;
+  background: var(--mint);
+  color: #0b0d20;
+  font-weight: 700;
+}
+.v-panel pre {
+  font: 16px "Space Mono";
+  color: var(--mint);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.v-panel input {
+  width: 100%;
+  margin: 4px 0;
+  font-size: 16px;
+  user-select: text;
+}
+.v-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.v-metrics div {
+  font-size: 12px;
+  color: #c5bcdf;
+  padding: 10px;
+  background: #ffffff09;
+  border-radius: 9px;
+}
+.v-metrics b {
+  display: block;
+  font-size: 14px;
+  color: white;
+  margin-top: 5px;
+}
+.v-tabs .sel {
+  color: var(--mint);
+  border-color: currentColor;
+}
+.v-result {
+  position: sticky;
+  bottom: 0;
+  margin-top: 10px;
+  padding: 10px;
+  background: #111127;
+  border-radius: 8px;
+}
+.v-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 20px;
+  text-align: center;
+  background: radial-gradient(circle, #36164e, #09071a 65%);
+}
+.v-loading a {
+  color: var(--mint);
+}
+@media (pointer: coarse), (max-width: 800px) {
+  .v-keys,
+  .v-health,
+  .v-map {
+    display: none;
+  }
+  .v-pad,
+  .v-jump {
+    display: grid;
+    place-items: center;
+    bottom: 28px;
+    border: var(--line);
+    border-radius: 50%;
+    touch-action: none;
+    background: #100e295e;
+  }
+  .v-pad {
+    left: 20px;
+    width: 110px;
+    height: 110px;
+  }
+  .v-pad i {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #ffffff77;
+  }
+  .v-jump {
+    right: 24px;
+    width: 70px;
+    height: 70px;
+  }
+  .v-use {
+    bottom: 155px;
+  }
+  .v-toast {
+    bottom: 210px;
+  }
+  .verse header {
+    gap: 7px;
+  }
+  .v-objective,
+  .verse nav {
+    top: 72px;
+  }
+  .v-objective {
+    padding: 9px 12px;
+  }
+  .v-objective b {
+    font-size: 14px;
+  }
+  .v-objective span {
+    font-size: 11px;
+  }
+  .v-level,
+  .v-currency {
+    font-size: 12px;
+    padding: 0 9px;
+    height: 38px;
+  }
+  .v-level small {
+    display: none;
+  }
+  .v-pin {
+    font-size: 9px;
+    padding: 5px 7px;
+  }
+  .v-panel {
+    padding: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .v-logo {
+    font-size: 13px;
+  }
+  .v-level,
+  .v-currency {
+    padding: 0 6px;
+  }
+}
+@media (max-height: 520px) {
+  .verse nav {
+    display: flex;
+  }
+  .v-objective {
+    display: none;
+  }
+  .v-use {
+    bottom: 20px;
+  }
+  .v-toast {
+    bottom: 78px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .v-warp {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(ellipse, #100730 8%, #613699 42%, #090618 68%);
+    animation: v-arrive 1s ease-in forwards;
+  }
+  .v-warp i {
+    position: absolute;
+    width: 35vmin;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid #eccaff;
+    box-shadow:
+      0 0 30px #bd76ff,
+      inset 0 0 30px #bc75ff;
+    animation: v-tunnel 0.9s ease-in both;
+  }
+  .v-warp i:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  .v-warp i:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+  @keyframes v-arrive {
+    40% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+  @keyframes v-tunnel {
+    from {
+      transform: scale(0.1);
+    }
+    to {
+      transform: scale(8);
+    }
+  }
+  .v-toast {
+    animation: v-reward 0.3s ease-out;
+  }
+  @keyframes v-reward {
+    from {
+      transform: translateY(12px);
+      opacity: 0;
+    }
+  }
+  .v-panel pre {
+    animation: v-pulse 0.2s ease-out;
+  }
+  @keyframes v-pulse {
+    from {
+      background: #6438ad;
+    }
+  }
+}
+
+.verse .v-battle,
+.v-fire,
+.v-duel,
+.v-end {
+  position: absolute;
+  background: var(--glass);
+  border: var(--line);
+  border-radius: 16px;
+  padding: 14px 18px;
+  color: #fff;
+}
+.verse .v-battle {
+  bottom: var(--edge);
+  left: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: linear-gradient(120deg, #6e39b8, #351653);
+  font-weight: 700;
+}
+.v-duel,
+.v-end {
+  left: 50%;
+  translate: -50% 0;
+  text-align: center;
+  min-width: 260px;
+}
+.v-duel {
+  top: var(--edge);
+  display: grid;
+  gap: 5px;
+  padding: 10px 16px;
+}
+.v-duel button {
+  font-weight: 700;
+  color: #ff99bf;
+  min-height: 22px;
+}
+.v-duel meter {
+  width: 100%;
+  height: 9px;
+}
+.v-duel meter::-webkit-meter-optimum-value {
+  background: #ff6489;
+}
+.v-duel small {
+  color: var(--mint);
+}
+.v-end {
+  top: 50%;
+  translate: -50% -50%;
+  width: min(400px, 92vw);
+  padding: 26px 12px;
+  z-index: 4;
+}
+.v-end h2 {
+  font: 26px "Archivo Black";
+  margin: 14px 0;
+}
+.v-end small {
+  color: var(--mint);
+}
+.v-fire {
+  bottom: var(--edge);
+  right: var(--edge);
+  border-radius: 50%;
+  background: #92214d;
+  width: 75px;
+  height: 75px;
+  text-transform: uppercase;
+  touch-action: none;
+  font-weight: bold;
+}
+.v-fire:active {
+  background: #ff528e;
+}
+.battling
+  :is(
+    .v-keys,
+    .v-health,
+    .v-objective,
+    .v-map,
+    .v-use,
+    .v-pin,
+    nav button:not(:first-child)
+  ) {
+  display: none;
+}
+.battling .v-toast {
+  bottom: 15%;
+}
+.battling .v-duel:has(.v-damage) {
+  border-color: #ff314f;
+  background: #691437;
+}
+@media (max-width: 850px), (pointer: coarse) {
+  .verse .v-battle {
+    bottom: auto;
+    top: 158px;
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+  .v-duel {
+    top: 70px;
+    min-width: 215px;
+    padding: 6px 9px;
+  }
+  .v-duel small {
+    font-size: 9px;
+  }
+  .v-fire {
+    right: 20px;
+    bottom: 112px;
+  }
+  .verse nav {
+    gap: 5px;
+  }
+  .verse nav button {
+    height: 38px;
+    width: 38px;
+  }
+}
+@media (max-height: 530px) {
+  .verse .v-battle {
+    top: 68px;
+  }
+  .v-duel {
+    top: 8px;
+  }
+  .battling header :is(.v-logo, .v-currency) {
+    display: none;
+  }
+  .battling .v-level {
+    margin-left: auto;
+  }
+}
+
+.verse.previewing > :not(dialog, canvas) {
+  display: none;
+}
+.verse.previewing dialog {
+  margin: auto auto 3dvh;
+  width: fit-content;
+  background: var(--glass);
+}
+.verse.previewing dialog::backdrop {
+  background: none;
+  backdrop-filter: none;
+}
+.previewing .v-panel {
+  padding: 10px 16px;
+}
+.previewing .v-heading {
+  display: none;
+}
+.previewing .v-action {
+  margin: 0 4px;
+}
+.verse .v-fire {
+  touch-action: none;
+}
+.v-share .v-action {
+  background: #342057;
+  color: #fff;
+  font-size: 13px;
+}
+.v-share p {
+  margin-top: 10px;
+}
