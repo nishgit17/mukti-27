@@ -5,7 +5,6 @@ import { useRef } from "react";
 import type { CSSProperties } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
-import MerchImageZoom from "@/components/merch/MerchImageZoom";
 
 const shirtViews = [
   {
@@ -23,19 +22,6 @@ const shirtViews = [
     index: "02",
   },
 ];
-
-const KEYFRAMES = `
-@keyframes merch-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .merch-spin { animation: none !important; }
-}
-`;
-
-const DOT_GRID: CSSProperties = {
-  backgroundImage:
-    "radial-gradient(circle at 70% 25%, rgba(167,139,250,.18), transparent 55%), radial-gradient(rgba(0,0,0,.09) 1px, transparent 1px)",
-  backgroundSize: "100% 100%, 22px 22px",
-};
 
 const HIGHLIGHT: CSSProperties = {
   backgroundImage: "linear-gradient(transparent 62%, rgba(167,139,250,.38) 62%)",
@@ -65,7 +51,6 @@ export default function MerchShowcase() {
       aria-label="MUKTI merchandise"
       className="merch-scroll-section relative h-[200svh] scroll-mt-0 border-y border-neutral-200 sm:h-[200vh]"
     >
-      <style>{KEYFRAMES}</style>
 
       <div className="merch-scroll-sticky sticky top-0 h-[100svh] overflow-hidden sm:h-screen">
         <motion.div className="merch-scroll-rail flex h-full w-[200%]" style={{ x }}>
@@ -86,8 +71,8 @@ export default function MerchShowcase() {
                   </h2>
 
                   <p className="mt-3 max-w-lg text-xs leading-6 text-neutral-600 sm:mt-6 sm:text-sm sm:leading-7">
-                    The MUKTI 2027 tee, shown front and back. Silver marks meet the violet Showdown
-                    artwork.
+                    Explore the MUKTI 2027 tee in 3D. Drag to rotate, zoom into the details,
+                    or switch between front and back.
                   </p>
 
                   <div className="mt-6 flex items-center gap-3 text-[10px] uppercase tracking-[.32em] text-neutral-500">
@@ -128,32 +113,13 @@ export default function MerchShowcase() {
                 {/* Shirt card */}
                 <div className="relative z-10 mx-auto w-full">
                   <div className="relative mx-auto aspect-square h-[min(34svh,15rem)] overflow-hidden rounded-[1.5rem] border border-neutral-200 bg-neutral-50 sm:h-[min(36vh,20rem)] sm:rounded-[2rem] md:h-[min(52vh,30rem)] lg:h-[min(62vh,38rem)]">
-                    <div aria-hidden="true" className="absolute inset-0" style={DOT_GRID} />
-
-                    <div
-                      aria-hidden="true"
-                      className="merch-spin absolute inset-[5%] rounded-full border border-dashed border-neutral-300"
-                      style={{ animation: "merch-spin 70s linear infinite" }}
-                    >
-                      <span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500 shadow-[0_0_16px_rgba(139,92,246,.8)]" />
-                    </div>
-
-                    <div className="absolute inset-[10%]">
-                      <MerchImageZoom
-                        src={shirt.src}
-                        alt={shirt.alt}
-                        triggerClassName="absolute inset-0"
-                        imageClassName="object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.18)]"
-                      />
-                    </div>
-
-                    <span className="absolute bottom-5 left-5 rounded-full border border-neutral-200 bg-white/85 px-4 py-2 text-[9px] uppercase tracking-[.3em] text-neutral-700 backdrop-blur">
-                      {shirt.side} / {shirt.detail.replace(/\.$/, "")}
-                    </span>
-
-                    <span className="absolute right-5 top-5 grid h-12 w-12 place-items-center rounded-full bg-neutral-950 font-mono text-xs text-white">
-                      {shirt.index}
-                    </span>
+                    <iframe
+                      title={`Explore the ${shirt.side.toLowerCase()} of the MUKTI 2027 T-shirt in 3D`}
+                      src={`/mukti/index.html?clean&view=${shirt.side.toLowerCase()}`}
+                      className="absolute inset-0 h-full w-full border-0"
+                      loading="lazy"
+                      allowFullScreen
+                    />
                   </div>
                 </div>
               </div>
