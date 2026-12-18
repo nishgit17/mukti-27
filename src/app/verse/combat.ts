@@ -147,14 +147,14 @@ export function combat(glow: T.Texture) {
       a,
     );
     add(box, silver, s * 21, -0.025, c * 21, 0.28, 0.05, 1.75, 0, 0, a);
-    const d = 37 + (i % 7) * 3,
+    const d = 42 + (i % 7) * 3,
       h = 6 + 14 * Math.pow(Math.sin(i * 52), 2);
     add(spike, ink, s * d, 1, c * d, 5, h * 1.7, 8, Math.sin(i) * 0.43, 0, a);
-    add(rock, steel, s * 32, -1, c * 32, 4, 5 + (i % 5), 4, a);
+    add(rock, steel, s * 37, -1, c * 37, 4, 5 + (i % 5), 4, a);
     if (i % 4 === 0) {
       const ht = 3 + (i % 12);
-      add(box, 0x34283e, s * 27, ht * 0.5, c * 27, 1.65, ht, 1.9, 0.12, 0, a);
-      add(spike, silver, s * 27, ht, c * 27, 1.5, ht * 0.75, 1.5, -0.28, 0, a);
+      add(box, 0x34283e, s * 32, ht * 0.5, c * 32, 1.65, ht, 1.9, 0.12, 0, a);
+      add(spike, silver, s * 32, ht, c * 32, 1.5, ht * 0.75, 1.5, -0.28, 0, a);
     }
   }
   finish(scene);
@@ -341,6 +341,16 @@ export function combat(glow: T.Texture) {
     m.material.depthWrite = false;
     return m;
   });
+  const meteor = neon(scene, rock, 0xffc580);
+  meteor.scale.set(0.81, 1.4, 0.81);
+  const trail = halo(scene, 0xff481b, 6, 0, 0, 0);
+  const wall = neon(
+    scene,
+    new T.CylinderGeometry(1, 1, 1, 80, 1, true),
+    0xff5b45,
+  );
+  wall.material.transparent = true;
+  wall.material.depthWrite = false;
   const shock = neon(scene, new T.RingGeometry(0.95, 1, 88), 0xffd099);
   shock.rotation.x = -Math.PI / 2;
   const slash = neon(
@@ -467,7 +477,7 @@ export function combat(glow: T.Texture) {
       sight.material.color.set(
         Math.hypot(w.x - f.aimX, w.y - f.aimY) < 0.91 ? 0x51ffd5 : 0xffffff,
       );
-      ray.visible = f.cooldown > (f.lance ? 9 : 5) && !f.slash;
+      ray.visible = !f.death && f.cooldown > (f.lance ? 9 : 5) && !f.slash;
       end.set(p.x + z * 0.43, p.y + 1.68, p.z - x * 0.43);
       v.set(x * 3.25 + z * f.aimX, 5.6 + f.aimY, z * 3.25 - x * f.aimX).sub(
         end,
@@ -489,6 +499,17 @@ export function combat(glow: T.Texture) {
         }
         if (i === 2) m.position.set(f.markX, 0.052, f.markZ);
       });
+      meteor.visible = trail.visible = f.attack === 2 && f.charge > 0;
+      meteor.position.set(f.markX, 18 * (1 - wind * wind), f.markZ);
+      trail.position.copy(meteor.position);
+      wall.visible = f.attack >= 3 && f.charge > 0;
+      const radius = f.attack === 3 ? 11 : 12;
+      wall.position.y = 0.55;
+      wall.scale.set(radius, 1.1, radius);
+      wall.material.opacity = 0.36 + 0.35 * wind;
+      crown.material.color.set([0xffb575, 0xff5566, 0x73eeff][f.phase]);
+      crown.rotation.z = t * 0.48;
+      rim.color.set([0xff9960, 0xe63475, 0x83d9ff][f.phase]);
       shock.visible = impact > 0;
       shock.position.set(
         f.attack === 2 ? f.markX : 0,
@@ -511,7 +532,14 @@ export function combat(glow: T.Texture) {
           Math.cos(a) * r,
         );
         temp.rotation.set(k + burst, k, t * 0.14 + k);
-        temp.scale.set(0.48, 0.52, 1.1);
+        // Keep airborne fragments out of the chase camera's corridor.
+        const clear = Math.min(
+          1,
+          Math.max(0, (Math.abs(Math.sin(a - angle)) * r - 2.5) * 0.55),
+        );
+        temp.scale
+          .set(0.48, 0.52, 1.1)
+          .multiplyScalar(Math.cos(a - angle) > 0 ? clear : 1);
         temp.updateMatrix();
         rubble.setMatrixAt(k, temp.matrix);
       }

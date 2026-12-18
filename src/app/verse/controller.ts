@@ -70,9 +70,12 @@ export function controller(
     const sent = moves;
     moves = [];
     const action = state ? actions.shift() : undefined;
+    const request = new AbortController();
+    const timeout = setTimeout(() => request.abort(), 8000);
     try {
       const response = await fetch("/api/verse", {
         method: "POST",
+        signal: request.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rev: state?.rev ?? -1, moves: sent, action }),
       });
@@ -107,9 +110,11 @@ export function controller(
     } catch {
       if (!dead) {
         notify("Connection lost · Reconnecting…");
+        reset();
         moves = [];
       }
     } finally {
+      clearTimeout(timeout);
       busy = false;
       if (state && actions.length && !dead) setTimeout(sync, 120);
     }
@@ -196,6 +201,11 @@ export function controller(
   canvas.onlostpointercapture = stop;
   window.addEventListener("keydown", down);
   window.addEventListener("keyup", up);
+  function interrupted() {
+    reset();
+    if (document.hidden && state && !dead) void sync();
+  }
+  document.addEventListener("visibilitychange", interrupted);
   window.addEventListener("blur", reset);
   function axis(a: string, b: string) {
     return Number(keys.has(a)) - Number(keys.has(b));
@@ -444,6 +454,7 @@ export function controller(
       cancelAnimationFrame(raf);
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
+      document.removeEventListener("visibilitychange", interrupted);
       window.removeEventListener("blur", reset);
       canvas.onpointerdown =
         canvas.onpointermove =

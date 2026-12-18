@@ -29,6 +29,7 @@ import { controller } from "./controller";
 import { Snapshot, stations, gems, bossHP, title, level, loot } from "./game";
 import "./verse.css";
 import {
+  seals,
   Fight,
   required,
   attacks,
@@ -337,11 +338,12 @@ export default function Verse() {
                 </div>
                 {!fight.death && fight.health > 0 && (
                   <small>
-                    {fight.breaks >= 2
+                    {fight.breaks >= seals(fight)
                       ? "ARMOUR BROKEN"
                       : "EVADE TO BREAK ARMOUR · " +
                         (fight.breaks ?? 0) +
-                        " / 2"}
+                        " / " +
+                        seals(fight)}
                   </small>
                 )}
               </div>
@@ -362,7 +364,7 @@ export default function Verse() {
                         ? "COUNTER NOW · E / F"
                         : fight.charge
                           ? attacks[fight.attack][0]
-                          : fight.breaks < 2 &&
+                          : fight.breaks < seals(fight) &&
                               fight.hits >=
                                 Math.ceil(
                                   (required(fight.wave) * (fight.phase + 1)) /
@@ -388,7 +390,9 @@ export default function Verse() {
                   </div>
                 )
               )}
-              {fight.hurt > 8 && <div className="v-damage" />}
+              {fight.hurt > 8 && fight.health > 0 && (
+                <div className="v-damage" />
+              )}
               {fight.health > 0 && !fight.death && (
                 <>
                   <div className="v-vitals">
@@ -513,10 +517,11 @@ export default function Verse() {
             </b>
             <span>
               {start
-                ? "Move forward to pick it up"
+                ? "Move forward · Tap for field missions"
                 : target === 2
                   ? "Jump before each gap"
-                  : me.done.length + " / 7 missions  ·  Open map"}
+                  : (me.trials?.filter(Boolean).length ?? 0) +
+                    " / 7 routes · Play field missions"}
             </span>
           </button>
           <nav aria-label="Game tools">
@@ -640,9 +645,9 @@ export default function Verse() {
                     Press E to strike within the inner ring.
                   </p>
                   <p>
-                    Avoid two attacks per phase to break its armour. Gravity
-                    wells and heart ruptures require moving to the safe side of
-                    the ring.
+                    Avoid two attacks in each of the first two phases and three
+                    in the last to break its armour. Gravity wells and heart
+                    ruptures require moving to the safe side of the ring.
                   </p>
                   <p>
                     Jump sweeps with Space. Sprint with Shift. Dodge with Q just

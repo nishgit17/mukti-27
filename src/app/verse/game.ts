@@ -106,6 +106,7 @@ export type Body = ReturnType<typeof spawn> & {
   roll?: number;
   lock?: number;
   run?: boolean;
+  exhausted?: boolean;
   dashX?: number;
   dashZ?: number;
   land?: number;
@@ -136,7 +137,9 @@ export function step(p: Body, [x, z, flags, ax = 0, ay = 0]: Input) {
     p.dashX = len ? x / len : Math.sin(Math.atan2(p.x, p.z));
     p.dashZ = len ? z / len : Math.cos(Math.atan2(p.x, p.z));
   }
-  p.run = !!(flags & Sprint) && len > 0 && stamina > 1 && !p.roll;
+  if (stamina < 1.2) p.exhausted = true;
+  if (stamina >= 25) p.exhausted = false;
+  p.run = !!(flags & Sprint) && len > 0 && !p.exhausted && !p.roll;
   p.stamina = Math.max(
     0,
     Math.min(100, stamina + (p.run ? -1.12 : p.lock ? 0 : 0.72)),

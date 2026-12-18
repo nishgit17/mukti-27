@@ -15,7 +15,7 @@ export const attacks = [
 const patterns = [
   [0, 1, 2, 1],
   [2, 4, 0, 1, 3],
-  [1, 2, 0, 4, 3, 1, 0],
+  [3, 1, 4, 2, 0, 1, 0],
 ];
 export function newRun(wave = 1, lance = false, shielded = false) {
   return {
@@ -51,8 +51,9 @@ export function newRun(wave = 1, lance = false, shielded = false) {
   };
 }
 export type Fight = ReturnType<typeof newRun>;
+export const seals = (f: Fight) => (f.phase === 2 ? 3 : 2);
 export const windup = (f: Fight) =>
-  [47, 38, 38, 55, 57][f.attack] - f.phase * 4 - Math.min(6, f.wave - 1);
+  [47, 38, 38, 66, 57][f.attack] - f.phase * 4 - Math.min(6, f.wave - 1);
 export const weak = (f: Fight) =>
   [
     { x: 0, y: 2.4 },
@@ -105,7 +106,7 @@ export function battle(p: Body, flags: number, ax: number, ay: number) {
   if (f.recovery > 0) f.recovery--;
   else if (f.charge === 0) {
     const pattern = patterns[f.phase];
-    f.attack = pattern[f.serial++ % pattern.length];
+    f.attack = pattern[(f.serial++ + Math.floor(f.wave / 2)) % pattern.length];
     f.charge = windup(f);
     f.markX = f.attack === 0 ? p.x / r : p.x;
     f.markZ = f.attack === 0 ? p.z / r : p.z;
@@ -133,7 +134,7 @@ export function battle(p: Body, flags: number, ax: number, ay: number) {
   const total = required(f.wave);
   const cap = Math.ceil((total * (f.phase + 1)) / 3);
   if (f.cooldown || p.roll || f.enrage) return;
-  if (f.hits >= cap - 1 && f.breaks < 2) return;
+  if (f.hits >= cap - 1 && f.breaks < seals(f)) return;
   let damage = 0;
   if (melee && (p.stamina ?? 100) >= 14) {
     p.stamina = (p.stamina ?? 100) - 14;
@@ -161,7 +162,7 @@ export function battle(p: Body, flags: number, ax: number, ay: number) {
     }
     f.hits += damage + (f.exposed && !melee ? 2 : 0);
   }
-  if (f.breaks < 2) f.hits = Math.min(cap - 1, f.hits);
+  if (f.breaks < seals(f)) f.hits = Math.min(cap - 1, f.hits);
   if (f.hits >= total) {
     f.hits = total;
     f.death = 1;

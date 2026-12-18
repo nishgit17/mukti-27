@@ -28,7 +28,7 @@ export const sectors = [
   [
     "Ashfall",
     "Cross the barrage",
-    "Keep moving through the ash. Leave each red target before detonation.",
+    "Dodge sideways or evade as each predicted strike lands.",
     "The defence grid is still firing at our callsign.",
   ],
   [
@@ -158,8 +158,10 @@ export function advance(p: Body, fall: boolean) {
     damage();
   if (i === 4 || i === 6) {
     if (t.tick % 43 === 4) {
-      t.markX = p.x;
-      t.markZ = p.z;
+      // Ashfall predicts forward movement. A straight sprint alone cannot outrun the burst.
+      const ahead = point(course(t), r + (i === 4 ? 5 : 0), u);
+      t.markX = ahead.x;
+      t.markZ = ahead.z;
       t.charge = 20;
     }
     if (

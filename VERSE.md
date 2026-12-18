@@ -6,7 +6,7 @@ Move with WASD or touch, drag to rotate the camera, jump with Space or the touch
 
 ## Hunt Vesper
 
-Start from the crossed blades. Strafe with WASD or the touch stick. Drag the viewfinder onto the cyan weak point. Hold F or Fire to shoot, release to recharge, press E or Strike within eight metres for melee. Shift sprints, C walks and Q dodges. Jump the sweep with Space. An evasion in the final ten ticks of a sweep, cleaver or starfall gives a short counter window. Strike from any distance or shoot while it lasts. Gravity wells and heart ruptures require crossing the marked boundary. Avoid two attacks in each phase to break the armour. Tap Vesper’s name to pause. The kill clock stops at the final hit. Choose Descend further after victory for a faster rematch.
+Start from the crossed blades. Strafe with WASD or the touch stick. Drag the viewfinder onto the cyan weak point. Hold F or Fire to shoot, release to recharge, press E or Strike within eight metres for melee. Shift sprints, C walks and Q dodges. Jump the sweep with Space. An evasion in the final ten ticks of a sweep, cleaver or starfall gives a short counter window. Strike from any distance or shoot while it lasts. Gravity wells and heart ruptures require crossing the marked boundary. Avoid two attacks in each of the first two phases and three in the final phase to break the armour. Tap Vesper’s name to pause. The kill clock stops at the final hit. Choose Descend further after victory for a faster rematch.
 
 ## Field missions and records
 

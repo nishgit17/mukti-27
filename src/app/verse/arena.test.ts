@@ -85,12 +85,12 @@ function pilot(id: number) {
     const jump = (id === 2 ? breaks.map((a) => a[0]) : beams).some(
       (b) => b - r > 0 && b - r < (id === 2 ? 0.86 : 2.5),
     );
-    let avoid =
+    const avoid =
       (id === 1 || id === 5) && lights.some((l) => l - r > 0 && l - r < 2.9);
     step(p, [
       Math.round(move.x * 100),
       Math.round(move.z * 100),
-      (jump ? 1 : 0) | (avoid ? Dodge : 0),
+      (jump ? 1 : 0) | (avoid || (id === 4 && t.charge === 6) ? Dodge : 0),
     ]);
   }
   return t;
@@ -111,7 +111,7 @@ test("phase locks resist static fire and the kill clock stops at impact", () => 
     tick: 733,
     hits: required(1) - 1,
     phase: 2,
-    breaks: 2,
+    breaks: 3,
   });
   step(q, [0, 0, Fire]);
   const time = q.fight.tick;

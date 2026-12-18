@@ -1041,3 +1041,13 @@
     bottom: 22%;
   }
 }
+
+@media (max-aspect-ratio: 3/4) {
+  .verse.battling .v-warn {
+    top: 22%;
+    bottom: auto;
+  }
+  .verse.battling .v-vitals {
+    top: 12%;
+  }
+}
