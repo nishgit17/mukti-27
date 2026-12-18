@@ -31,7 +31,23 @@ body {
 }
 .hero-orbit { box-shadow: 0 0 120px rgba(115,55,180,.12), inset 0 0 120px rgba(115,55,180,.1); }
 .hero-word { text-shadow: 0 12px 70px rgba(149,86,255,.18); }
-.showdown-transition-stage { background:radial-gradient(ellipse at 50% 45%,rgba(106,65,140,.18),transparent 42%),#08070b; }
+.showdown-transition-stage {
+  background: radial-gradient(ellipse at 50% 60%, hsl(265 32% 7%), #08070b 75%);
+}
+.showdown-transition-stage::before {
+  content: "";
+  position: absolute;
+  width: 64vmin;
+  height: 64vmin;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+  border: 1px solid hsl(265 100% 80%);
+  box-shadow: 0 0 80px hsl(265 87% 62%), inset 0 0 60px hsl(265 87% 62%),
+    0 0 0 6vmin #ffffff09, 0 0 0 13vmin #ffffff06, 0 0 0 24vmin #ffffff04;
+  opacity: var(--portal, 1);
+  transform: scale(calc(2 - var(--portal, 1)));
+}
 .showdown-transition-grain { opacity:.26; background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px); background-size:54px 54px; mask-image:radial-gradient(ellipse at center,black,transparent 78%); }
 .showdown-transition-wash { background:#120b1a; will-change:transform; }
 .showdown-transition-title { will-change:transform,opacity,filter; }

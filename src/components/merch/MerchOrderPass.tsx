@@ -24,6 +24,7 @@ interface MerchOrderPassProps extends MerchPassCardProps {
   paymentVerificationPending: boolean;
   celebrate: boolean;
   saving: boolean;
+  canStartNewOrder?: boolean;
   onStartNewOrder: () => void;
 }
 
@@ -503,6 +504,7 @@ export default function MerchOrderPass({
   paymentVerificationPending,
   celebrate,
   saving,
+  canStartNewOrder = true,
   onStartNewOrder,
 }: MerchOrderPassProps) {
   const [downloading, setDownloading] = useState(false);
@@ -557,14 +559,22 @@ export default function MerchOrderPass({
         For any issues contact: <a href="mailto:mukti2k27@gmail.com">mukti2k27@gmail.com</a>
       </small>
 
+      {!canStartNewOrder ? (
+        <p className="merch-limit-banner">
+          Maximum of 5 merch orders reached for this account. You can still download your pass above.
+        </p>
+      ) : null}
+
       <div className="merch-complete-actions">
         <button className="register-submit merch-download-btn" type="button" disabled={downloading} onClick={() => void handleDownload()}>
           <Download size={15} />
           <span>{downloading ? "Preparing pass…" : "Download merch pass"}</span>
         </button>
-        <button className="register-secondary" type="button" disabled={saving} onClick={onStartNewOrder}>
-          <ShoppingBag size={14} /> Place another order
-        </button>
+        {canStartNewOrder ? (
+          <button className="register-secondary" type="button" disabled={saving} onClick={onStartNewOrder}>
+            <ShoppingBag size={14} /> Place another order
+          </button>
+        ) : null}
         <Link className="register-secondary" href="/#merch">
           Back to MUKTI <ArrowUpRight size={14} />
         </Link>

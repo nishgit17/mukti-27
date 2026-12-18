@@ -3,6 +3,7 @@ import type { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 export const MERCH_COOKIE = "mukti_merch_session";
+export const MAX_MERCH_PURCHASES_PER_ACCOUNT = 5;
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14;
 
 export function createMerchToken() {
@@ -38,7 +39,7 @@ export function clearMerchCookie(response: NextResponse) {
   });
 }
 
-export async function getMerchOrder(request: NextRequest) {
+export async function getMerchOrder(request: NextRequest, clerkUserId: string) {
   const token = request.cookies.get(MERCH_COOKIE)?.value;
   if (!token || token.length > 100) return null;
   const tokenHash = hashMerchToken(token);
@@ -46,9 +47,25 @@ export async function getMerchOrder(request: NextRequest) {
   return prisma.merchOrder.findFirst({
     where: {
       teamId: null,
+      clerkUserId,
       resumeTokenHash: tokenHash,
       resumeTokenExpiresAt: { gt: new Date() },
     },
+    include: {
+      sizeQuantities: true,
+      payment: true,
+    },
+  });
+}
+
+export async function getUserCompletedMerchOrders(clerkUserId: string) {
+  return prisma.merchOrder.findMany({
+    where: {
+      teamId: null,
+      clerkUserId,
+      status: { in: ["PAYMENT_SUBMITTED", "PAID"] },
+    },
+    orderBy: { createdAt: "desc" },
     include: {
       sizeQuantities: true,
       payment: true,

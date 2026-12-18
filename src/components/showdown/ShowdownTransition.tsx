@@ -423,7 +423,7 @@ export default function ShowdownTransition() {
         <span className="pointer-events-none absolute bottom-6 left-6 z-20 font-mono text-[9px] tracking-[.35em] text-white/30">
           03 / FEATURED EVENT
         </span>
-        <span className="pointer-events-none absolute bottom-6 right-6 z-20 font-mono text-[9px] tracking-[.35em] text-white/30">
+        <span className="pointer-events-none absolute bottom-6 right-6 z-20 hidden sm:block font-mono text-[9px] tracking-[.35em] text-white/30">
           CODE / BUILD / COMPETE
         </span>
       </div>

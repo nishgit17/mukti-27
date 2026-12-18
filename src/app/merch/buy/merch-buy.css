@@ -51,6 +51,130 @@
   overflow-wrap: anywhere;
 }
 
+.register-nav {
+  position: relative;
+  z-index: 20;
+}
+
+.merch-nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.merch-signout-btn {
+  background: transparent;
+  cursor: pointer;
+}
+
+.merch-quota-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid rgba(92, 225, 255, 0.34);
+  border-radius: 999px;
+  background: rgba(92, 225, 255, 0.08);
+  color: #dff9ff;
+  font: 700 10px "Space Mono", monospace;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.merch-quota-pill.is-exhausted {
+  border-color: rgba(255, 92, 138, 0.45);
+  background: rgba(255, 92, 138, 0.12);
+  color: #ffc2d2;
+}
+
+.merch-auth-gate {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 12px 0 4px;
+  text-align: center;
+}
+
+.merch-auth-gate > p {
+  max-width: 42ch;
+  margin: 0;
+  color: var(--r-mute);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.merch-auth-widget {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+}
+
+.merch-limit-banner {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid rgba(255, 92, 138, 0.36);
+  border-radius: 14px;
+  background: rgba(255, 92, 138, 0.08);
+  color: #ffd3de;
+}
+
+.merch-limit-banner b {
+  font-size: 14px;
+}
+
+.merch-limit-banner p {
+  margin: 0;
+  color: #e6bec9;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.merch-past-orders {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.merch-past-orders-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--r-violet-soft);
+  font: 10px "Space Mono", monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.merch-past-order-item {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid rgba(200, 205, 255, 0.14);
+  border-radius: 14px;
+  background: rgba(4, 5, 12, 0.42);
+}
+
+.merch-past-order-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.merch-past-order-top b {
+  color: #dff9ff;
+  font: 700 12px "Space Mono", monospace;
+}
+
+.merch-past-order-top span {
+  color: var(--r-mute);
+  font: 11px "Space Mono", monospace;
+}
+
 .register-reference-field small a {
   color: #a78bfa;
   font-weight: 600;
