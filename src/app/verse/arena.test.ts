@@ -58,7 +58,7 @@ test("all phases, victory and replay agree through the death sequence", () => {
 
 import {
   lanes,
-  breaks,
+  decks,laneAt,
   beams,
   lights,
   trial,
@@ -69,28 +69,32 @@ import {
 function pilot(id: number) {
   const p = { ...spawn(), ...point(id % 6, 36), trial: trial(id) };
   const t = p.trial;
-  for (let j = 0; j < 900 && !t.status; j++) {
-    const { r, u } = local(id % 6, p);
-    let x = 0,
-      z = 1;
-    if (id === 0 || id === 3) {
-      const k = lanes.findIndex((_, i) => !(t.cells & (1 << i)));
-      if (k >= 0) {
-        x = laneX(k) - u;
-        z = lanes[k] - r;
-      }
-    }
-    const d = Math.hypot(x, z);
+  let jumpAt=-100;
+ for(let j=0;j<1300&&!t.status;j++){
+ const {r,u}=local(id%6,p);
+ let x=-u,z=2;
+ const list=decks[id%6], k=list.findIndex(d=>d[1]>=r);
+ const on=list[k],next=list[k+1];
+ if(t.hive){
+ x=-u;z=105-r;
+ if(Math.hypot(x,z)<.4)x=z=0;
+ }else if(id===0||id===3){
+ const n=lanes.findIndex((_,i)=>!(t.cells&(1<<i)));
+ if(n>=0){x=laneX(n)-u;z=lanes[n]-r;}
+ }else if(on&&(r<on[0]+1||on[5]&&r<on[1])){x=laneAt(on,t.tick+Math.max(0,(on[0]-r)*3))-u;z=2;}
+ else if(next&&on&&on[1]-r<4){x=laneAt(next,t.tick+23)-u;z=next[0]+1-r}
+    const d = Math.hypot(x, z)||1;
     const move = point(id % 6, z / d, x / d);
-    const jump = (id === 2 ? breaks.map((a) => a[0]) : beams).some(
-      (b) => b - r > 0 && b - r < (id === 2 ? 0.86 : 2.5),
-    );
+    const edge=on&&on[1]-r<.95&&on[1]<90&&r>=on[0];
+ const laser=(id===6||id===5)&&beams.some(b=>b-r>0&&b-r<(id===5?2:2.6));
+ const jump=(edge||laser)&&p.vy===0||([2,4,5].includes(id)&&j-jumpAt===13&&!(id===4&&r>54&&r<61));
+ if(jump&&p.vy===0)jumpAt=j;
     const avoid =
-      (id === 1 || id === 5) && lights.some((l) => l - r > 0 && l - r < 2.9);
+      (id === 1 || id === 5) && lights.some((l) => l - r > 0 && l - r < 2.9 && (l===89||id===1&&l===52));
     step(p, [
       Math.round(move.x * 100),
       Math.round(move.z * 100),
-      (jump ? 1 : 0) | (avoid || (id === 4 && t.charge === 6) ? Dodge : 0),
+      Fire | (jump ? 1 : 0) | (!t.hive&&(avoid || (id === 4 && t.charge === 6 && (!p.vy||r>55&&r<62))) ? Dodge : 0),
     ]);
   }
   return t;
@@ -121,6 +125,6 @@ test("phase locks resist static fire and the kill clock stops at impact", () => 
 });
 test("the server simulation rejects an idle run and an uncollected relay", () => {
   const p = { ...spawn(), ...point(0, 36), trial: trial(0) };
-  for (let i = 0; i < 640; i++) step(p, [0, i < 290 ? -100 : 0, 0]);
+  for (let i = 0; i < 1100; i++) step(p, [0, i < 290 ? -100 : 0, 0]);
   equal(p.trial.status, -1);
 });

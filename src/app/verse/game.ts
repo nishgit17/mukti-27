@@ -1,4 +1,5 @@
-import { type Trial, advance, terrain } from "./routes";
+import {type Hive,hatch,swarm} from "./colony";
+import { type Trial, advance, terrain,floor,sector,local,decks,laneAt,course } from "./routes";
 import { battle, Dodge, Sprint, Walk, type Fight } from "./arena";
 // World units are metres. The client and server run the same fixed-step simulation.
 export const stations = [
@@ -101,6 +102,8 @@ export function ground(x: number, z: number) {
 export const spawn = () => ({ x: 0, y: 0, z: 7, vy: 0 });
 export type Body = ReturnType<typeof spawn> & {
   fight?: Fight;
+ vx?:number;vz?:number;boost?:boolean;flags?:number;mantle?:number;
+ wild?:Hive; safe?:number[];
   trial?: Trial;
   stamina?: number;
   roll?: number;
@@ -146,19 +149,50 @@ export function step(p: Body, [x, z, flags, ax = 0, ay = 0]: Input) {
   );
   const speed =
     (flags & Walk ? 3 : p.run ? 12 : f ? 7 : 8) / hz / Math.max(100, len);
-  if (flags & 1 && p.y === 0 && !p.vy && !p.roll) p.vy = 8;
-  p.x += p.roll ? p.dashX! * 0.51 : x * speed;
-  p.z += p.roll ? p.dashZ! * 0.51 : z * speed;
-  if (f) battle(p, flags, ax, ay);
-  p.vy -= 20 / hz;
-  const y = p.y + p.vy / hz;
-  if (y <= 0 && p.y >= 0 && (f || ground(p.x, p.z))) {
-    if (p.vy < -3) p.land = 6;
-    p.y = p.vy = 0;
-  } else p.y = y;
-  if (p.trial) advance(p, p.y < -4);
+  const t=p.trial;
+ const id=sector(p.x,p.z);
+ const support=()=> Math.hypot(p.x,p.z)<42&&ground(p.x,p.z)?0:floor(p.x,p.z,t);
+ const standing=f?p.y===0:p.y===support()&&!p.vy;
+ p.flags=flags;
+ if(p.mantle)p.mantle--;
+ if(standing)p.boost=false;
+ if(t&&standing&&!t.hive){
+ const {r,u}=local(course(t),p);
+ for(const d of decks[course(t)])if(d[5]&&r>=d[0]&&r<=d[1]&&Math.abs(u-laneAt(d,t.tick))<=d[3]){
+ const shift=laneAt(d,t.tick+1)-laneAt(d,t.tick);
+ p.x+=shift*Math.cos(id*Math.PI/3);p.z+=shift*Math.sin(id*Math.PI/3);
+ }
+ }
+ if(flags&1&&!p.roll){
+ if(standing)p.vy=8;
+ else if(!f&&!p.boost&&p.y>-.7&&(p.stamina??0)>=16){
+ p.vy=7.5;p.boost=true;p.stamina!-=16;
+ }
+ }
+ const response=f||!t?1:standing?.57:.24;
+ p.vx=(p.vx??0)*(1-response)+x*speed*response;
+ p.vz=(p.vz??0)*(1-response)+z*speed*response;
+ p.x+=p.roll?p.dashX!*.51:p.vx;p.z+=p.roll?p.dashZ!*.51:p.vz;
+ if(f)battle(p,flags,ax,ay);
+ p.vy-=(t?.id===3&&!t.hive?14:20)/hz;
+ const y=p.y+p.vy/hz, base=f?0:support();
+ if(y<=base&&p.vy<=0&&(p.y>=base||p.y>base-.54&&!!len&&p.vy>-10)){
+ if(p.y<base)p.mantle=9;
+ if(p.vy<-3)p.land=6;
+ p.y=base;p.vy=0;
+ }else p.y=y;
+ if(t)advance(p,p.y< -4);
+ else if(!f){
+ const a=sector(p.x,p.z),{r,u}=local(a,p);
+ if(r<40||r>65||p.safe?.includes(a))p.wild=undefined;
+ else if(r>47&&!p.wild)p.wild=hatch(a,true);
+ if(p.wild){
+ swarm(p.wild,p,r,u,flags);
+ if(!p.wild.hp)p.y=-5;
+ }
+ }
   if (p.y < -4) {
-    Object.assign(p, spawn());
+    Object.assign(p, spawn(),{wild:undefined,vx:0,vz:0});
     p.roll = 0;
     return true;
   }
@@ -193,7 +227,8 @@ export type Profile = {
   damage: number;
   campus: string[];
   prizes: string[];
-  record?: number;
+  nests?:number[]; freed?:boolean; enemies?:number; deaths?:number; shots?:number; hits?:number;
+ record?: number;
   kills?: number;
   bestKill?: number;
   killScore?: number;

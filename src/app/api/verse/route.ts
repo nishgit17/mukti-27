@@ -104,7 +104,8 @@ function init(hash: string): State {
   };
 }
 function play(s: State, moves: Input[], action?: Action) {
-  if (s.pos.fight && !Number.isFinite(s.pos.fight.phase)) s.pos = spawn();
+  if ((s.pos.fight && !Number.isFinite(s.pos.fight.bx))||(s.pos.trial&&!s.pos.trial.timers))s.pos=spawn();
+ s.pos.safe=s.me.nests??[];
   const p = s.me,
     day = today(),
     now = Date.now();
@@ -128,7 +129,14 @@ function play(s: State, moves: Input[], action?: Action) {
   for (const move of moves) {
     const running = s.pos.trial?.status === 0;
     const alive = s.pos.fight?.death === 0;
-    if (step(s.pos, move)) {
+    const hive=s.pos.wild??s.pos.trial?.hive;
+ const kills=hive?.kills??0,shots=hive?.shots??0,hits=hive?.hits??0,hp=s.pos.fight?.health;
+ const fell=step(s.pos,move);
+ if(hive){
+ p.enemies=(p.enemies??0)+hive.kills-kills;p.shots=(p.shots??0)+hive.shots-shots;p.hits=(p.hits??0)+hive.hits-hits;
+ }
+ if(fell||hp&&s.pos.fight?.health===0||running&&s.pos.trial?.status===-1)p.deaths=(p.deaths??0)+1;
+ if(fell){
       p.falls++;
       message = "Respawned at Nexus";
     }
@@ -140,6 +148,7 @@ function play(s: State, moves: Input[], action?: Action) {
           const scores = (p.trials ??= []),
             times = (p.times ??= []);
           const first = !scores[t.id];
+ if(t.id<6&&t.hive?.core===0&&!p.nests?.includes(t.id))(p.nests??=[]).push(t.id);
           scores[t.id] = Math.max(scores[t.id] || 0, score(t));
           times[t.id] = Math.min(times[t.id] || Infinity, t.tick);
           if (t.id < 6 && !p.done.includes(t.id)) p.done.push(t.id);
@@ -172,6 +181,7 @@ function play(s: State, moves: Input[], action?: Action) {
       const f = s.pos.fight;
       if (alive && f.death) {
         const score = rating(f);
+ if(p.nests?.length===6&&!p.freed){p.freed=true;f.finale=true;reward(1000,200);}
         p.record = Math.max(p.record ?? 0, f.wave);
         p.kills = (p.kills ?? 0) + 1;
         p.killScore = Math.max(p.killScore ?? 0, score);

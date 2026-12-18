@@ -19,7 +19,7 @@ const patterns = [
 ];
 export function newRun(wave = 1, lance = false, shielded = false) {
   return {
-    wave,
+    wave,bx:0,bz:0,lift:0,mode:'Patrolling',guard:0,chain:0,finale:false,ruins:0,ox:0,oz:0,
     breaks: 0,
     health: 100,
     tick: -93,
@@ -54,20 +54,43 @@ export type Fight = ReturnType<typeof newRun>;
 export const seals = (f: Fight) => (f.phase === 2 ? 3 : 2);
 export const windup = (f: Fight) =>
   [47, 38, 38, 66, 57][f.attack] - f.phase * 4 - Math.min(6, f.wave - 1);
-export const weak = (f: Fight) =>
-  [
-    { x: 0, y: 2.4 },
-    { x: -2.55, y: 0.98 },
-    { x: 2.55, y: 0.98 },
-  ][f.phase];
+export function weak(f:Fight){
+ const i=(f.phase+(f.guard?1:0))%3;
+ return [{x:0,y:2.4},{x:-2.55,y:.98},{x:2.55,y:.98}][i];
+}
+export const pylons=Array.from({length:6},(_,i)=>({x:Math.sin(i*Math.PI/3)*14,z:Math.cos(i*Math.PI/3)*14}));
+function stalk(f:Fight,p:Body){
+ const dx=p.x-f.bx,dz=p.z-f.bz,d=Math.hypot(dx,dz)||1;
+ let forward=0,lateral=0;f.lift=0;
+ if(f.tick<0){
+ f.mode=f.tick< -28?"Patrolling":"Detecting";
+ f.bx=2*Math.sin(f.tick*.047);f.bz=Math.cos(f.tick*.047)-1;
+ }else if(f.enrage){f.mode="Enraged";forward=-.11}
+ else if(f.charge){
+ const n=1-f.charge/windup(f);
+ f.mode="Attacking";
+ if(f.attack===0){
+ f.mode="Charging";
+ if(n>.62){f.bx+=f.markX*.38;f.bz+=f.markZ*.38}
+ }else if(f.attack===1){
+ f.mode="Leaping";f.lift=3.4*Math.sin(n*Math.PI);if(d>7)forward=.22;
+ }
+ }else if(f.exposed>9){f.mode="Staggered"}
+ else if(d>12){f.mode="Pursuing";forward=.19+f.phase*.03}
+ else if(d<8){f.mode="Retreating";forward=-.16}
+ else if(f.recovery>6){f.mode="Circling";lateral=f.serial%2?.17:-.17}
+ else f.mode="Recovering";
+ f.bx+=(dx*forward+dz*lateral)/d;f.bz+=(dz*forward-dx*lateral)/d;
+ const scale=9/Math.max(9,Math.hypot(f.bx,f.bz));f.bx*=scale;f.bz*=scale;
+}
 export function threatened(p: Body) {
   const f = p.fight!,
-    d = Math.hypot(p.x, p.z);
+    d = Math.hypot(p.x-f.bx, p.z-f.bz);
   switch (f.attack) {
     case 0:
       return (
-        Math.abs(p.x * f.markZ - p.z * f.markX) < 3.2 &&
-        p.x * f.markX + p.z * f.markZ > 0
+        Math.abs((p.x-f.ox) * f.markZ - (p.z-f.oz) * f.markX) < 3.2 &&
+        (p.x-f.ox) * f.markX + (p.z-f.oz) * f.markZ > 0
       );
     case 1:
       return p.y < 0.62;
@@ -81,10 +104,10 @@ export function threatened(p: Body) {
 }
 export function battle(p: Body, flags: number, ax: number, ay: number) {
   const f = p.fight!;
-  const d = Math.hypot(p.x, p.z) || 1,
-    r = Math.max(6, Math.min(21, d));
-  p.x *= r / d;
-  p.z *= r / d;
+  if(!f.death)stalk(f,p);
+ const bound=21/Math.max(21,Math.hypot(p.x,p.z));p.x*=bound;p.z*=bound;
+ const dx=p.x-f.bx,dz=p.z-f.bz,d=Math.hypot(dx,dz)||1,r=Math.max(6,d);
+ p.x=f.bx+dx*r/d;p.z=f.bz+dz*r/d;
   f.aimX = ax * 0.042;
   f.aimY = ay * 0.042;
   if (f.death) {
@@ -94,7 +117,7 @@ export function battle(p: Body, flags: number, ax: number, ay: number) {
   if (f.tick++ < 0) return;
   f.breaks ??= 0;
   for (const k of [
-    "hurt",
+    "guard","hurt",
     "exposed",
     "cooldown",
     "counter",
@@ -103,16 +126,30 @@ export function battle(p: Body, flags: number, ax: number, ay: number) {
     "enrage",
   ] as const)
     if (f[k] > 0) f[k]--;
-  if (f.recovery > 0) f.recovery--;
+  for(const [i,o] of pylons.entries()){
+ if((f.ruins&(1<<i))&&!f.hurt&&!p.roll&&p.y<.4&&Math.hypot(o.x-p.x,o.z-p.z)<1.65){
+ f.health=Math.max(0,f.health-9);f.hurt=22;
+ }
+ }
+ if(!f.health)return;
+ if (f.recovery > 0) f.recovery--;
   else if (f.charge === 0) {
     const pattern = patterns[f.phase];
     f.attack = pattern[(f.serial++ + Math.floor(f.wave / 2)) % pattern.length];
-    f.charge = windup(f);
-    f.markX = f.attack === 0 ? p.x / r : p.x;
-    f.markZ = f.attack === 0 ? p.z / r : p.z;
+    if(r>17&&f.attack===1)f.attack=2;
+ if(r<8&&f.attack===2)f.attack=1;
+ f.ox=f.bx;f.oz=f.bz;
+ f.charge = windup(f);
+    f.markX = f.attack === 0 ? (p.x-f.bx) / r : p.x;
+    f.markZ = f.attack === 0 ? (p.z-f.bz) / r : p.z;
   } else if (--f.charge === 0) {
     f.recovery = Math.max(13, 36 - 7 * f.phase - Math.min(8, f.wave - 1));
-    const perfect = (p.roll ?? 0) > 0 && f.attack < 3;
+    if(f.attack===0||f.attack===2||f.attack===4){
+ let nearest=Infinity,index=-1;
+ pylons.forEach((o,i)=>{const dist=Math.hypot(o.x-p.x,o.z-p.z);if(!(f.ruins&1<<i)&&dist<nearest){nearest=dist;index=i}});
+ if(index>=0)f.ruins|=1<<index;
+ }
+ const perfect = (p.roll ?? 0) > 0 && f.attack < 3;
     if (perfect || !threatened(p)) {
       f.breaks++;
       f.exposed = 16;
@@ -148,7 +185,10 @@ export function battle(p: Body, flags: number, ax: number, ay: number) {
     const critical = Math.hypot(w.x - f.aimX, w.y - f.aimY) < 0.91;
     if (critical || (Math.abs(f.aimX) < 2 && Math.abs(f.aimY) < 3.1)) {
       damage = (critical ? 12 : 5) * (f.lance ? 2 : 1);
-      if (critical) f.critical++;
+      if(critical){
+ f.critical++;
+ if(!f.guard&&++f.chain>=3){f.guard=64;f.chain=0;}
+ }
     }
   } else return;
   f.shots++;
