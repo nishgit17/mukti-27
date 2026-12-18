@@ -1,72 +1,30 @@
-import { test } from "node:test";
-import { deepStrictEqual, equal, ok } from "node:assert/strict";
-import { spawn, step, type Input } from "./game";
-import { cell, radius, newRun, required, shieldCount } from "./arena";
-
-const start = () => ({ ...spawn(), fight: newRun() });
-
-test("firing cannot bypass shields, and standing still ends the run", () => {
-  const p = start();
-  for (let t = 0; t < 900; t++) step(p, [0, 0, 2]);
-  equal(p.fight.health, 0);
-  equal(p.fight.hits, 0);
-  const end = structuredClone(p);
-  step(p, [100, 0, 3]);
-  deepStrictEqual(p, end);
+import {test} from "node:test";
+import { deepStrictEqual,equal,ok } from "node:assert/strict";
+import {spawn,step,type Input} from "./game";
+import {Dodge,Fire,Strike,newRun,weak,required} from "./arena";
+function start(){return {...spawn(),z:16,fight:newRun()}}
+test("standing still and holding fire loses, death freezes the body",()=>{
+ const p=start();for(let i=0;i<1000;i++)step(p,[0,0,Fire]);
+ equal(p.fight.health,0);const end=structuredClone(p);step(p,[100,0,1]);deepStrictEqual(p,end);
 });
-
-test("jump clears a shockwave, but a targeted blast requires moving", () => {
-  const p = start();
-  p.fight.tick = 36;
-  for (let t = 0; t < 12; t++) step(p, [0, 0, t === 0 ? 1 : 0]);
-  equal(p.fight.health, 5);
-  p.fight.markZ = p.z;
-  p.fight.charge = 1;
-  ok(p.y > 0.55);
-  step(p, [0, 0, 0]);
-  equal(p.fight.health, 4);
+test("sweep can be jumped, missed shots consume energy",()=>{
+ const p=start();Object.assign(p.fight,{tick:10,charge:8,attack:1});
+ for(let i=0;i<9;i++)step(p,[0,0,i?0:Fire|1,100,100]);
+ equal(p.fight.health,100);equal(p.fight.hits,0);equal(p.fight.shots,1);ok(p.y>.6);
 });
-
-test("a run can advance beyond the difficulty cap", () => {
-  const p = start();
-  Object.assign(p.fight, {
-    wave: 100,
-    shield: 0,
-    hits: required(100) - 1,
-    health: 4,
-    tick: 0,
-  });
-  step(p, [0, 0, 2]);
-  equal(p.fight.wave, 101);
-  equal(p.fight.health, 5);
-  equal(p.fight.shield, shieldCount(101));
-  equal(p.fight.hits, 0);
+test("evading a hit opens a ranged counter window",()=>{
+ const p=start();Object.assign(p.fight,{tick:10,charge:3,attack:0});
+ for(let i=0;i<13;i++)step(p,[0,0,i?Strike:Dodge]);
+ equal(p.fight.evades,1);equal(p.fight.hits,64);equal(p.fight.health,100);
 });
-
-test("movement, jumping and firing clear three waves and replay identically", () => {
-  const p = start(),
-    replay = start(),
-    inputs: Input[] = [];
-  while (p.fight.wave <= 3 && inputs.length < 1000) {
-    const f = p.fight,
-      t = cell(f);
-    let x = t.x - p.x,
-      z = t.z - p.z;
-    if (!f.shield || Math.hypot(x, z) < 1) {
-      x = p.z;
-      z = -p.x;
-    }
-    const factor = 100 / Math.max(0.01, Math.hypot(x, z));
-    const gap = Math.hypot(p.x, p.z) - radius(f);
-    const input: Input = [
-      Math.round(x * factor),
-      Math.round(z * factor),
-      gap >= 0 && gap < 1.95 && f.tick > 0 ? 3 : 2,
-    ];
-    inputs.push(input);
-    step(p, input);
-  }
-  equal(p.fight.wave, 4);
-  for (const input of inputs) step(replay, input);
-  deepStrictEqual(p, replay);
+test("all phases, victory and replay agree through the death sequence",()=>{
+ const p=start(), replay=start(),moves:Input[]=[];
+ const phases=new Set<number>();
+ for(let i=0;i<1500&&p.fight.death<95;i++){
+  const f=p.fight,w=weak(f);phases.add(f.phase);
+  const input:Input=[0,0,f.charge===5?Dodge:f.counter?Strike:Fire,Math.round(w.x/.042),Math.round(w.y/.042)];
+  moves.push(input);step(p,input)
+ }
+ moves.forEach(m=>step(replay,m));
+ deepStrictEqual(p,replay);equal(phases.size,3);equal(p.fight.death,95);equal(p.fight.hits,required(1));
 });

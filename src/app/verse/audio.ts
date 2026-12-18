@@ -14,7 +14,7 @@ export function audio() {
   let context: AudioContext | undefined,
     noise: AudioBuffer,
     loop: AudioBufferSourceNode | undefined;
-  let enabled = false;
+  let enabled = false,current=0;
   function prepare(ctx: AudioContext) {
     const rate = 24000;
     noise = ctx.createBuffer(1, rate, rate);
@@ -58,6 +58,10 @@ export function audio() {
   }
   document.addEventListener("visibilitychange", visibility);
   return {
+phase(level:number){
+ if(!context||!loop||level===current)return;
+ current=level;loop.playbackRate.setTargetAtTime([1,1.18,1.34,1.5][level],context.currentTime,.8);
+ },
     toggle() {
       if (!context) {
         context = new AudioContext();
@@ -67,12 +71,12 @@ export function audio() {
       visibility();
       return enabled;
     },
-    effect(kind: "jump" | "step" | "hit" | "shot" | "land" | "pickup") {
+    effect(kind: "jump" | "step" | "hit" | "shot" | "land" | "pickup"|"impact") {
       if (!enabled || !context || document.hidden) return;
       const ctx = context,
         t = ctx.currentTime;
       const [start, end, length, volume] = {
-        step: [480, 100, 0.095, 0.19],
+        impact:[1600,38,1,.95],step: [480, 100, 0.095, 0.19],
         land: [220, 60, 0.21, 0.55],
         jump: [240, 3500, 0.36, 0.13],
         shot: [3400, 240, 0.14, 0.12],

@@ -103,7 +103,14 @@ export function pilotFactory(scene: T.Scene) {
         0.046,
       );
   }
-  const pack = bake();
+  // Reinforced life-support module, telemetry strips and insulated oxygen lines.
+ for(const s of [-1,1]){
+   for(let i=0;i<8;i++)add(cuff,i===4?copper:graphite,s*.277,1.19+i*.046,.268,.076,.014,.077);
+   add(round,seal,s*.23,1.38,.425,.036,.424,.035);
+   for(let k=0;k<4;k++)add(round,k===3?copper:0x62ffff,s*(.057+k*.041),1.62,.43,.03,.019,.022);
+   for(let k=0;k<3;k++)add(round,white,s*.128,1.11+k*.019,.433,.109,.011,.021)
+ }
+ const pack = bake();
   add(round, seal, 0, 0.945, 0, 0.584, 0.21, 0.38);
   add(round, graphite, 0, 1.019, 0, 0.635, 0.118, 0.49);
   for (const s of [-1, 1]) {
@@ -149,7 +156,12 @@ export function pilotFactory(scene: T.Scene) {
   add(cuff, copper, 0, -0.265, 0, 0.113, 0.03, 0.125);
   add(shell, graphite, 0, -0.357, -0.016, 0.094, 0.131, 0.108);
   add(shell, white, 0, -0.31, -0.016, 0.099, 0.094, 0.102);
-  const glove = bake();
+  for(let n=0;n<4;n++)add(round,seal,-.066+n*.044,-.433,-.067,.035,.113,.077);
+ const glove = bake();
+ add(round,graphite,0,-.38,-.139,.145,.161,.49);
+ add(round,seal,0,-.36,-.331,.195,.15,.197);
+ for(let i=0;i<4;i++) add(round,0x66ffff,0,-.345,-.3-i*.048,.205,.062,.017);
+ const blaster=bake();
   const visor = new T.ShaderMaterial({
     vertexShader: `varying vec3 n; void main(){ n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader: `varying vec3 n;void main(){vec3 v=normalize(n);float y=v.y+.13;
@@ -204,7 +216,7 @@ export function pilotFactory(scene: T.Scene) {
     mesh(body, helmet);
     mesh(body, belt);
     mesh(body, shell, 0, 1.997, -0.124, visor).scale.set(0.302, 0.255, 0.305);
-    const torso = mesh(body, pack);
+    const torso = mesh(body, pack);const weapon=mesh(body,blaster);
     const trim = new T.MeshStandardMaterial({ roughness: 0.46 });
     const shoulders = [-1, 1].map((side) => {
       const leg = mesh(body, thigh, 0.165 * side, 0.905);
@@ -218,7 +230,11 @@ export function pilotFactory(scene: T.Scene) {
     });
     mesh(body, round, 0, 2.262, 0, trim).scale.set(0.177, 0.113, 0.29);
     let tee: T.Group | undefined;
-    function pose(index: number, stride: number, air: boolean, shoot: boolean) {
+    function pose(index: number, stride: number, air: boolean, shoot: boolean,slash=0,roll=0,land=0,t=0,run=false,armed=false,lance=false) {
+ weapon.visible=armed;weapon.scale.z=lance?1.5:1;
+ body.rotation.x=roll?-.68:run?-.18:land?-.155:0;body.rotation.z=roll?.34:0;
+ body.position.y+=.009*Math.sin(t*2.4)-.022*land-(roll?.2:0);
+ body.rotation.y+=slash?.16*Math.sin(slash*.45):0;
       if (index === 3 && !tee) {
         if (shirt) {
           tee = shirt.clone();
@@ -241,8 +257,8 @@ export function pilotFactory(scene: T.Scene) {
         );
         shin.rotation.x = hip - knee;
         const a =
-          shoot && side === 1
-            ? 1.05
+          armed && side === 1
+            ? slash?.3+1.95*Math.sin(slash*.21):shoot?1.68:1.17
             : (air ? -0.38 : -swing * 0.55) * (wearing ? 0.5 : 1);
         pad.visible = !wearing;
         const lean = side * (wearing ? 0.28 : 0.135);
@@ -255,7 +271,8 @@ export function pilotFactory(scene: T.Scene) {
         hand.position.x += 0.307 * Math.sin(lean);
         hand.position.y -= 0.307 * Math.cos(a) * Math.cos(lean);
         hand.position.z -= 0.307 * Math.sin(a) * Math.cos(lean);
-        hand.rotation.set(a + 0.23 + Math.abs(stride) * 0.35, 0, lean * 0.3);
+        hand.rotation.set(a + 0.23 + (armed?0:Math.abs(stride) * 0.35), 0, lean * 0.3);
+        if(side===1){weapon.position.copy(hand.position);weapon.rotation.copy(hand.rotation);weapon.rotation.x-=1.57;weapon.position.y-=.36*Math.cos(hand.rotation.x)-.36;weapon.position.z-=.36*Math.sin(hand.rotation.x);}
       }
     }
     return { body, pose };

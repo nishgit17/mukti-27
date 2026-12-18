@@ -479,7 +479,7 @@ export function world(canvas: HTMLCanvasElement) {
   }
   scene.add(boss);
   const { pilot, dispose: disposePilots } = pilotFactory(scene);
-  const fightEffects = combat(scene, boss, glowMap);
+  let arena:ReturnType<typeof combat>|undefined;
   const smooth = new T.Vector3();
   let last = 0,
     stride = 0,
@@ -530,7 +530,7 @@ export function world(canvas: HTMLCanvasElement) {
       smooth.set(p.x, p.y, p.z);
     const mix = 1 - Math.exp(-dt * 26);
     smooth.lerp(projected.set(p.x, p.y, p.z), mix);
-    gait += dt * 13;
+    gait += dt*(p.run?17:12);
     stride += ((moving ? 1 : 0) - stride) * mix;
     const swing = Math.sin(gait) * stride;
     const target = preview ?? (p.fight ? Math.atan2(p.x, p.z) : face);
@@ -547,8 +547,16 @@ export function world(canvas: HTMLCanvasElement) {
       preview !== undefined ? 3 : state.me.suit,
       swing,
       preview === undefined && p.y > 0.06,
-      !!p.fight?.cooldown,
+      !!p.fight?.cooldown,p.fight?.slash,p.roll,p.land,t,p.run,!!p.fight,p.fight?.lance,
     );
+    if(p.fight){
+       if(!arena)arena=combat(glowMap);
+       if(hero.body.parent!==arena.scene){arena.scene.add(hero.body);labels.forEach(el=>el.hidden=true)}
+       arena.render(p,camera,reduced?0:t,reduced);
+       renderer.render(arena.scene,camera);
+       return;
+    }
+    if(hero.body.parent!==scene)scene.add(hero.body);
     shadow.position.set(smooth.x, 0.121, smooth.z);
     shadow.visible = p.y >= 0;
     if (preview !== undefined) {
@@ -559,13 +567,6 @@ export function world(canvas: HTMLCanvasElement) {
         Math.tan((camera.fov * Math.PI) / 360);
       camera.position.set(0, 11.28, dist);
       camera.lookAt(0, 11.08, 0);
-    } else if (p.fight) {
-      const height =
-        Math.max(15, 11.75 / camera.aspect) /
-        Math.tan((camera.fov * Math.PI) / 360) /
-        1.09;
-      camera.position.set(0, height, height * 0.44);
-      camera.lookAt(0, 0, 0);
     } else {
       camera.position.set(
         smooth.x + Math.sin(heading) * 5.3,
@@ -608,7 +609,7 @@ export function world(canvas: HTMLCanvasElement) {
       p.fight ? 0 : Math.sin(clock * 0.7) * 0.4,
       0,
     );
-    fightEffects(p, clock);
+
     // Keep the centre beacon out of the chase camera as the pilot crosses the Nexus.
     const along = -smooth.x * Math.sin(heading) - smooth.z * Math.cos(heading);
     const across = smooth.x * Math.cos(heading) - smooth.z * Math.sin(heading);
@@ -697,7 +698,8 @@ export function world(canvas: HTMLCanvasElement) {
       glowMap.dispose();
       lights.forEach((l) => l.material.dispose());
       const resources = new Set<T.BufferGeometry | T.Material>();
-      scene.traverse((o) => {
+      for(const stage of [scene,arena?.scene])stage?.traverse((o) => {
+ if(o instanceof T.Sprite)resources.add(o.material);
         if (o instanceof T.Mesh || o instanceof T.Points) {
           resources.add(o.geometry);
           resources.add(o.material);

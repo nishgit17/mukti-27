@@ -7,7 +7,7 @@ import {
   renameSync,
   writeFileSync,
 } from "node:fs";
-import { newRun } from "@/app/verse/arena";
+import { newRun,rating } from "@/app/verse/arena";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import {
@@ -33,7 +33,8 @@ const packet = z.object({
       z.tuple([
         z.number().int().min(-100).max(100),
         z.number().int().min(-100).max(100),
-        z.number().int().min(0).max(3),
+        z.number().int().min(0).max(63),
+z.number().int().min(-100).max(100),z.number().int().min(-100).max(100),
       ]),
     )
     .max(300),
@@ -92,6 +93,7 @@ function init(hash: string): State {
   };
 }
 function play(s: State, moves: Input[], action?: Action) {
+  if(s.pos.fight && !Number.isFinite(s.pos.fight.phase))s.pos=spawn();
   const p = s.me,
     day = today(),
     now = Date.now();
@@ -113,16 +115,21 @@ function play(s: State, moves: Input[], action?: Action) {
     message = "+" + xp + " XP  ·  +" + shards + " shards";
   }
   for (const move of moves) {
-    const wave = s.pos.fight?.wave;
+    const alive = s.pos.fight?.death===0;
     if (step(s.pos, move)) {
       p.falls++;
       message = "Respawned at Nexus";
     }
     if (s.pos.fight) {
-      if (wave && wave < s.pos.fight.wave) {
-        p.record = Math.max(p.record ?? 0, wave);
-        reward(50 + Math.min(wave, 10) * 10, 20);
-        message = "Wave " + wave + " clear · " + message;
+      const f=s.pos.fight;
+      if(alive&&f.death){
+       const score=rating(f);
+       p.record=Math.max(p.record??0,f.wave);
+       p.kills=(p.kills??0)+1;p.killScore=Math.max(p.killScore??0,score);
+       p.bestKill=Math.min(p.bestKill||Infinity,f.tick);
+       p.history=["Vesper "+f.wave+" · "+score+" · "+(f.tick/30).toFixed(1)+"s",...p.history??[]].slice(0,8);
+       reward(250+Math.min(10,f.wave)*25,65);
+       message="Vesper defeated · "+message;
       }
       continue;
     }
@@ -139,8 +146,11 @@ function play(s: State, moves: Input[], action?: Action) {
   }
   if (!action) return message;
   const { kind, value = "" } = action;
-  if (kind === "fight") {
-    s.pos = { ...spawn(), fight: newRun() };
+  if (kind === "fight"||kind==="deeper") {
+    const prior=s.pos.fight;
+    if(kind==="deeper"&&(!prior||prior.death<95))return "Defeat Vesper first";
+    const depth=kind==="deeper"?prior!.wave+1:1;
+    s.pos={...spawn(),z:16,fight:newRun(depth,!!p.trials?.filter(Boolean).length)};
     return "";
   }
   if (kind === "home") {

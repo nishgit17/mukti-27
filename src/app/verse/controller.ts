@@ -1,5 +1,5 @@
 import { audio } from "./audio";
-import type { Fight } from "./arena";
+import { Fire,Dodge,Sprint,Strike,Walk,type Fight } from "./arena";
 import { world } from "./world";
 import {
   Action,
@@ -25,7 +25,8 @@ export function controller(
 ) {
   const sound = audio();
   let preview: number | undefined;
-  let firing = false,
+  let ax=0,ay=0,sticky=0,pulse=0;
+ let firing = false,
     stepTimer = 0;
   const game = world(canvas),
     keys = new Set<string>(),
@@ -37,7 +38,7 @@ export function controller(
     heading = 0,
     face = 0,
     look = 0;
-  let paused = false,
+  let auto=true,paused = false,
     goal = -1,
     jump = false,
     dead = false,
@@ -71,10 +72,10 @@ export function controller(
       if (!response.ok) throw Error();
       const data: Snapshot = await response.json();
       if (dead) return;
-      if (action?.kind === "home" || action?.kind === "fight") {
+      if (action?.kind === "home" || action?.kind === "fight"||action?.kind==="deeper"||action?.kind==="trial") {
         goal = -1;
         heading = face = look = 0;
-        moves = [];
+        moves = [];ax=ay=0;reset();
       }
       if (state && data.me.shards > state.me.shards) sound.effect("pickup");
       if (data.message === "Movement resynced" && action)
@@ -103,7 +104,7 @@ export function controller(
     if (!document.hidden) void sync();
   }, 1800);
   function reset() {
-    keys.clear();
+    keys.clear();sticky=pulse=0;
     firing = false;
     stickX = stickY = 0;
     drag = -1;
@@ -119,7 +120,11 @@ export function controller(
       e.altKey
     )
       return;
-    if (e.code === "KeyF") firing = true;
+    if(e.code==="KeyF")firing=true;
+    if(e.code==="KeyQ"&&!e.repeat)pulse|=Dodge;
+    if(e.code==="KeyE"&&p.fight&&!e.repeat)pulse|=Strike;
+    if(e.code==="KeyR"){ax=ay=0;}
+    if(/^(Shift|Key[EC])/.test(e.code)) keys.add(e.code);
     if (!p.fight && e.code === "KeyE" && !e.repeat) {
       interact(near());
       return;
@@ -149,7 +154,12 @@ export function controller(
     py = e.clientY;
   }
   function pan(e: PointerEvent) {
-    if (p.fight || e.pointerId !== drag) return;
+    if(e.pointerId!==drag)return;
+    if(p.fight){
+      ax=Math.max(-100,Math.min(100,ax+(e.clientX-px)*.65));
+      ay=Math.max(-100,Math.min(100,ay+(py-e.clientY)*.65));
+      px=e.clientX;py=e.clientY;return
+    }
     heading -= (e.clientX - px) * 0.006;
     look = Math.min(6, Math.max(-1.4, look + (e.clientY - py) * 0.016));
     px = e.clientX;
@@ -170,11 +180,11 @@ export function controller(
   let moving = false,
     waiting = false;
   function tick() {
-    if (!state || paused || moves.length >= 300 || p.fight?.health === 0) {
+    if (!state || paused || moves.length >= 300 || p.fight?.health === 0 || (p.fight?.death??0)>=95) {
       moving = false;
       return;
     }
-    if (!p.fight) heading += axis("ArrowLeft", "ArrowRight") * 0.065;
+    if(p.fight)heading=Math.atan2(p.x,p.z);else heading += axis("ArrowLeft", "ArrowRight") * 0.065;
     let dx =
         axis("KeyD", "KeyA") +
         stickX +
@@ -225,14 +235,14 @@ export function controller(
     const input: Input = [
       Math.round(x * scale),
       Math.round(z * scale),
-      (jump ? 1 : 0) + (firing && p.fight ? 2 : 0),
+      (jump?1:0)|(firing&&p.fight?Fire:0)|sticky|pulse|(keys.has("ShiftLeft")||keys.has("ShiftRight")?Sprint:0)|(keys.has("KeyC")?Walk:0)|(keys.has("KeyE")&&p.fight?Strike:0),Math.round(ax),Math.round(ay),
     ];
-    jump = false;
+    jump = false;pulse=0;
     const before = near(),
       oldY = p.y,
-      shield = p.fight?.shield,
+      shots=p.fight?.shots,charge=p.fight?.charge,roll=p.roll,
       hp = p.fight?.health,
-      wave = p.fight?.wave;
+      death=p.fight?.death;
     if (input[2] & 1 && p.y === 0) sound.effect("jump");
     if (step(p, input)) {
       goal = -1;
@@ -243,13 +253,14 @@ export function controller(
       sound.effect("step");
       stepTimer = 8;
     }
-    if (p.fight) {
-      if (shield && shield > p.fight.shield) sound.effect("pickup");
-      if (p.fight.cooldown === 8) sound.effect("shot");
+    if(!roll&&p.roll)sound.effect("jump");
+    if(p.fight){
+      if(charge===1)sound.effect("impact");
+      if(shots!==p.fight.shots)sound.effect(p.fight.slash?"land":"shot");
       if (hp && p.fight.health < hp) sound.effect("hit");
     }
     moves.push(input);
-    if (p.fight && (p.fight.wave !== wave || (!p.fight.health && hp)))
+    if (p.fight && ((!death&&p.fight.death)||p.fight.death===95 || (!p.fight.health && hp)))
       void sync();
     if (before !== near() && near() >= 0) void sync();
   }
@@ -278,7 +289,7 @@ export function controller(
       if (!paused) {
         fps = Math.round((frames * 1000) / (time - check));
         slow = fps < 42 ? slow + 1 : 0;
-        if (!low && slow >= 2) {
+        if (auto&&!low && slow >= 2) {
           low = true;
           game.quality(true);
         }
@@ -286,8 +297,9 @@ export function controller(
       check = time;
       frames = 0;
     }
-    if (time - lastStatus > 120) {
+    if (time - lastStatus > (p.fight?55:120)) {
       if (p.fight) showFight({ ...p.fight });
+      canvas.parentElement?.style.setProperty("--stamina",(p.stamina??100)+"%");
       status(near(), goal, fps, low);
       lastStatus = time;
       const marker = document.getElementById("v-marker");
@@ -295,6 +307,7 @@ export function controller(
         marker.style.transform =
           "translate(" + p.x + "px," + p.z + "px) rotate(" + -heading + "rad)";
     }
+    sound.phase(p.fight&&!p.fight.death?p.fight.phase+1:0);
     game.render(
       p,
       heading,
@@ -316,6 +329,9 @@ export function controller(
       preview = angle;
     },
     sound: sound.toggle,
+    hold(flag:number,value:boolean){if(value){sticky|=flag;pulse|=flag}else sticky&=~flag},
+    dodge(){pulse|=Dodge},
+    quality(level:string){low=level==="low";slow=0;auto=level==="auto";game.quality(low)},
     fire(value: boolean) {
       firing = value;
     },

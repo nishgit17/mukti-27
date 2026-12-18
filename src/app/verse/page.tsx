@@ -28,7 +28,7 @@ import {
 import { controller } from "./controller";
 import { Snapshot, stations, gems, bossHP, title, level, loot } from "./game";
 import "./verse.css";
-import { Fight, required } from "./arena";
+import { Fight,required,attacks,windup,Strike,Sprint,rating } from "./arena";
 import { ShareCard } from "./share";
 
 type Panel =
@@ -102,6 +102,7 @@ export default function Verse() {
         interact,
         setFight,
       );
+      ctrl.current.quality(localStorage.getItem("verseQuality")??"auto");
     } catch (e) {
       console.error(e);
       setError(true);
@@ -216,57 +217,32 @@ export default function Verse() {
               <i style={{ width: (me.xp % 100) + "%" }} />
             </button>
           </header>
-          {fight ? (
-            <div className="v-duel">
-              <button onClick={() => open("Arena")}>
-                Wave {fight.wave} · {"♥".repeat(fight.health)}
-                {"♡".repeat(5 - fight.health)} · Ⅱ
-              </button>
-              <meter
-                min={0}
-                max={required(fight.wave)}
-                value={required(fight.wave) - fight.hits}
-              />
-              <small>
-                {fight.tick < 0
-                  ? "Get ready"
-                  : fight.shield
-                    ? "Collect cyan cores · " + fight.shield + " left"
-                    : "Hold F or FIRE · Shield down"}
-              </small>
-              {fight.hurt > 20 && <div className="v-damage" />}
-            </div>
-          ) : (
-            <button className="v-battle" onClick={() => open("Arena")}>
-              <Swords size={18} /> Boss rush
-            </button>
-          )}
-          {fight && fight.health > 0 && (
-            <button
-              className="v-fire"
-              onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture(e.pointerId);
-                ctrl.current?.fire(true);
-              }}
-              onLostPointerCapture={() => ctrl.current?.fire(false)}
-            >
-              Fire
-            </button>
-          )}
-          {fight?.health === 0 && !panel && (
-            <div className="v-end">
-              <small>Run complete</small>
-              <h2>{fight.wave - 1} waves cleared</h2>
-              <p>Personal best · {Math.max(me.record ?? 0, fight.wave - 1)}</p>
-              <button className="v-action" onClick={() => send("fight")}>
-                Retry
-              </button>
-              <button className="v-action" onClick={() => send("home")}>
-                Nexus
-              </button>
-              <ShareCard me={me} />
-            </div>
-          )}
+          {fight ? <>
+          <div className="v-duel">
+           <button onClick={()=>open("Arena")}>VESPER <span> / {["THE WARDEN","THE HUNGER","THE LAST SUN"][fight.phase]} · {fight.wave}  Ⅱ</span></button>
+           <div className="v-bar"><i style={{width:(100-100*fight.hits/required(fight.wave))+"%"}}/></div>
+          </div>
+          {fight.tick<0?<div className="v-scene"><small>THE SUNKEN CATHEDRAL / {String(fight.wave).padStart(2,"0")}</small><b>VESPER</b></div>
+          : !fight.death&&fight.health>0&&<div className={"v-warn"+(fight.charge?" hot":"")}>
+          {fight.enrage?"PHASE 0"+(fight.phase+1):fight.counter?"COUNTER NOW · E / F":fight.charge?attacks[fight.attack][0]:"Aim for the cyan ring"}
+          <small>{fight.charge?attacks[fight.attack][1]:fight.counter?"Strike from any distance":"Drag to aim · F shoot · E strike"}</small>
+          {fight.charge>0&&<i style={{width:100*(1-fight.charge/windup(fight))+"%"}}/>}</div>}
+          {fight.hurt>8&&<div className="v-damage"/>}
+          {fight.health>0&&!fight.death&&<>
+          <div className="v-vitals">{[["Hull",fight.health],["Stamina",data.pos.stamina??100],[fight.lance?"Lance":"Pulse",fight.energy]].map(([name,n])=><div key={name}><span>{name}</span><div className="v-bar"><i style={{width:name==="Stamina"?"var(--stamina)":n+"%"}}/></div></div>)}</div>
+          <button className="v-fire" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);ctrl.current?.fire(true)}} onLostPointerCapture={()=>ctrl.current?.fire(false)}>Fire</button>
+          <button className="v-strike" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);ctrl.current?.hold(Strike,true)}} onLostPointerCapture={()=>ctrl.current?.hold(Strike,false)}>Strike</button></>}
+          {(fight.health===0||fight.death>=95)&&!panel&&<div className="v-end">
+          <small>DEPTH {fight.wave} / {(fight.tick/30).toFixed(1)} s</small>
+          <h2>{fight.health?"VESPER FALLS":"SIGNAL LOST"}</h2>
+          <p>{fight.health?rating(fight)+" points · "+fight.evades+" perfect dodges":attacks[fight.attack][0]+" · "+attacks[fight.attack][1]}</p>
+          <p>{Math.round(fight.accurate*100/Math.max(1,fight.shots))}% accuracy · {fight.critical} weak hits</p>
+          <button className="v-action" onClick={()=>send(fight.health?"deeper":"fight")}>{fight.health?"Descend further":"Retry"}</button>
+          <button className="v-action" onClick={()=>send("home")}>Nexus</button>
+          <ShareCard me={me}/></div>}
+          </>:<button className="v-battle" onClick={()=>open("Arena")}><Swords size={18}/> Hunt Vesper</button>}
+          <button className="v-roll" onPointerDown={()=>ctrl.current?.dodge()}>Dodge</button>
+          <button className="v-sprint" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);ctrl.current?.hold(Sprint,true)}} onLostPointerCapture={()=>ctrl.current?.hold(Sprint,false)}>Sprint</button>
           <button className="v-objective" onClick={() => open("Atlas")}>
             <small>
               <MapPin size={13} />{" "}
@@ -341,7 +317,7 @@ export default function Verse() {
           </div>
           <div className="v-keys">
             <kbd>WASD</kbd> Move <kbd>Drag</kbd> Look <kbd>Space</kbd> Jump{" "}
-            <kbd>E</kbd> Interact
+            <kbd>E</kbd> Interact <kbd>Shift</kbd> Sprint <kbd>Q</kbd> Dodge
           </div>
           <div
             className="v-pad"
@@ -401,22 +377,11 @@ export default function Verse() {
               )}
               {panel === "Arena" && (
                 <>
-                  <h1>Boss rush</h1>
-                  <p>
-                    Break the Creator’s shield by collecting the cyan cores.
-                    Jump the orange rings and move out of red blast zones.
-                  </p>
-                  <p>
-                    Hold F or the Fire button to shoot when the shield drops.
-                    Aim is automatic. Each cleared wave restores one heart and
-                    earns 20 shards plus XP.
-                  </p>
-                  <p className="v-highlight">
-                    Best wave · {me.record ?? 0} ·{" "}
-                    {(me.record ?? 0) >= 3
-                      ? "Elite card unlocked"
-                      : "Clear wave 3 for a gold share card"}
-                  </p>
+                  <h1>Hunt Vesper</h1>
+                 <p>The last transmission came from inside its ribs. Bring it back.</p>
+                 <p>Move with WASD or the stick. Drag to aim at the cyan weak point. Hold F or Fire for a burst. Release to recharge. Press E to strike within the inner ring.</p>
+                 <p>Jump sweeps with Space. Sprint with Shift. Dodge with Q just before impact to counter with E at any range. Tap the boss name to pause.</p>
+                 <p className="v-highlight">Best depth · {me.record??0} / {me.kills??0} kills · Gold card at depth 3</p>
                   <button
                     className="v-action"
                     onClick={() => {
@@ -480,8 +445,10 @@ export default function Verse() {
               {panel === "Controls" && (
                 <>
                   <h1>Restore the Nexus</h1>
+<p>Hold C to walk, Shift to sprint and Q to dodge.</p>
+<label>Graphics <select style={{background:"#241941",padding:8}} defaultValue={localStorage.getItem("verseQuality")??"auto"} onChange={e=>{localStorage.setItem("verseQuality",e.target.value);ctrl.current?.quality(e.target.value)}}><option value="auto">Adaptive</option><option value="low">Performance</option><option value="high">Quality</option></select> · {ui.fps} FPS</label>
                   <p>
-                    Try Boss rush anytime. See your Pilot panel to share a
+                    Hunt Vesper anytime. See your Pilot panel to share a
                     result. Tap the speaker icon for sound effects and a synth
                     loop of Bach’s Prelude in C, BWV 846.
                   </p>
