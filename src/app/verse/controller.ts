@@ -24,6 +24,7 @@ export function controller(
   interact: (i: number) => void,
   showFight: (fight?: Fight) => void,
   showTrial: (trial?: Trial) => void,
+  showWild: (h?: Body["wild"]) => void,
 ) {
   const sound = audio();
   let preview: number | undefined;
@@ -105,6 +106,7 @@ export function controller(
       showFight(p.fight ? { ...p.fight } : undefined);
       showTrial(p.trial ? { ...p.trial } : undefined);
       state = data;
+      showWild(p.wild);
       update(data);
       if (data.message) notify(data.message);
     } catch {
@@ -146,7 +148,8 @@ export function controller(
       return;
     if (e.code === "KeyF") firing = true;
     if (e.code === "KeyQ" && !e.repeat) pulse |= Dodge;
-    if (e.code === "KeyE" && (p.fight||p.wild||p.trial?.hive) && !e.repeat) pulse |= Strike;
+    if (e.code === "KeyE" && (p.fight || p.wild || p.trial?.hive) && !e.repeat)
+      pulse |= Strike;
     if (e.code === "KeyR") {
       ax = ay = 0;
     }
@@ -224,7 +227,7 @@ export function controller(
       moving = false;
       return;
     }
-    if (p.fight) heading = Math.atan2(p.x-p.fight.bx, p.z-p.fight.bz);
+    if (p.fight) heading = Math.atan2(p.x - p.fight.bx, p.z - p.fight.bz);
     else heading += axis("ArrowLeft", "ArrowRight") * 0.065;
     let dx =
         axis("KeyD", "KeyA") +
@@ -277,12 +280,12 @@ export function controller(
       Math.round(x * scale),
       Math.round(z * scale),
       (jump ? 1 : 0) |
-        (firing && (p.fight||p.trial?.hive||p.wild) ? Fire : 0) |
+        (firing && (p.fight || p.trial?.hive || p.wild) ? Fire : 0) |
         sticky |
         pulse |
         (keys.has("ShiftLeft") || keys.has("ShiftRight") ? Sprint : 0) |
         (keys.has("KeyC") ? Walk : 0) |
-        (keys.has("KeyE") && (p.fight||p.trial?.hive||p.wild) ? Strike : 0),
+        (keys.has("KeyE") && (p.fight || p.trial?.hive || p.wild) ? Strike : 0),
       Math.round(ax),
       Math.round(ay),
     ];
@@ -296,17 +299,21 @@ export function controller(
       roll = p.roll,
       hp = p.fight?.health,
       death = p.fight?.death;
-    const hive=p.wild??p.trial?.hive,oldHP=hive?.hp,oldShots=hive?.shots, checkpoint=p.trial?.checkpoint;
- if (input[2] & 1) sound.effect("jump");
+    const hive = p.wild ?? p.trial?.hive,
+      oldHP = hive?.hp,
+      oldShots = hive?.shots,
+      checkpoint = p.trial?.checkpoint;
+    if (input[2] & 1) sound.effect("jump");
     if (step(p, input)) {
       goal = -1;
       heading = face = look = 0;
     }
-    if(hive&&oldShots!==hive.shots)sound.effect("shot");
- if(hive&&oldHP!==hive.hp)sound.effect("hit");
- if(!checkpoint&&p.trial?.checkpoint)notify("Checkpoint · One rescue costs 3 s");
- if(!hive&&p.wild)notify("Ambush · Hold F to fire · E to strike");
- if (oldY > 0.01 && p.y === 0) sound.effect("land");
+    if (hive && oldShots !== hive.shots) sound.effect("shot");
+    if (hive && oldHP !== hive.hp) sound.effect("hit");
+    if (!checkpoint && p.trial?.checkpoint)
+      notify("Checkpoint · One rescue costs 3 s");
+    if (!hive && p.wild) notify("Ambush · Hold F to fire · E to strike");
+    if (oldY > 0.01 && p.y === 0) sound.effect("land");
     if (moving && p.y === 0 && --stepTimer <= 0) {
       sound.effect("step");
       stepTimer = 8;
@@ -373,6 +380,11 @@ export function controller(
         (p.stamina ?? 100) + "%",
       );
       if (p.trial) showTrial({ ...p.trial });
+      showWild(
+        p.wild && p.wild.kills < p.wild.enemy.length
+          ? { ...p.wild }
+          : undefined,
+      );
       status(near(), goal, fps, low);
       lastStatus = time;
       const marker = document.getElementById("v-marker");

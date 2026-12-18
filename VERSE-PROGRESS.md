@@ -42,3 +42,8 @@ This section supersedes the earlier resume notes. The engine, encounter, contrac
 
 ## Reclamation · simulation milestone
 Branch baseline 79de226. Seven routes now have deterministic traversal tests through the updated gate conditions including colony combat. Shared state covers moving and failing surfaces, boost, checkpoint, six alien variants, roaming ambushes, campaign records and mobile Vesper. Existing profiles keep their earned items and records. New nests are tracked separately. Next integrate rendering in frontier.ts, world.ts and combat.ts, update HUD and finale, then browser validation. Intermediate checkpoint only, previous renderer still references old route data.
+
+## Reclamation · art and progression
+Integrated the shared simulation with the 3D station, canyon, astronaut rig, alien life, Vesper and planetary ending. Authored original eclipse sky art and included the Poly Haven material sources in VERSE.md. The pilot is built from articulated garment meshes and hardware. The last six nests unlock the final 10% by defeating Vesper. Practice hunts remain available.
+
+All 16 tests passed, including serialized server replay through all six regions, repeated clears, finale and rematch. TypeScript, focused lint, an isolated Next production build and an isolated PostgreSQL verification passed. Visual checks included desktop, portrait, mission, Vesper and summit states. The production game route measured 289 kB of initial JS plus separately loaded art. No deployment. Continue with live keyboard playtesting and Performance mode verification. The previous development servers were restarted after timeouts.

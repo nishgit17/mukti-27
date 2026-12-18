@@ -1,10 +1,11 @@
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { weak, windup, threatened } from "./arena";
+import { skyDome, type Surfaces } from "./planet";
+import { pylons, weak, windup, threatened } from "./arena";
 import type { Body } from "./game";
 
 // Vesper faces the pilot. Its local XY plane is the same plane used for aiming in replay.
-export function combat(glow: T.Texture) {
+export function combat(glow: T.Texture, mat: Surfaces) {
   const scene = new T.Scene();
   scene.fog = new T.FogExp2(0x432344, 0.026);
   const group = (owner: T.Object3D) => {
@@ -12,13 +13,15 @@ export function combat(glow: T.Texture) {
     owner.add(g);
     return g;
   };
-  const rock = new T.IcosahedronGeometry(1, 1),
-    spike = new T.ConeGeometry(1, 1, 7),
+  const rock = new T.IcosahedronGeometry(1, 3),
+    spike = new T.ConeGeometry(1, 1, 12, 6),
     box = new T.BoxGeometry(),
     plate = new T.CylinderGeometry(1, 1, 1, 80);
   const alloy = new T.MeshStandardMaterial({
     vertexColors: true,
-    flatShading: true,
+    normalMap: mat.rock.normalMap,
+    roughnessMap: mat.rock.roughnessMap,
+    normalScale: new T.Vector2(0.64, 0.64),
     metalness: 0.42,
     roughness: 0.46,
   });
@@ -41,7 +44,15 @@ export function combat(glow: T.Texture) {
     ry = 0,
   ) {
     const g = shape.index ? shape.toNonIndexed() : shape.clone();
-    g.deleteAttribute("uv");
+    if (shape === spike) {
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const h = p.getY(i) + 0.5;
+        p.setX(i, p.getX(i) * (1 + 0.12 * Math.sin(h * 14)) + 0.57 * h * h);
+        p.setZ(i, p.getZ(i) + 0.35 * h * h);
+      }
+      g.computeVertexNormals();
+    }
     g.scale(w, h, d);
     g.rotateZ(rz);
     g.rotateX(rx);
@@ -56,6 +67,8 @@ export function combat(glow: T.Texture) {
   function finish(parent: T.Object3D) {
     const m = new T.Mesh(mergeGeometries(parts), alloy);
     parts.splice(0).forEach((p) => p.dispose());
+    m.castShadow = true;
+    m.receiveShadow = true;
     parent.add(m);
     return m;
   }
@@ -97,38 +110,53 @@ export function combat(glow: T.Texture) {
     parent.add(s);
     return s;
   }
-  const sky = new T.Mesh(
-    new T.SphereGeometry(155, 40, 24),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthWrite: false,
-      vertexShader:
-        "varying vec3 ray; void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `varying vec3 ray;
- void main(){
- vec3 v=normalize(ray);
- vec2 p=vec2(atan(v.x,-v.z),asin(v.y));
- float r=length(p-vec2(-.32,.47));
- vec3 col=mix(vec3(.82,.32,.29),vec3(.042,.019,.115),smoothstep(-.08,.43,v.y));
- float haze=sin(p.x*9.+p.y*24.+sin(17.*p.y))+cos(p.y*54.+sin(7.*p.x)*2.);
- col+=haze*.036+vec3(.53,.13,.32)*exp(-abs(r-.243)*9.);
- col+=vec3(1.,.81,.51)*exp(-abs(r-.243)*230.);
- col=mix(vec3(.042,.018,.088),col,smoothstep(.236,.243,r));
- vec2 a=p*160.;
- col+=step(.98,fract(sin(dot(floor(a),vec2(43.1,32.7)))*27531.))*smoothstep(.18,.36,v.y)*(1.-smoothstep(.0,.23,length(fract(a)-.5)));
- gl_FragColor=vec4(col,1.);}`,
-    }),
-  );
-  sky.renderOrder = -1;
-  scene.add(sky);
+  const sky = skyDome(scene, mat);
+  sky.material.uniforms.tint.value.setRGB(0.74, 0.23, 0.15);
+  const pillars = pylons.map(({ x, z }, i) => {
+    const shard = new T.Mesh(
+      new T.CylinderGeometry(0.24, 0.92, 3.4, 7),
+      mat.stone,
+    );
+    shard.position.set(x, 1.64, z);
+    shard.rotation.z = 0.13 * Math.sin(i * 7);
+    const hot = neon(
+      scene,
+      new T.CircleGeometry(1.65, 32),
+      0xff4719,
+      x,
+      0.069,
+      z,
+    );
+    hot.rotation.x = -Math.PI / 2;
+    scene.add(shard);
+    return { shard, hot };
+  });
   scene.add(new T.HemisphereLight(0xffe1df, 0x9665ff, 1.28));
   const rim = new T.DirectionalLight(0xff9960, 4),
     key = new T.DirectionalLight(0x9ddfff, 2.4);
   scene.add(rim, key);
+  rim.castShadow = true;
+  Object.assign(rim.shadow.camera, {
+    left: -22,
+    right: 22,
+    top: 22,
+    bottom: -22,
+    near: 0.3,
+    far: 70,
+  });
+  rim.shadow.normalBias = 0.048;
+  rim.shadow.bias = -0.0004;
+  rim.shadow.mapSize.set(1024, 1024);
   const pool = new T.PointLight(0xff3748, 95, 18);
   scene.add(pool);
   const tau = Math.PI * 2;
-  add(plate, 0x241d34, 0, -0.55, 0, 29, 1, 29);
+  const floor = new T.Mesh(new T.CylinderGeometry(29, 29, 1, 96), mat.stone);
+  const uv = floor.geometry.attributes.uv;
+  for (let k = 0; k < uv.count; k++)
+    uv.setXY(k, uv.getX(k) * 10, uv.getY(k) * 10);
+  floor.receiveShadow = true;
+  floor.position.y = -0.51;
+  scene.add(floor);
   for (let i = 0; i < 88; i++) {
     const a = (i * tau) / 88,
       s = Math.sin(a),
@@ -157,7 +185,12 @@ export function combat(glow: T.Texture) {
       add(spike, silver, s * 32, ht, c * 32, 1.5, ht * 0.75, 1.5, -0.28, 0, a);
     }
   }
-  finish(scene);
+  const walls = finish(scene);
+  walls.material = new T.MeshStandardMaterial({
+    ...mat.rock,
+    vertexColors: true,
+    roughness: 0.82,
+  });
   for (const r of [6, 8, 11, 12, 16, 21, 26]) {
     const m = neon(
       scene,
@@ -384,7 +417,11 @@ export function combat(glow: T.Texture) {
     new T.PointsMaterial({ size: 0.12, color: 0xffae59 }),
   );
   scene.add(sparks);
-  const shadow = neon(scene, new T.CircleGeometry(1, 32), 0x130b23);
+  const shadow = neon(scene, new T.PlaneGeometry(3, 3), 0x130b23);
+  shadow.material.map = glow;
+  shadow.material.depthWrite = false;
+  shadow.material.transparent = true;
+  shadow.material.opacity = 0.55;
   shadow.rotation.x = -Math.PI / 2;
   const rubble = new T.InstancedMesh(
     rock,
@@ -400,12 +437,22 @@ export function combat(glow: T.Texture) {
   plate.dispose();
   return {
     scene,
+    dispose: () => rim.shadow.dispose(),
     render(p: Body, camera: T.PerspectiveCamera, t: number, reduced: boolean) {
       const f = p.fight!,
-        angle = Math.atan2(p.x, p.z),
+        angle = Math.atan2(p.x - f.bx, p.z - f.bz),
         x = Math.sin(angle),
         z = Math.cos(angle),
-        d = Math.hypot(p.x, p.z);
+        d = Math.hypot(p.x - f.bx, p.z - f.bz);
+      pillars.forEach(({ shard, hot }, j) => {
+        hot.visible = !!(f.ruins & (1 << j));
+        shard.scale.y = hot.visible ? 0.12 : 1;
+        shard.position.y = 1.64 * shard.scale.y;
+        const vx = shard.position.x - p.x,
+          vz = shard.position.z - p.z;
+        shard.visible =
+          hot.visible || vx * x + vz * z < 0 || Math.abs(vx * z - vz * x) > 2.5;
+      });
       const intro = reduced ? 0 : Math.max(0, -f.tick / 93),
         death = Math.min(1, f.death / 85);
       const impact =
@@ -425,27 +472,31 @@ export function combat(glow: T.Texture) {
         back = (camera.aspect < 0.8 ? 6.6 : 5.95) + d - 7 * intro;
       const offset = Math.min(1.55, camera.aspect * 1.48) * (1 - intro);
       camera.position.set(
-        Math.sin(yaw) * back + z * offset,
+        f.bx + Math.sin(yaw) * back + z * offset,
         2.52 + p.y * 0.56 + intro * 3.7 + shake * Math.cos(t * 89) * 0.22,
-        Math.cos(yaw) * back - x * offset,
+        f.bz + Math.cos(yaw) * back - x * offset,
       );
       camera.lookAt(
-        z * 0.12 + shake * 0.11 * Math.sin(t * 91),
-        5.18 + intro * 2.52 - death * 2.5,
-        0,
+        f.bx + z * 0.12 + shake * 0.11 * Math.sin(t * 91),
+        5.18 + f.lift * 0.56 + intro * 2.52 - death * 2.5,
+        f.bz,
       );
       sky.position.copy(camera.position);
       sky.rotation.y = 0.15 * Math.sin(t * 0.032);
       key.position.set(x * 12 + z * 10, 12, z * 12 - x * 10);
-      rim.position.set(-x * 8 - z * 11, 9, -z * 8 + x * 11);
+      rim.position.set(-x * 18 - z * 19, 23, -z * 18 + x * 19);
       shadow.position.set(p.x, 0.036, p.z);
       shadow.scale.set(0.84, 0.6, 1);
+      creature.position.set(f.bx, f.lift, f.bz);
       creature.rotation.y = angle;
+      body.rotation.z = 0.04 * Math.sin(t * 7) * (f.charge ? 0.5 : 1);
+
       const wind = f.charge ? 1 - f.charge / windup(f) : 0;
       const slam = impact * (f.attack === 0 ? 1 : 0);
       body.position.y =
         0.12 * Math.sin(t * 1.9) - 0.61 * slam - 7 * death * death;
-      body.rotation.x = slam * 0.24 + death * 0.8;
+      body.rotation.x =
+        (f.mode === "Staggered" ? 0.24 : 0) + slam * 0.24 + death * 0.8;
       head.rotation.set(
         0.12 * Math.sin(t * 2.2) - 0.35 * wind,
         0.19 * Math.sin(t * 1.22),
@@ -468,7 +519,7 @@ export function combat(glow: T.Texture) {
         f.flash ? 0xffffff : f.phase === 2 ? 0xff1449 : 0xff9638,
       );
       heart.scale.setScalar(5 + wind * 6 + f.flash * 0.86);
-      pool.position.set(x * 5, 5, z * 5);
+      pool.position.set(f.bx + x * 5, 5, f.bz + z * 5);
       pool.intensity = 88 + wind * 380 + f.flash * 150;
       const w = weak(f);
       focus.position.set(w.x, 5.6 + w.y, 3.23);
@@ -479,9 +530,11 @@ export function combat(glow: T.Texture) {
       );
       ray.visible = !f.death && f.cooldown > (f.lance ? 9 : 5) && !f.slash;
       end.set(p.x + z * 0.43, p.y + 1.68, p.z - x * 0.43);
-      v.set(x * 3.25 + z * f.aimX, 5.6 + f.aimY, z * 3.25 - x * f.aimX).sub(
-        end,
-      );
+      v.set(
+        f.bx + x * 3.25 + z * f.aimX,
+        f.lift + 5.6 + f.aimY,
+        f.bz + z * 3.25 - x * f.aimX,
+      ).sub(end);
       ray.scale.y = v.length();
       ray.position.copy(end).addScaledVector(v, 0.5);
       ray.quaternion.setFromUnitVectors(up, v.normalize());
@@ -493,8 +546,9 @@ export function combat(glow: T.Texture) {
         if (!m.visible) return;
         m.material.opacity = 0.23 + wind * 0.36;
         m.material.color.set(threatened(p) ? 0xff2343 : 0x8b6895);
+        m.position.set(f.bx, 0.054, f.bz);
         if (i === 0) {
-          m.position.set(f.markX * 11.5, 0.054, f.markZ * 11.5);
+          m.position.set(f.ox + f.markX * 11.5, 0.054, f.oz + f.markZ * 11.5);
           m.rotation.set(-Math.PI / 2, Math.atan2(f.markX, f.markZ), 0, "YXZ");
         }
         if (i === 2) m.position.set(f.markX, 0.052, f.markZ);
@@ -504,7 +558,7 @@ export function combat(glow: T.Texture) {
       trail.position.copy(meteor.position);
       wall.visible = f.attack >= 3 && f.charge > 0;
       const radius = f.attack === 3 ? 11 : 12;
-      wall.position.y = 0.55;
+      wall.position.set(f.bx, 0.55, f.bz);
       wall.scale.set(radius, 1.1, radius);
       wall.material.opacity = 0.36 + 0.35 * wind;
       crown.material.color.set([0xffb575, 0xff5566, 0x73eeff][f.phase]);
@@ -512,15 +566,15 @@ export function combat(glow: T.Texture) {
       rim.color.set([0xff9960, 0xe63475, 0x83d9ff][f.phase]);
       shock.visible = impact > 0;
       shock.position.set(
-        f.attack === 2 ? f.markX : 0,
+        f.attack === 2 ? f.markX : f.bx,
         0.22,
-        f.attack === 2 ? f.markZ : 0,
+        f.attack === 2 ? f.markZ : f.bz,
       );
       shock.scale.setScalar((1 - impact) * (f.attack === 2 ? 6 : 24) + 0.1);
       ash.position.y = Math.sin(t * 0.6) * 4;
       ash.rotation.y = t * 0.028;
       sparks.visible = !!(f.flash || f.death);
-      sparks.position.set(x * 3, 5.7 + f.aimY, z * 3);
+      sparks.position.set(f.bx + x * 3, f.lift + 5.7 + f.aimY, f.bz + z * 3);
       sparks.scale.setScalar(death ? death * 0.75 : (5 - f.flash) * 0.014);
       for (let k = 0; k < 60; k++) {
         const a = k * 2.4,

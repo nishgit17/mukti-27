@@ -1,7 +1,9 @@
 import * as T from "three";
 import {
   beams,
-  breaks,
+  decks,
+  collapsed,
+  laneAt,
   colors,
   course,
   laneX,
@@ -14,203 +16,186 @@ import {
 } from "./routes";
 import type { Body, Profile } from "./game";
 
-// Each region uses a local frame. Buildings, rock and runway markings share instanced draws.
-export function frontier(scene: T.Scene) {
-  const box = new T.BoxGeometry(),
-    stone = new T.IcosahedronGeometry(1, 0),
-    spire = new T.ConeGeometry(1, 1, 6);
-  const metal = new T.MeshStandardMaterial({
-      roughness: 0.65,
-      metalness: 0.28,
-      flatShading: true,
-    }),
-    lit = new T.MeshBasicMaterial();
-  const temp = new T.Object3D(),
-    color = new T.Color();
-  const regions = colors.map((accent, i) => {
+import { hardware, runway, type Surfaces } from "./planet";
+import { fronds, nest, wildlife } from "./wildlife";
+export function frontier(scene: T.Scene, mat: Surfaces) {
+  const stone = new T.IcosahedronGeometry(1, 2),
+    spire = new T.ConeGeometry(1, 1, 9);
+  const creatures = wildlife(scene, mat);
+  const root = new T.Group(),
+    flora = fronds(root, mat);
+  const regions = decks.map((layout, i) => {
     const g = new T.Group();
     scene.add(g);
     g.rotation.y = (-i * Math.PI) / 3;
     const detail = new T.Group();
     g.add(detail);
-    const data = [box, stone, spire, box, stone].map(
-      () => [] as [T.Matrix4, number][],
-    );
-    function piece(
-      k: number,
-      c: number,
-      x: number,
-      y: number,
-      r: number,
-      w: number,
-      h: number,
-      d: number,
-      z = 0,
-      a = 0,
-    ) {
-      temp.position.set(x, y, -r);
-      temp.rotation.set(0, a, z);
-      temp.scale.set(w, h, d);
-      temp.updateMatrix();
-      data[k].push([temp.matrix.clone(), c]);
-    }
-    const width = i === 2 ? 3 : 5.5;
-    function road(a: number, b: number) {
-      piece(0, 0x39364a, 0, -0.44, (a + b) / 2, width * 2, 0.86, b - a);
-      for (const s of [-1, 1]) {
-        piece(
-          3,
-          accent,
-          s * (width - 0.08),
-          0.012,
-          (a + b) / 2,
-          0.11,
-          0.025,
-          b - a,
-        );
-        for (let r = a + 1; r < b; r += 2)
-          piece(
-            0,
-            0x121528,
-            s * width * 0.5,
-            0.013,
-            r,
-            width - 0.25,
-            0.014,
-            0.061,
-          );
-      }
-      if (i === 2 && b < 95)
-        for (let x = -2.5; x < 3; x += 0.55)
-          piece(3, accent, x, 0.035, b - 0.52, 0.31, 0.024, 0.8);
-    }
-    let cursor = 39;
-    if (i === 2)
-      for (const [a, b] of breaks) {
-        road(cursor, a);
-        cursor = b;
-      }
-    road(cursor, 100);
-    piece(0, 0x2a233b, 0, -0.76, 99, 14, 1.45, 13);
-    piece(0, 0x343146, side(i) * 9, -0.21, 59, 14, 0.37, 3.7);
-    piece(1, 0x41355c, side(i) * 14, -2.95, 59, 4, 3.2, 4);
-    piece(0, 0x26203f, side(i) * 14, -0.16, 59, 5, 0.29, 5);
-    for (let j = 0; j < 48; j++) {
-      const r = 42 + 1.29 * j,
-        h = 4 + 7 * Math.abs(Math.sin(j * 4.52 + i)),
-        s = j % 2 ? 1 : -1,
-        x = s * (10.9 + 1.7 * Math.sin(j * 35));
-      if (Math.abs(r - 59) < 4) continue;
-      piece(1, 0x282039, x, -4, r, 4, h * 0.49, 4, j);
-      if (i === 0) {
-        piece(
-          0,
-          0x3b364b,
-          x + s * 1.5,
-          h / 2,
-          r,
-          3,
-          h,
-          2.46,
-          j % 4 === 0 ? 0.23 : 0,
-        );
-        for (let k = 1; k < h; k += 1.6)
-          piece(
-            3,
-            j % 5 ? 0xcb9262 : accent,
-            x - s * 0.05,
-            k,
-            r,
-            0.09,
-            0.11,
-            1.62,
-          );
-        if (j % 7 === 0) piece(0, 0x1e2135, 0, 9, r, 19, 0.62, 1, -0.084);
-      } else if (i === 1) {
-        piece(2, 0x472047, x, h * 0.32, r, 1, h, 1, s * 0.27);
-        for (let k = 0; k < 6; k++)
-          piece(
-            1,
-            [0xab3179, 0x73327f, 0xf77187][k % 3],
-            x + Math.cos(k * 2.4) * 2,
-            h * 0.7 + Math.sin(k),
-            r + k * 0.53,
-            2.35,
-            1.49,
-            2.2,
-            k,
-          );
-      } else if (i === 2) {
-        piece(1, 0x42364b, x + s * 6, h * 0.47 - 1, r, 2, 3, 2, j);
-        piece(2, 0xd38c43, x + s * 6, h * 0.47, r, 1.3, h, 1.3, j);
-      } else if (i === 3) {
-        piece(2, 0x4779aa, x + s * 2, h * 0.19, r, 1.74, h, 1.3, 0.31 * s);
-      } else if (i === 4) {
-        piece(2, 0x372239, x + s * 4, 1, r, 4, h * 2, 4, s * 0.24);
-        piece(3, 0xff502b, x + s * 2, 0.44, r, 0.34, h * 0.68, 0.44, s * 0.25);
-      } else {
-        piece(0, 0x211c31, s * 6, 3, r, 1, 8, 3);
-        piece(1, 0x39324c, x, 7, r, 6, 5, 5, j);
-        piece(0, 0x282136, 0, 7.55, r, 14, 0.73, 2.7);
-        if (j % 2 === 0) piece(3, accent, 0, 7.13, r, 8, 0.09, 0.2);
-      }
-    }
-    // Drift Nine is nose-down in the ice. Its torn wings span the runway.
-    if (i === 3) {
-      piece(0, 0x827f96, 0, 9, 97, 34, 0.77, 5, 0.16, 0.15);
-      for (let k = 0; k < 9; k++) {
-        piece(
-          1,
-          k % 3 ? 0xb6b3cd : 0x30334d,
-          1,
-          7 + k * 0.35,
-          104 - k * 1.5,
-          4.7 - k * 0.18,
-          3,
-          3.22,
-          0.2,
-        );
-        piece(0, 0x363545, 1, 8, 97, 1, 5, 6, 0.72, k);
-      }
-      for (const s of [-1, 1]) {
-        piece(1, 0x25283e, s * 7, 8 + s, 94, 2.15, 2.15, 5);
-        piece(4, accent, s * 7, 8 + s, 90, 1.43, 1.43, 0.59);
-      }
-    }
-    for (let j = 0; j < 9; j++) {
-      const a = j * 0.24 * Math.PI;
-      piece(
-        3,
-        accent,
-        Math.cos(a) * 4.7,
-        Math.sin(a) * 4.7 + 1,
-        97,
-        0.14,
-        3.9,
-        0.14,
-        a,
-      );
-    }
-    for (const s of [-1, 1]) piece(3, accent, s * 4.6, 1, 97, 0.18, 2, 0.2);
-    [box, stone, spire, box, stone].forEach((shape, k) => {
-      if (!data[k].length) return;
-      const m = new T.InstancedMesh(shape, k > 2 ? lit : metal, data[k].length);
-      data[k].forEach(([matrix, c], j) => {
-        m.setMatrixAt(j, matrix);
-        m.setColorAt(j, color.set(c));
-      });
-      (k === 1 || k === 2 ? detail : g).add(m);
+    const platforms = layout.map((d) => {
+      const span = new T.Group();
+      g.add(span);
+      runway(span, mat.deck, d[3] * 2, d[1] - d[0], !!d[6]);
+      return span;
     });
-    const lamp = new T.PointLight(accent, 60, 16);
-    lamp.position.set(0, 3, -66);
+    const end = new T.Group();
+    g.add(end);
+    end.position.z = -103.5;
+    runway(end, i === 4 ? mat.stone : mat.deck, 20, 25);
+    const spur = new T.Group();
+    g.add(spur);
+    spur.position.set(side(i) * 7.5, -0.026, -59);
+    spur.rotation.y = Math.PI / 2;
+    runway(spur, mat.deck, 3.7, 15);
+    const tip = new T.Mesh(new T.CylinderGeometry(3, 2.6, 0.8, 32), mat.deck);
+    tip.position.set(side(i) * 14, -0.425, -59);
+    g.add(tip);
+    const { put, flush } = hardware(detail);
+    const restored = new T.Group(),
+      recovery = hardware(restored);
+    g.add(restored);
+    for (const s of [-1, 1]) {
+      for (let n = 0; n < 10; n++) {
+        const r = 44 + n * 6.45;
+        if (Math.abs(r - 59) < 6 && s === side(i)) continue;
+        const x =
+          s * (r > 89 ? 13 : i === 5 ? 6.98 : 9.6 + Math.sin(n * 4 + i) * 1.6);
+        recovery.put(
+          0x63ffe5,
+          s * 2.92,
+          0.087,
+          -r,
+          0.15,
+          0.015,
+          5.45,
+          0,
+          0,
+          true,
+        );
+        if (i === 0 || i === 5 || i === 3) {
+          const h = i === 5 ? 10 : 4 + Math.sin(n) * 2;
+          put(0x353c4a, x, h * 0.5 - 4, -r, 2.8, h + 8, 5.96);
+          for (const y of [0.4, h - 0.4, h + 0.07]) {
+            put(0x151b22, x - 1.54 * s, y, -r, 0.41, 0.2, 5.96);
+            put(0x7e8083, x - 1.79 * s, y, -r, 0.06, 0.03, 5.96);
+          }
+          for (let j = 0; j < 5; j++)
+            put(
+              0xce8d53,
+              x - 1.57 * s,
+              0.86,
+              -r + 1.8 - j * 0.62,
+              0.065,
+              0.5,
+              0.24,
+              Math.PI / 2,
+              0.47,
+            );
+          put(0x212a34, x, h + 0.28, -r, 2, 0.42, 2.6);
+          put(
+            0x91d4ff,
+            x - 1.78 * s,
+            h - 0.42,
+            -r,
+            0.058,
+            0.07,
+            2.8,
+            0,
+            0,
+            true,
+          );
+          recovery.put(
+            0xa1ffea,
+            x - 1.61 * s,
+            2.47,
+            -r,
+            0.23,
+            0.7,
+            3.6,
+            0,
+            0,
+            true,
+          );
+          for (const dx of [-1, 1]) {
+            put(
+              0x494952,
+              x - 1.5 * s,
+              h * 0.5 - 1,
+              -r + dx * 2.7,
+              0.47,
+              h + 3,
+              0.42,
+            );
+            put(
+              0xffc376,
+              x - 1.77 * s,
+              h - 0.84,
+              -r + dx * 2.7,
+              0.035,
+              0.67,
+              0.18,
+              0,
+              0,
+              true,
+            );
+          }
+          for (let j = 0; j < 6; j++)
+            put(0x141924, x - 1.43 * s, 1 + j * 0.35, -r, 0.12, 0.12, 4);
+          if (i === 5) put(0x363d47, 0, 8.3, -r, 14, 0.8, n % 3 ? 1.1 : 6.5);
+        } else if (i === 2) {
+          put(0x444454, x, -7, -r, 1, 23, 1);
+          for (let j = 0; j < 6; j++) {
+            put(0x1c2834, x, -9 + j * 2.6, -r, 1.21, 0.27, 1.2);
+            put(0x242931, x, -9 + j * 2.6, -r + 3.15, 0.24, 0.24, 6.46);
+            put(
+              0x263440,
+              x,
+              -7.8 + j * 2.6,
+              -r + 3.15,
+              0.21,
+              6.88,
+              0.21,
+              Math.PI / 2,
+              (j % 2 ? 1 : -1) * 1.19,
+            );
+          }
+          put(0xbdfaff, x - 0.52 * s, 2, -r, 0.08, 2.2, 0.12, 0, 0, true);
+          if (n % 3 === 0) {
+            put(0xba7844, x, 7, -r, 1.56, 6, 1.56);
+            put(0xc78744, x * 0.58, 10, -r, 12, 0.65, 0.9);
+          }
+        } else {
+          const rock = new T.Mesh(stone, mat.stone);
+          rock.position.set(x, -1.6, -r);
+          rock.rotation.y = n;
+          rock.scale.set(3.5, i === 4 ? 6 + 9 * Math.sin(n) ** 2 : 4, 4);
+          detail.add(rock);
+          if (i === 1) {
+            const plant = flora.clone();
+            plant.position.set(x - s * 1.8, 1, -r);
+            plant.scale.setScalar(1.15 + (n % 3) * 0.37);
+            detail.add(plant);
+          }
+        }
+      }
+    }
+    flush();
+    recovery.flush();
+    const { hub, heart } = nest(g, mat);
+    const lamp = new T.PointLight(0xff4725, 140, 24);
+    lamp.position.set(0, 3, -107);
     g.add(lamp);
+    const beacon = new T.Mesh(
+      new T.CylinderGeometry(0.09, 0.22, 34, 10),
+      new T.MeshBasicMaterial({ color: 0xff663d }),
+    );
+    beacon.position.set(0, 17, -110);
+    g.add(beacon);
     const echo = new T.Mesh(
-      new T.OctahedronGeometry(0.82),
-      new T.MeshBasicMaterial({ color: 0xffe8b9 }),
+      new T.OctahedronGeometry(0.54),
+      new T.MeshBasicMaterial({ color: 0xffdf99 }),
     );
     echo.position.set(side(i) * 14, 1.56, -59);
     g.add(echo);
-    return { g, echo, detail, lamp };
+    return { g, restored, platforms, echo, detail, lamp, hub, heart, beacon };
   });
   const active = new T.Group();
   scene.add(active);
@@ -264,7 +249,7 @@ export function frontier(scene: T.Scene) {
     ),
   );
   scene.add(flakes);
-  return (p: Body, me: Profile, time: number) => {
+  return (p: Body, me: Profile, time: number, wave = 0) => {
     const t = p.trial,
       id = t ? course(t) : sector(p.x, p.z);
     const far = Math.hypot(p.x, p.z) > 43;
@@ -274,17 +259,48 @@ export function frontier(scene: T.Scene) {
       flakes.rotation.y = time * 0.14;
       flakes.material.color.set(colors[id]);
     }
-    regions.forEach(({ g, echo, detail, lamp }, j) => {
-      lamp.visible = far && j === id;
-      lamp.intensity = 90 + 30 * Math.sin(time * 2);
-      g.visible = !far || j === id;
-      detail.visible =
-        (far && j === id) || (Math.hypot(p.x, p.z) > 20 && j === id);
-      echo.visible = !me.relics?.includes(j);
-      echo.rotation.y = time * 1.8;
-      echo.position.y = 1.56 + 0.3 * Math.cos(time * 2);
-    });
-    active.visible = !!t;
+    const { u, r } = local(id, p);
+    creatures(t?.status ? undefined : (t?.hive ?? p.wild), u, r, p.y, time);
+    regions.forEach(
+      (
+        { g, restored, echo, detail, lamp, hub, heart, platforms, beacon },
+        j,
+      ) => {
+        const clear = wave
+          ? wave > j + 1
+          : me.nests?.includes(j) && !(t && t.id === j && t.status !== 1);
+        restored.visible = !!clear;
+        const color = clear ? 0x66ffea : 0xff4923;
+        beacon.material.color.set(color);
+        lamp.color.set(color);
+        lamp.visible = far && j === id;
+        lamp.intensity = clear ? 220 : 135 + 45 * Math.sin(time * 2);
+        hub.visible = !clear;
+        hub.scale.setScalar(
+          wave ? Math.max(0.001, Math.min(1, j + 1 - wave)) : 1,
+        );
+        heart.scale.setScalar(0.9 + 0.12 * Math.sin(time * 4));
+        g.visible = !far || j === id || !!wave;
+        detail.visible = (Math.hypot(p.x, p.z) > 19 && j === id) || !!wave;
+        platforms.forEach((span, k) => {
+          const d = decks[j][k],
+            trial = id === j ? t : undefined;
+          span.visible = !collapsed(trial, k);
+          span.position.set(
+            laneAt(d, trial?.tick ?? 0),
+            d[4] -
+              (trial?.timers[k] && trial.timers[k] > trial.tick
+                ? 0.05 * Math.sin(time * 45)
+                : 0),
+            -(d[0] + d[1]) / 2,
+          );
+        });
+        echo.visible = !me.relics?.includes(j);
+        echo.rotation.y = time * 1.8;
+        echo.position.y = 1.56 + 0.3 * Math.cos(time * 2);
+      },
+    );
+    active.visible = !!t && !t.hive;
     if (!t) return;
     active.rotation.y = (-id * Math.PI) / 3;
     items.forEach((m, k) => {

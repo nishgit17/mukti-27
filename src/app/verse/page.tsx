@@ -25,6 +25,7 @@ import {
   Check,
   MapPin,
 } from "lucide-react";
+import { infestation, liberated, reports, species, type Hive } from "./colony";
 import { controller } from "./controller";
 import { Snapshot, stations, gems, bossHP, title, level, loot } from "./game";
 import "./verse.css";
@@ -75,6 +76,19 @@ export default function Verse() {
   const lastRank = useRef("");
   const [run, setRun] = useState<Trial>();
   const [fight, setFight] = useState<Fight>();
+  const [wild, setWild] = useState<Hive>();
+  const hive = run?.hive ?? wild;
+  const ending = !!fight?.finale && fight.death >= 95;
+  const [credits, setCredits] = useState(false);
+  useEffect(() => {
+    setCredits(false);
+    if (!ending) return;
+    const timer = setTimeout(
+      () => setCredits(true),
+      matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : 14000,
+    );
+    return () => clearTimeout(timer);
+  }, [ending]);
   const [ui, setUI] = useState({ near: -1, goal: -1, fps: 0, low: false });
   const [panel, setPanel] = useState<Panel>("");
   const [notice, setNotice] = useState("");
@@ -133,6 +147,7 @@ export default function Verse() {
         interact,
         setFight,
         setRun,
+        setWild,
       );
       ctrl.current.quality(localStorage.getItem("verseQuality") ?? "auto");
     } catch (e) {
@@ -183,23 +198,21 @@ export default function Verse() {
     now > 0 &&
     challenge.key.includes(" ") === (i === 1);
   const cleared = me?.done.includes(i) && !(me.daily === i && !me.claimed);
-  const target =
-    ui.goal >= 0
-      ? ui.goal
-      : stations.findIndex((_, n) => !me?.done.includes(n));
-  const start = me && !me.gems.includes(0) && !me.done.length && ui.goal === -1;
+  const next = infestation.findIndex((_, j) => !me?.nests?.includes(j));
   return (
     <main
       className={
         "verse" +
         (fight ? " battling" : run ? " expedition" : "") +
+        (ending && !credits ? " v-cinema" : "") +
+        (hive ? " v-hostile" : "") +
         (panel === "Preview" ? " previewing" : "")
       }
     >
       <canvas
         ref={canvas}
         tabIndex={-1}
-        aria-label="MUKTIverse floating campus. Move with WASD and drag to look around."
+        aria-label="MUKTIverse planetary expedition. Move with WASD and drag to look around."
       />
       {stations.map((a, k) => (
         <button
@@ -260,14 +273,24 @@ export default function Verse() {
                 <small>
                   0{run.id + 1} / {sectors[run.id][0]} · Ⅱ
                 </small>
-                <b>{sectors[run.id][1]}</b>
+                <b>
+                  {hive
+                    ? hive.kills === hive.enemy.length
+                      ? "Fire at the nest"
+                      : "Eliminate the brood"
+                    : sectors[run.id][1]}
+                </b>
                 <span>
-                  {timeLeft(run).toFixed(1)} s · {"◆".repeat(run.health)}{" "}
+                  {timeLeft(run).toFixed(1)} s ·{" "}
+                  {hive ? "Hull " + hive.hp + "%" : "◆".repeat(run.health)}{" "}
                   {(run.id === 0 || run.id === 3) &&
                     " · " +
                       run.cells.toString(2).replace(/0/g, "").length +
                       "/3"}{" "}
-                  {run.id === 3 && " · O₂ " + Math.ceil(run.air) + "%"}
+                  {!hive &&
+                    run.checkpoint &&
+                    (run.retries ? " · Rescue used" : " · Saved")}
+                  {run.id === 3 && !hive && " · O₂ " + Math.ceil(run.air) + "%"}
                 </span>
               </button>
               {run.tick < 0 && (
@@ -284,7 +307,14 @@ export default function Verse() {
                   </small>
                   <h2>{run.status === 1 ? score(run) + " PTS" : run.reason}</h2>
                   <p>
-                    {run.status === 1 ? sectors[run.id][3] : sectors[run.id][2]}
+                    {run.status === 1 && run.id < 6
+                      ? "Nest destroyed · " +
+                        infestation[run.id] +
+                        "% sector weight. " +
+                        reports[run.id]
+                      : run.status === 1
+                        ? sectors[6][3]
+                        : sectors[run.id][2]}
                   </p>
                   {run.id === 6 && run.status === 1 && (
                     <p>
@@ -313,6 +343,57 @@ export default function Verse() {
                 </div>
               )}
             </>
+          )}
+          {hive && !run?.status && (
+            <>
+              <div className="v-contact">
+                {hive.wild
+                  ? "AMBUSH · HULL " + hive.hp + "%"
+                  : hive.kills === hive.enemy.length
+                    ? "NEST · " + hive.core + " HP"
+                    : "BROOD · " + (hive.enemy.length - hive.kills) + " LEFT"}
+                <small>
+                  {hive.jammed
+                    ? "Cooling · E strike or Q dodge"
+                    : hive.kills === hive.enemy.length && !hive.wild
+                      ? "Close to 10 m · Fire on the core"
+                      : hive.enemy.find((e) => e.charge)?.kind !== undefined
+                        ? species[hive.enemy.find((e) => e.charge)!.kind] +
+                          " · Evade the red ring"
+                        : hive.target === -1
+                          ? "Close to 17 m · F auto-fire · E strike"
+                          : "F fire · E strike · Heat " +
+                            Math.ceil(hive.heat) +
+                            "%"}
+                </small>
+              </div>
+              <button
+                className="v-fire"
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  ctrl.current?.fire(true);
+                }}
+                onLostPointerCapture={() => ctrl.current?.fire(false)}
+              >
+                Fire
+              </button>
+              <button
+                className="v-strike"
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  ctrl.current?.hold(Strike, true);
+                }}
+                onLostPointerCapture={() => ctrl.current?.hold(Strike, false)}
+              >
+                Strike
+              </button>
+              {hive.shield > 9 && <div className="v-damage" />}
+            </>
+          )}
+          {ending && !credits && (
+            <button className="v-epilogue" onClick={() => setCredits(true)}>
+              KEPLER STATION · SIGNAL RESTORED <small>Skip ›</small>
+            </button>
           )}
           {fight ? (
             <>
@@ -372,7 +453,9 @@ export default function Verse() {
                                 ) -
                                   1
                             ? "Armour locked"
-                            : "Aim for the cyan ring"}
+                            : fight.guard
+                              ? "Guard raised · Retarget"
+                              : fight.mode + " · Aim for cyan"}
                     <small>
                       {fight.charge
                         ? attacks[fight.attack][1]
@@ -438,40 +521,65 @@ export default function Verse() {
                   </button>
                 </>
               )}
-              {(fight.health === 0 || fight.death >= 95) && !panel && (
-                <div className="v-end">
-                  <small>
-                    DEPTH {fight.wave} / {(fight.tick / 30).toFixed(1)} s
-                  </small>
-                  <h2>{fight.health ? "VESPER FALLS" : "SIGNAL LOST"}</h2>
-                  <p>
-                    {fight.health
-                      ? rating(fight) +
-                        " points · " +
-                        fight.evades +
-                        " perfect dodges"
-                      : attacks[fight.attack][0] +
-                        " · " +
-                        attacks[fight.attack][1]}
-                  </p>
-                  <p>
-                    {Math.round(
-                      (fight.accurate * 100) / Math.max(1, fight.shots),
+              {(fight.health === 0 || fight.death >= 95) &&
+                (!ending || credits) &&
+                !panel && (
+                  <div className="v-end">
+                    <small>
+                      DEPTH {fight.wave} / {(fight.tick / 30).toFixed(1)} s
+                    </small>
+                    <h2>
+                      {ending
+                        ? "PLANET RECLAIMED"
+                        : fight.health
+                          ? "VESPER FALLS"
+                          : "SIGNAL LOST"}
+                    </h2>
+                    {ending && (
+                      <>
+                        <p>
+                          Six facilities online. No hostile signals. The
+                          evacuation fleet is turning back.
+                        </p>
+                        <p>
+                          100% liberated · {me.enemies ?? 0} hostiles ·{" "}
+                          {me.deaths ?? 0} deaths
+                          <br />
+                          Grade {grade(me)} · #{data.rank} by XP
+                          <br />
+                          {honors(me).join(" · ")}
+                        </p>
+                        <ShareCard me={me} route="Planet reclaimed" />
+                      </>
                     )}
-                    % accuracy · {fight.critical} weak hits
-                  </p>
-                  <button
-                    className="v-action"
-                    onClick={() => send(fight.health ? "deeper" : "fight")}
-                  >
-                    {fight.health ? "Descend further" : "Retry"}
-                  </button>
-                  <button className="v-action" onClick={() => send("home")}>
-                    Nexus
-                  </button>
-                  <ShareCard me={me} />
-                </div>
-              )}
+                    <p>
+                      {fight.health
+                        ? rating(fight) +
+                          " points · " +
+                          fight.evades +
+                          " perfect dodges"
+                        : attacks[fight.attack][0] +
+                          " · " +
+                          attacks[fight.attack][1]}
+                    </p>
+                    <p>
+                      {Math.round(
+                        (fight.accurate * 100) / Math.max(1, fight.shots),
+                      )}
+                      % accuracy · {fight.critical} weak hits
+                    </p>
+                    <button
+                      className="v-action"
+                      onClick={() => send(fight.health ? "deeper" : "fight")}
+                    >
+                      {fight.health ? "Descend further" : "Retry"}
+                    </button>
+                    <button className="v-action" onClick={() => send("home")}>
+                      Nexus
+                    </button>
+                    <ShareCard me={me} />
+                  </div>
+                )}
             </>
           ) : (
             <button className="v-battle" onClick={() => open("Arena")}>
@@ -502,26 +610,29 @@ export default function Verse() {
           <button className="v-objective" onClick={() => open("Atlas")}>
             <small>
               <MapPin size={13} />{" "}
-              {ui.goal >= 0
-                ? "Navigating"
-                : start
-                  ? "First steps"
-                  : "Active mission"}
+              {ui.goal >= 0 ? "Navigating" : "Kepler  /  Landing 07"}
             </small>
             <b>
-              {start
-                ? "Collect the blue crystal"
-                : target < 0
-                  ? "All islands restored"
-                  : stations[target].name}
+              {ui.goal >= 0
+                ? stations[ui.goal].name
+                : me.freed
+                  ? "Planet reclaimed"
+                  : next === -1
+                    ? "Sever Vesper’s link"
+                    : next === 0
+                      ? "Trace the distress call"
+                      : sectors[next][0]}
             </b>
             <span>
-              {start
-                ? "Move forward · Tap for field missions"
-                : target === 2
-                  ? "Jump before each gap"
-                  : (me.trials?.filter(Boolean).length ?? 0) +
-                    " / 7 routes · Play field missions"}
+              {ui.goal === 2
+                ? "Jump at both stripes"
+                : me.freed
+                  ? "Atlas · Replay field missions"
+                  : next === -1
+                    ? "Hunt Vesper to reclaim the planet"
+                    : "Open Atlas · " +
+                      (me.nests?.length ?? 0) +
+                      "/6 nests destroyed"}
             </span>
           </button>
           <nav aria-label="Game tools">
@@ -567,13 +678,13 @@ export default function Verse() {
             </span>
           </button>
           <div className="v-health">
-            <small>The Creator · {Math.ceil((data.hp / bossHP) * 100)}%</small>
+            <small>Liberation · {liberated(me)}%</small>
             <div>
-              <i style={{ width: (data.hp / bossHP) * 100 + "%" }} />
+              <i style={{ width: liberated(me) + "%" }} />
             </div>
           </div>
           <div className="v-keys">
-            <kbd>WASD</kbd> Move <kbd>Drag</kbd> Look <kbd>Space</kbd> Jump{" "}
+            <kbd>WASD</kbd> Move <kbd>Drag</kbd> Look <kbd>Space ×2</kbd> Boost{" "}
             <kbd>E</kbd> Interact <kbd>Shift</kbd> Sprint <kbd>Q</kbd> Dodge
           </div>
           <div
@@ -636,8 +747,11 @@ export default function Verse() {
                 <>
                   <h1>Hunt Vesper</h1>
                   <p>
-                    The last transmission came from inside its ribs. Bring it
-                    back.
+                    {me.freed
+                      ? "The planet is safe. Descend again for stronger enemies."
+                      : next === -1
+                        ? "Six links severed. Kill Vesper to end the infestation."
+                        : "Training hunt · Destroy all six nests in Atlas before your kill can liberate the planet."}
                   </p>
                   <p>
                     Move with WASD or the stick. Drag to aim at the cyan weak
@@ -690,9 +804,20 @@ export default function Verse() {
                     </button>
                   )}
                   <p>
-                    Choose a drop point. Clear one route to unlock the lance.
-                    Free exploration beyond each island leads to six lost
-                    echoes.
+                    Kepler went silent after its researchers powered up the
+                    ruins beneath the black hole. You are the first astronaut
+                    back. Follow the distress calls, destroy six nests and hunt
+                    Vesper.
+                  </p>
+                  <p>
+                    Boost with a second jump. Orange decks collapse. Reach the
+                    beacon, hold F to fire at nearby targets and E to strike.
+                    Release F to cool down. Dodge red rings with Q. Clear a
+                    route to unlock the lance.
+                  </p>
+                  <p className="v-highlight">
+                    {100 - liberated(me)}% infestation · {me.nests?.length ?? 0}
+                    /6 stations online
                   </p>
                   {sectors.map(([name, task, hint], id) =>
                     id === 6 && !unlocked(me, 6) ? null : (
@@ -709,7 +834,13 @@ export default function Verse() {
                           <b>
                             0{id + 1} / {name}
                           </b>
-                          <div>{hint}</div>
+                          <div>
+                            {me.nests?.includes(id)
+                              ? "Online · Replay simulation"
+                              : id < 6
+                                ? infestation[id] + "% of infestation · " + hint
+                                : hint}
+                          </div>
                         </div>
                         <span>
                           {!unlocked(me, id)
@@ -721,6 +852,18 @@ export default function Verse() {
                       </button>
                     ),
                   )}
+                  <details>
+                    <summary>
+                      Recovered transmissions · {me.nests?.length ?? 0}/6
+                    </summary>
+                    {me.nests?.map((i) => (
+                      <p key={i}>{reports[i]}</p>
+                    ))}
+                    <p>
+                      In free exploration follow the side bridges to recover six
+                      lost echoes.
+                    </p>
+                  </details>
                   <h1>Free exploration</h1>
                   <p>
                     Select a destination to navigate. Jump manually on Sky
@@ -786,9 +929,9 @@ export default function Verse() {
                     Bach’s Prelude in C, BWV 846.
                   </p>
                   <p>
-                    Cross the six bridges and solve each island’s challenge.
-                    Return to the black sphere at the centre to face The
-                    Creator.
+                    Use Atlas to reclaim the six stations. Defeat Vesper after
+                    the final nest falls. The optional coding terminals still
+                    unlock The Creator in the landing circle.
                   </p>
                   <p>
                     Move with WASD or the touch stick. Drag to turn the camera.
@@ -798,7 +941,11 @@ export default function Verse() {
                   <p>
                     Tap a floating name or use the compass to navigate. Steering
                     takes back control. Jump at the gold stripes to clear the
-                    gaps.
+                    gaps. Jump again to boost for 16 stamina. Reach the side
+                    bridge halfway along the route to earn one rescue. Dodge
+                    with Q. During an ambush hold F to auto-target or E to
+                    strike. Jump over ground attacks and dodge out of the flying
+                    spitters’ blast rings.
                   </p>
                   <p>
                     Collect crystals and complete missions for shards. Spend
@@ -831,6 +978,15 @@ export default function Verse() {
                   <p>
                     Echoes {me.relics?.length ?? 0}/6 · Vesper kills{" "}
                     {me.kills ?? 0} · Best combat {me.killScore ?? 0}
+                  </p>
+                  <p>
+                    {liberated(me)}% liberated · {me.nests?.length ?? 0}/6 nests
+                    · {me.enemies ?? 0} aliens defeated · {me.deaths ?? 0}{" "}
+                    deaths · {me.trials?.filter(Boolean).length ?? 0}/7 routes ·{" "}
+                    {Math.round(
+                      (100 * (me.hits ?? 0)) / Math.max(1, me.shots ?? 0),
+                    )}
+                    % field accuracy
                   </p>
                   {me.times?.map((n, k) =>
                     n ? (

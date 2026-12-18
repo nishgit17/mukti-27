@@ -58,7 +58,8 @@ test("all phases, victory and replay agree through the death sequence", () => {
 
 import {
   lanes,
-  decks,laneAt,
+  decks,
+  laneAt,
   beams,
   lights,
   trial,
@@ -66,36 +67,72 @@ import {
   laneX,
   local,
 } from "./routes";
-function pilot(id: number) {
+function pilot(id: number, moves: Input[] = []) {
   const p = { ...spawn(), ...point(id % 6, 36), trial: trial(id) };
   const t = p.trial;
-  let jumpAt=-100;
- for(let j=0;j<1300&&!t.status;j++){
- const {r,u}=local(id%6,p);
- let x=-u,z=2;
- const list=decks[id%6], k=list.findIndex(d=>d[1]>=r);
- const on=list[k],next=list[k+1];
- if(t.hive){
- x=-u;z=105-r;
- if(Math.hypot(x,z)<.4)x=z=0;
- }else if(id===0||id===3){
- const n=lanes.findIndex((_,i)=>!(t.cells&(1<<i)));
- if(n>=0){x=laneX(n)-u;z=lanes[n]-r;}
- }else if(on&&(r<on[0]+1||on[5]&&r<on[1])){x=laneAt(on,t.tick+Math.max(0,(on[0]-r)*3))-u;z=2;}
- else if(next&&on&&on[1]-r<4){x=laneAt(next,t.tick+23)-u;z=next[0]+1-r}
-    const d = Math.hypot(x, z)||1;
+  let jumpAt = -100;
+  for (let j = 0; j < 1300 && !t.status; j++) {
+    const { r, u } = local(id % 6, p);
+    let x = -u,
+      z = 2;
+    const list = decks[id % 6],
+      k = list.findIndex((d) => d[1] >= r);
+    const on = list[k],
+      next = list[k + 1];
+    if (t.hive) {
+      x = -u;
+      z = 105 - r;
+      if (Math.hypot(x, z) < 0.4) x = z = 0;
+    } else if (id === 0 || id === 3) {
+      const n = lanes.findIndex((_, i) => !(t.cells & (1 << i)));
+      if (n >= 0) {
+        x = laneX(n) - u;
+        z = lanes[n] - r;
+      }
+    } else if (on && (r < on[0] + 1 || (on[5] && r < on[1]))) {
+      x = laneAt(on, t.tick + Math.max(0, (on[0] - r) * 3)) - u;
+      z = 2;
+    } else if (next && on && on[1] - r < 4) {
+      x = laneAt(next, t.tick + 23) - u;
+      z = next[0] + 1 - r;
+    }
+    const d = Math.hypot(x, z) || 1;
     const move = point(id % 6, z / d, x / d);
-    const edge=on&&on[1]-r<.95&&on[1]<90&&r>=on[0];
- const laser=(id===6||id===5)&&beams.some(b=>b-r>0&&b-r<(id===5?2:2.6));
- const jump=(edge||laser)&&p.vy===0||([2,4,5].includes(id)&&j-jumpAt===13&&!(id===4&&r>54&&r<61));
- if(jump&&p.vy===0)jumpAt=j;
+    const edge = on && on[1] - r < 0.95 && on[1] < 90 && r >= on[0];
+    const laser =
+      (id === 6 || id === 5) &&
+      beams.some((b) => b - r > 0 && b - r < (id === 5 ? 2 : 2.6));
+    const jump =
+      ((edge || laser) && p.vy === 0) ||
+      ([2, 4, 5].includes(id) &&
+        j - jumpAt === 13 &&
+        !(id === 4 && r > 54 && r < 61));
+    if (jump && p.vy === 0) jumpAt = j;
     const avoid =
-      (id === 1 || id === 5) && lights.some((l) => l - r > 0 && l - r < 2.9 && (l===89||id===1&&l===52));
-    step(p, [
+      (id === 1 || id === 5) &&
+      lights.some(
+        (l) => l - r > 0 && l - r < 2.9 && (l === 89 || (id === 1 && l === 52)),
+      );
+    const evade = t.hive?.enemy.some(
+      (e) => e.charge === 5 && Math.hypot(e.x - u, e.z - r) < 4,
+    );
+    if (evade) {
+      x = u > 0 ? -1 : 1;
+      z = 0;
+      Object.assign(move, point(id % 6, 0, x * d));
+    }
+    const input: Input = [
       Math.round(move.x * 100),
       Math.round(move.z * 100),
-      Fire | (jump ? 1 : 0) | (!t.hive&&(avoid || (id === 4 && t.charge === 6 && (!p.vy||r>55&&r<62))) ? Dodge : 0),
-    ]);
+      (evade ? Dodge : Fire) |
+        (jump ? 1 : 0) |
+        (!t.hive &&
+        (avoid || (id === 4 && t.charge === 6 && (!p.vy || (r > 55 && r < 62))))
+          ? Dodge
+          : 0),
+    ];
+    moves.push(input);
+    step(p, input);
   }
   return t;
 }
@@ -127,4 +164,90 @@ test("the server simulation rejects an idle run and an uncollected relay", () =>
   const p = { ...spawn(), ...point(0, 36), trial: trial(0) };
   for (let i = 0; i < 1100; i++) step(p, [0, i < 290 ? -100 : 0, 0]);
   equal(p.trial.status, -1);
+});
+
+import { init, play } from "./session.server";
+import { liberated, infestation } from "./colony";
+test("server preserves the planet through reloads, replays and a first kill", () => {
+  let save = init("campaign");
+  function send(input: Input[], kind?: string, value?: string) {
+    save.updated = Date.now() - 11000;
+    const message = play(save, input, kind ? { kind, value } : undefined);
+    ok(message !== "Movement resynced");
+    save = JSON.parse(JSON.stringify(save));
+  }
+  function hunt() {
+    send([], "fight");
+    let frames = 0;
+    while (save.pos.fight!.death < 95 && frames++ < 1700) {
+      const f = save.pos.fight!,
+        w = weak(f);
+      send([
+        [
+          0,
+          f.charge && f.attack === 3
+            ? -100
+            : f.charge && f.attack === 4
+              ? 100
+              : 0,
+          f.charge === 5 && f.attack < 3 ? Dodge : f.counter ? Strike : Fire,
+          Math.round(w.x / 0.042),
+          Math.round(w.y / 0.042),
+        ],
+      ]);
+    }
+    equal(save.pos.fight!.death, 95);
+  }
+  hunt();
+  equal(liberated(save.me), 0);
+  for (const i of [0, 0, 1, 2, 3, 4, 5]) {
+    const moves: Input[] = [];
+    pilot(i, moves);
+    send([], "trial", String(i));
+    while (moves.length) send(moves.splice(0, 45));
+    equal(save.pos.trial?.status, 1);
+    equal(
+      liberated(save.me),
+      infestation.slice(0, i + 1).reduce((sum, v) => sum + v, 0),
+    );
+  }
+  equal(save.me.nests?.length, 6);
+  ok(save.me.enemies! >= 24);
+  hunt();
+  equal(save.pos.fight?.finale, true);
+  equal(liberated(save.me), 100);
+  send([], "deeper");
+  equal(save.pos.fight?.wave, 2);
+  equal(save.pos.fight?.finale, false);
+  send([], "home");
+  send([]);
+  equal(save.pos.safe?.length, 6);
+});
+test("checkpoint rescue is finite and the deck gives way", () => {
+  const p = { ...spawn(), ...point(2, 59), trial: { ...trial(2), tick: 1 } };
+  step(p, [0, 0, 0]);
+  ok(p.trial.checkpoint);
+  p.y = -5;
+  step(p, [0, 0, 0]);
+  equal(p.trial.retries, 1);
+  equal(p.trial.tick, 93);
+  p.y = -5;
+  step(p, [0, 0, 0]);
+  equal(p.trial.status, -1);
+  const a = {
+    ...spawn(),
+    ...point(4, 53, 3),
+    y: 1,
+    trial: { ...trial(4), tick: 1 },
+  };
+  for (let j = 0; j < 50; j++) step(a, [0, 0, 0]);
+  ok(a.y < 0);
+});
+test("free roam changes after recovery", () => {
+  const p: import("./game").Body = { ...spawn(), ...point(1, 50) };
+  step(p, [0, 0, 0]);
+  ok(p.wild);
+  p.safe = [1];
+  step(p, [0, 0, 0]);
+  equal(p.wild, undefined);
 });
