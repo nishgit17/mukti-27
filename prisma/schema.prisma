@@ -150,6 +150,7 @@ model MerchOrder {
   id                   String              @id @default(uuid()) @db.Uuid
   eventId              String?             @db.Uuid
   teamId               String?             @unique @db.Uuid
+  clerkUserId          String?             @db.VarChar(128)
   orderCode            String?             @unique @db.VarChar(24)
   buyerName            String?             @db.VarChar(80)
   buyerEmail           String?             @db.VarChar(254)
@@ -172,7 +173,18 @@ model MerchOrder {
 
   @@index([eventId, status])
   @@index([buyerEmailNormalized])
+  @@index([clerkUserId, status])
   @@map("merch_orders")
+}
+
+model RateLimitBucket {
+  key       String   @id @db.VarChar(160)
+  count     Int      @default(1)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
+  @@map("rate_limits")
 }
 
 model MerchSizeQuantity {
@@ -184,16 +196,4 @@ model MerchSizeQuantity {
 
   @@unique([merchOrderId, size])
   @@map("merch_size_quantities")
-}
-
-model VersePlayer {
-  id        String   @id
-  state     Json
-  xp        Int      @default(0)
-  damage    Int      @default(0)
-  updatedAt DateTime @updatedAt
-
-  @@index([xp])
-  @@index([updatedAt])
-  @@map("verse_players")
 }

@@ -343,18 +343,3 @@ html {
 html::-webkit-scrollbar {
   display: none;
 }
-
-.verse-entry:not([hidden]) {
-  position:absolute; bottom:clamp(3.8rem,11vh,8rem); left:4vw; z-index:32;
-  display:inline-flex; border-radius:999px; opacity:var(--portal, 1);
-}
-@media (max-width: 640px) {
-  .verse-entry:not([hidden]) { bottom:auto; top:calc(clamp(5rem,12vh,10rem) + 5rem); }
-}
-.verse-entry span {
-  border-radius:999px; padding:14px 20px; border:1px solid #c59aff80;
-  background:#20122f; font: 700 clamp(10px,1.1vw,14px) "Space Mono", monospace;
-  text-transform:uppercase; letter-spacing:.08em; color:#f4e6ff;
-  transition:box-shadow .35s,background .35s;
-}
-.verse-entry:is(:hover,:focus-visible) span { box-shadow:0 0 50px #9842ff99; background:#6438ad; }
