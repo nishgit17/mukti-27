@@ -22,7 +22,7 @@ function tendril(path: number[][], base: number) {
   geo.computeVertexNormals();
   return geo;
 }
-export function fronds(parent: T.Group, mat: Surfaces) {
+export function fronds(parent: T.Group, mat: Surfaces, glow: T.Texture) {
   const stems: T.BufferGeometry[] = [],
     tips: T.BufferGeometry[] = [];
   for (let j = 0; j < 14; j++) {
@@ -61,6 +61,18 @@ export function fronds(parent: T.Group, mat: Surfaces) {
       new T.MeshBasicMaterial({ color: 0x64ecff }),
     ),
   );
+  const luminous = new T.Sprite(
+    new T.SpriteMaterial({
+      map: glow,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      color: 0x20bfff,
+      opacity: 0.46,
+    }),
+  );
+  luminous.scale.set(4.5, 5, 1);
+  luminous.position.y = 2.72;
+  root.add(luminous);
   return root;
 }
 export function nest(parent: T.Group, mat: Surfaces) {
@@ -147,6 +159,34 @@ export function wildlife(scene: T.Scene, mat: Surfaces) {
     ],
     0.46,
   );
+  const plates = mergeGeometries(
+    Array.from({ length: 5 }, (_, j) =>
+      new T.SphereGeometry(0.67 - j * 0.06, 14, 9, 0, 2 * Math.PI, 0, 1.37)
+        .scale(1, 0.8, 0.59)
+        .translate(0, 0.18, 0.33 - j * 0.235),
+    ),
+  );
+  const horns = mergeGeometries(
+    [-1, 1].flatMap((s) =>
+      Array.from({ length: 4 }, (_, j) =>
+        tendril(
+          [
+            [0.29 * s, 0.2, 0.51 - 0.23 * j],
+            [0.45 * s, 0.5, 0.4 - 0.24 * j],
+            [s * (0.65 + 0.15 * j), 0.86, 0.33 - j * 0.34],
+            [s * (0.68 + 0.15 * j), 1.1 - j * 0.12, 0.11 - 0.39 * j],
+          ],
+          0.15,
+        ),
+      ),
+    ),
+  );
+  const plateSkin = new T.MeshStandardMaterial({
+    ...mat.alloy,
+    metalness: 0.65,
+    roughness: 0.4,
+    color: 0xf6cdb9,
+  });
   const models = Array.from({ length: 5 }, () => {
     const skin = new T.MeshStandardMaterial({
       ...mat.rock,
@@ -156,6 +196,9 @@ export function wildlife(scene: T.Scene, mat: Surfaces) {
     const body = new T.Mesh(carapace, skin);
     body.castShadow = true;
     g.add(body);
+    const armour = new T.Mesh(plates, plateSkin),
+      crown = new T.Mesh(horns, plateSkin);
+    body.add(armour, crown);
     const eye = new T.Mesh(
       new T.SphereGeometry(0.22, 12, 7),
       new T.MeshBasicMaterial({ color: 0xff5532 }),
@@ -175,7 +218,7 @@ export function wildlife(scene: T.Scene, mat: Surfaces) {
     );
     warning.rotation.x = -Math.PI / 2;
     g.add(warning);
-    return { body, skin, eye, wings, warning };
+    return { body, skin, eye, wings, warning, armour, crown };
   });
   const beam = new T.Mesh(
     new T.CylinderGeometry(0.025, 0.052, 1, 6),
@@ -196,7 +239,7 @@ export function wildlife(scene: T.Scene, mat: Surfaces) {
     if (!h) return;
     g.rotation.y = (-h.id * Math.PI) / 3;
     end.set(0, 2.1, -109);
-    models.forEach(({ body, skin, eye, wings, warning }, i) => {
+    models.forEach(({ body, skin, eye, wings, warning, armour, crown }, i) => {
       const e = h.enemy[i];
       body.visible = !!e?.hp;
       warning.visible = body.visible && !!e.charge;
@@ -207,6 +250,9 @@ export function wildlife(scene: T.Scene, mat: Surfaces) {
         [0xbca796, 0x9a81ba, 0x536b86, 0xb57261, 0xdcb67a, 0xc18b99][k],
       );
       skin.emissive.set(e.flash ? 0xffdcc9 : e.charge ? 0x7d180e : 0x09040d);
+      armour.visible = k >= 4;
+      crown.visible = k === 3 || k === 5;
+      armour.position.y = e.charge ? 0.16 : 0;
       eye.visible = !e.hidden;
       body.position.set(
         e.u,

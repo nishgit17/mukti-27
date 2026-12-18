@@ -240,7 +240,7 @@ export function play(s: State, moves: Input[], action?: Action) {
     return "";
   }
   if (kind === "home") {
-    s.pos = spawn();
+    s.pos = { ...spawn(), safe: p.nests ?? [] };
     return "Back at Nexus";
   }
   if (kind === "profile") {

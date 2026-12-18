@@ -17,13 +17,15 @@ import {
 import type { Body, Profile } from "./game";
 
 import { hardware, runway, type Surfaces } from "./planet";
+import { aperture, sentry, relay } from "./machines";
 import { fronds, nest, wildlife } from "./wildlife";
-export function frontier(scene: T.Scene, mat: Surfaces) {
+export function frontier(scene: T.Scene, mat: Surfaces, glow: T.Texture) {
   const stone = new T.IcosahedronGeometry(1, 2),
     spire = new T.ConeGeometry(1, 1, 9);
+  const gate = aperture(mat, glow);
   const creatures = wildlife(scene, mat);
   const root = new T.Group(),
-    flora = fronds(root, mat);
+    flora = fronds(root, mat, glow);
   const regions = decks.map((layout, i) => {
     const g = new T.Group();
     scene.add(g);
@@ -34,7 +36,24 @@ export function frontier(scene: T.Scene, mat: Surfaces) {
       const span = new T.Group();
       g.add(span);
       runway(span, mat.deck, d[3] * 2, d[1] - d[0], !!d[6]);
-      return span;
+      const lights = new T.Group(),
+        strips = hardware(lights);
+      for (const side of [-1, 1])
+        strips.put(
+          0x67ffe6,
+          side * (d[3] - 0.35),
+          0.04,
+          0,
+          0.073,
+          0.02,
+          d[1] - d[0] - 0.15,
+          0,
+          0,
+          true,
+        );
+      strips.flush();
+      span.add(lights);
+      return { span, lights };
     });
     const end = new T.Group();
     g.add(end);
@@ -58,18 +77,6 @@ export function frontier(scene: T.Scene, mat: Surfaces) {
         if (Math.abs(r - 59) < 6 && s === side(i)) continue;
         const x =
           s * (r > 89 ? 13 : i === 5 ? 6.98 : 9.6 + Math.sin(n * 4 + i) * 1.6);
-        recovery.put(
-          0x63ffe5,
-          s * 2.92,
-          0.087,
-          -r,
-          0.15,
-          0.015,
-          5.45,
-          0,
-          0,
-          true,
-        );
         if (i === 0 || i === 5 || i === 3) {
           const h = i === 5 ? 10 : 4 + Math.sin(n) * 2;
           put(0x353c4a, x, h * 0.5 - 4, -r, 2.8, h + 8, 5.96);
@@ -164,6 +171,7 @@ export function frontier(scene: T.Scene, mat: Surfaces) {
           }
         } else {
           const rock = new T.Mesh(stone, mat.stone);
+          rock.receiveShadow = true;
           rock.position.set(x, -1.6, -r);
           rock.rotation.y = n;
           rock.scale.set(3.5, i === 4 ? 6 + 9 * Math.sin(n) ** 2 : 4, 4);
@@ -208,9 +216,10 @@ export function frontier(scene: T.Scene, mat: Surfaces) {
     return m;
   }
   const items = lanes.map((r, k) => {
-    const m = mesh(new T.TorusGeometry(1.57, 0.145, 6, 32), 0xffcc54);
-    m.position.set(laneX(k), 1.52, -r);
-    return m;
+    const item = relay(mat);
+    item.body.position.set(laneX(k), 0, -r);
+    active.add(item.body);
+    return item;
   });
   const lasers = beams.map((b) => {
     const m = mesh(new T.BoxGeometry(11, 0.16, 0.2), 0xff363a);
@@ -218,8 +227,8 @@ export function frontier(scene: T.Scene, mat: Surfaces) {
     return m;
   });
   const drones = lights.map((l) => {
-    const drone = mesh(stone, 0xf64950);
-    drone.scale.set(0.87, 0.43, 0.64);
+    const drone = sentry(mat, glow);
+    active.add(drone);
     const cone = mesh(new T.ConeGeometry(2.65, 5, 24, 1, true), 0xff3a38);
     cone.material.transparent = true;
     cone.material.opacity = 0.31;
@@ -252,7 +261,7 @@ export function frontier(scene: T.Scene, mat: Surfaces) {
   return (p: Body, me: Profile, time: number, wave = 0) => {
     const t = p.trial,
       id = t ? course(t) : sector(p.x, p.z);
-    const far = Math.hypot(p.x, p.z) > 43;
+    const far = !!t || Math.hypot(p.x, p.z) > 43;
     flakes.visible = far;
     if (far) {
       flakes.position.set(p.x, 4 + Math.sin(time) * 3, p.z);
@@ -270,6 +279,12 @@ export function frontier(scene: T.Scene, mat: Surfaces) {
           ? wave > j + 1
           : me.nests?.includes(j) && !(t && t.id === j && t.status !== 1);
         restored.visible = !!clear;
+        if (j === id) {
+          if (gate.root.parent !== g) g.add(gate.root);
+          gate.root.visible = far && !wave;
+          gate.update(!!clear, time);
+        }
+        beacon.visible = !far || !!wave;
         const color = clear ? 0x66ffea : 0xff4923;
         beacon.material.color.set(color);
         lamp.color.set(color);
@@ -282,7 +297,8 @@ export function frontier(scene: T.Scene, mat: Surfaces) {
         heart.scale.setScalar(0.9 + 0.12 * Math.sin(time * 4));
         g.visible = !far || j === id || !!wave;
         detail.visible = (Math.hypot(p.x, p.z) > 19 && j === id) || !!wave;
-        platforms.forEach((span, k) => {
+        platforms.forEach(({ span, lights }, k) => {
+          lights.visible = !!clear;
           const d = decks[j][k],
             trial = id === j ? t : undefined;
           span.visible = !collapsed(trial, k);
@@ -303,24 +319,32 @@ export function frontier(scene: T.Scene, mat: Surfaces) {
     active.visible = !!t && !t.hive;
     if (!t) return;
     active.rotation.y = (-id * Math.PI) / 3;
-    items.forEach((m, k) => {
-      m.visible = (t.id === 0 || t.id === 3) && !(t.cells & (1 << k));
-      m.rotation.z = time;
+    items.forEach(({ body, light, curtain, sign }, k) => {
+      body.visible = (t.id === 0 || t.id === 3) && !(t.cells & (1 << k));
+      light.color.set(t.id === 3 ? 0x6bffff : 0xffc052);
+      curtain.material.color.copy(light.color);
+      sign.rotation.z = time;
+      sign.position.y = 1.58 + 0.18 * Math.sin(time * 3);
     });
     lasers.forEach((m) => (m.visible = t.id === 5 || t.id === 6));
     drones.forEach(({ drone, zone, cone, l }, k) => {
       drone.visible = cone.visible = zone.visible = t.id === 1 || t.id === 5;
       const x = scanX(t.tick, k);
       drone.position.set(x, 5, -l);
+      drone.rotation.z = -0.18 * Math.cos(t.tick * 0.062 + k * 2.33);
       cone.position.set(x, 2.5, -l);
       zone.position.set(x, 0.05, -l);
     });
     blast.visible = bolt.visible = !!t.charge;
     if (t.charge) {
       const { r, u } = local(id, { x: t.markX, z: t.markZ });
-      blast.position.set(u, 0.055, -r);
+      // Ashfall climbs above the valley floor. Keep the blast visible on
+      // the targeted deck, including while its centre slides sideways.
+      const height =
+        decks[id].find(([start, end]) => r >= start && r <= end)?.[4] ?? 0;
+      blast.position.set(u, height + 0.055, -r);
       blast.material.opacity = 0.74 - t.charge * 0.022;
-      bolt.position.set(u, t.charge * 0.62, -r);
+      bolt.position.set(u, height + t.charge * 0.62, -r);
     }
   };
 }

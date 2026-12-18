@@ -113,10 +113,9 @@ export function combat(glow: T.Texture, mat: Surfaces) {
   const sky = skyDome(scene, mat);
   sky.material.uniforms.tint.value.setRGB(0.74, 0.23, 0.15);
   const pillars = pylons.map(({ x, z }, i) => {
-    const shard = new T.Mesh(
-      new T.CylinderGeometry(0.24, 0.92, 3.4, 7),
-      mat.stone,
-    );
+    const stone = mat.stone.clone();
+    stone.transparent = true;
+    const shard = new T.Mesh(new T.CylinderGeometry(0.24, 0.92, 3.4, 7), stone);
     shard.position.set(x, 1.64, z);
     shard.rotation.z = 0.13 * Math.sin(i * 7);
     const hot = neon(
@@ -448,10 +447,21 @@ export function combat(glow: T.Texture, mat: Surfaces) {
         hot.visible = !!(f.ruins & (1 << j));
         shard.scale.y = hot.visible ? 0.12 : 1;
         shard.position.y = 1.64 * shard.scale.y;
+        // Preserve the view of the weak point and floor warnings, even
+        // when strafing past a pylon. The molten footprint stays opaque.
         const vx = shard.position.x - p.x,
-          vz = shard.position.z - p.z;
-        shard.visible =
-          hot.visible || vx * x + vz * z < 0 || Math.abs(vx * z - vz * x) > 2.5;
+          vz = shard.position.z - p.z,
+          ahead = -(vx * x + vz * z),
+          lateral = Math.abs(vx * z - vz * x);
+        const opacity = hot.visible
+          ? 1
+          : Math.max(
+              T.MathUtils.smoothstep(lateral, 1.4, 2.6),
+              T.MathUtils.smoothstep(ahead, 3, 6),
+            );
+        shard.visible = opacity > 0;
+        shard.material.opacity = opacity;
+        shard.material.depthWrite = opacity === 1;
       });
       const intro = reduced ? 0 : Math.max(0, -f.tick / 93),
         death = Math.min(1, f.death / 85);

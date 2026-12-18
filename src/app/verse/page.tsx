@@ -48,6 +48,7 @@ import {
   timeLeft,
   unlocked,
 } from "./routes";
+import { useRadio } from "./radio";
 import { ShareCard } from "./share";
 
 type Panel =
@@ -78,6 +79,7 @@ export default function Verse() {
   const [fight, setFight] = useState<Fight>();
   const [wild, setWild] = useState<Hive>();
   const hive = run?.hive ?? wild;
+  const { stop: stopRadio, replay } = useRadio();
   const ending = !!fight?.finale && fight.death >= 95;
   const [credits, setCredits] = useState(false);
   useEffect(() => {
@@ -91,6 +93,7 @@ export default function Verse() {
   }, [ending]);
   const [ui, setUI] = useState({ near: -1, goal: -1, fps: 0, low: false });
   const [panel, setPanel] = useState<Panel>("");
+  useEffect(() => stopRadio, [panel, run?.status, stopRadio]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState(false);
   const [board, setBoard] = useState(0);
@@ -269,37 +272,41 @@ export default function Verse() {
           )}
           {run && (
             <>
-              <button className="v-route" onClick={() => open("Atlas")}>
-                <small>
-                  0{run.id + 1} / {sectors[run.id][0]} · Ⅱ
-                </small>
-                <b>
-                  {hive
-                    ? hive.kills === hive.enemy.length
-                      ? "Fire at the nest"
-                      : "Eliminate the brood"
-                    : sectors[run.id][1]}
-                </b>
-                <span>
-                  {timeLeft(run).toFixed(1)} s ·{" "}
-                  {hive ? "Hull " + hive.hp + "%" : "◆".repeat(run.health)}{" "}
-                  {(run.id === 0 || run.id === 3) &&
-                    " · " +
-                      run.cells.toString(2).replace(/0/g, "").length +
-                      "/3"}{" "}
-                  {!hive &&
-                    run.checkpoint &&
-                    (run.retries ? " · Rescue used" : " · Saved")}
-                  {run.id === 3 && !hive && " · O₂ " + Math.ceil(run.air) + "%"}
-                </span>
-              </button>
+              {!run.status && (
+                <button className="v-route" onClick={() => open("Atlas")}>
+                  <small>
+                    0{run.id + 1} / {sectors[run.id][0]} · Ⅱ
+                  </small>
+                  <b>
+                    {hive
+                      ? hive.kills === hive.enemy.length
+                        ? "Fire at the nest"
+                        : "Eliminate the brood"
+                      : sectors[run.id][1]}
+                  </b>
+                  <span>
+                    {timeLeft(run).toFixed(1)} s ·{" "}
+                    {hive ? "Hull " + hive.hp + "%" : "◆".repeat(run.health)}{" "}
+                    {(run.id === 0 || run.id === 3) &&
+                      " · " +
+                        run.cells.toString(2).replace(/0/g, "").length +
+                        "/3"}{" "}
+                    {!hive &&
+                      run.checkpoint &&
+                      (run.retries ? " · Rescue used" : " · Saved")}
+                    {run.id === 3 &&
+                      !hive &&
+                      " · O₂ " + Math.ceil(run.air) + "%"}
+                  </span>
+                </button>
+              )}
               {run.tick < 0 && (
                 <div className="v-scene">
                   <small>{sectors[run.id][2]}</small>
                   <b>{Math.ceil(-run.tick / 30)}</b>
                 </div>
               )}
-              {run.alert > 15 && <div className="v-damage" />}
+              {!run.status && run.alert > 15 && <div className="v-damage" />}
               {!!run.status && !panel && (
                 <div className="v-end">
                   <small>
@@ -308,14 +315,19 @@ export default function Verse() {
                   <h2>{run.status === 1 ? score(run) + " PTS" : run.reason}</h2>
                   <p>
                     {run.status === 1 && run.id < 6
-                      ? "Nest destroyed · " +
-                        infestation[run.id] +
-                        "% sector weight. " +
-                        reports[run.id]
+                      ? "Station online · " + reports[run.id]
                       : run.status === 1
                         ? sectors[6][3]
                         : sectors[run.id][2]}
                   </p>
+                  {run.status === 1 && run.id < 6 && replay(run.id)}
+                  <div className="v-debrief" role="status">
+                    {notice ||
+                      liberated(me) +
+                        "% liberated · " +
+                        (me.nests?.length ?? 0) +
+                        "/6 nests cleared"}
+                  </div>
                   {run.id === 6 && run.status === 1 && (
                     <p>
                       The signal turns into a human voice. The crew made it
@@ -707,7 +719,7 @@ export default function Verse() {
               E · {s.name}
             </button>
           )}
-          {notice && !panel && (
+          {notice && !panel && !run?.status && (
             <div className="v-toast" role="status">
               {notice}
             </div>
@@ -852,12 +864,19 @@ export default function Verse() {
                       </button>
                     ),
                   )}
-                  <details>
+                  <details
+                    onToggle={(event) => {
+                      if (!event.currentTarget.open) stopRadio();
+                    }}
+                  >
                     <summary>
                       Recovered transmissions · {me.nests?.length ?? 0}/6
                     </summary>
                     {me.nests?.map((i) => (
-                      <p key={i}>{reports[i]}</p>
+                      <p key={i}>
+                        {reports[i]}
+                        {replay(i)}
+                      </p>
                     ))}
                     <p>
                       In free exploration follow the side bridges to recover six

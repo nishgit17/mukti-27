@@ -220,6 +220,7 @@ test("server preserves the planet through reloads, replays and a first kill", ()
   equal(save.pos.fight?.wave, 2);
   equal(save.pos.fight?.finale, false);
   send([], "home");
+  deepStrictEqual(save.pos.safe, save.me.nests);
   send([]);
   equal(save.pos.safe?.length, 6);
 });

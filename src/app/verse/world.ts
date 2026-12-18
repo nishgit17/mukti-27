@@ -48,6 +48,7 @@ export function world(canvas: HTMLCanvasElement) {
   sun.shadow.normalBias = 0.024;
   sun.shadow.bias = -0.0002;
   const { rocks, moon } = landscape(scene, mat);
+  const rockCount = rocks.count;
   const summit = new T.Mesh(new T.IcosahedronGeometry(1, 5), mat.stone);
   summit.position.set(0, 3, 24);
   summit.scale.set(8, 18, 9);
@@ -74,7 +75,7 @@ export function world(canvas: HTMLCanvasElement) {
   ctx.fillRect(0, 0, 64, 64);
   landing(scene, mat, glowMap);
   const traffic = orbitalTraffic(scene, mat);
-  const outskirts = frontier(scene, mat);
+  const outskirts = frontier(scene, mat, glowMap);
   const { pilot, dispose: disposePilots } = pilotFactory(scene, mat);
   const vapor = new T.Group();
   scene.add(vapor);
@@ -232,11 +233,11 @@ export function world(canvas: HTMLCanvasElement) {
         c = Math.cos(heading),
         traversal = p.trial && !hive;
       const offset = Math.min(camera.aspect * 0.69, 0.74),
-        back = traversal ? 5.3 : 4.18;
+        back = traversal ? 5.3 + Math.max(0, 0.85 - camera.aspect) * 4 : 4.18;
       const y = smooth.y * 0.72;
       camera.position.set(
         smooth.x + s * back + c * offset,
-        (traversal ? 3.55 : 2.14) + y + look,
+        (traversal ? 1.85 + 0.32 * back : 2.14) + y + look,
         smooth.z + c * back - s * offset,
       );
       camera.lookAt(
@@ -268,7 +269,7 @@ export function world(canvas: HTMLCanvasElement) {
       }
     }
     const region = sector(p.x, p.z),
-      outer = Math.hypot(p.x, p.z) > 42 && !finale;
+      outer = (!!p.trial || Math.hypot(p.x, p.z) > 42) && !finale;
     const free = finale ? Math.min(1, ending / 8) : state.me.freed ? 1 : 0;
     const storm =
       !reduced && outer && !state.me.nests?.includes(region)
@@ -288,6 +289,11 @@ export function world(canvas: HTMLCanvasElement) {
       .convertLinearToSRGB()
       .multiplyScalar(1.3);
     sky.material.uniforms.storm.value = storm;
+    const orchard = outer && region === 1,
+      ashfall = outer && region === 4;
+    hemi.color.set(orchard ? 0x4fbeff : ashfall ? 0xff9766 : 0xb9d7ff);
+    rim.color.set(orchard ? 0x4daaff : ashfall ? 0xe48464 : 0x83cfff);
+    sun.color.set(orchard ? 0x9adaff : ashfall ? 0xff8954 : 0xffd7aa);
     hemi.intensity = 1.12 + storm * 2 + free * 0.85;
     if (!sun.shadow.autoUpdate && t - shadowTime > 0.08) {
       sun.shadow.needsUpdate = true;
@@ -296,7 +302,7 @@ export function world(canvas: HTMLCanvasElement) {
     sun.position.copy(hero.body.position);
     sun.target.position.copy(sun.position);
     sun.position.add(projected.set(-15, 18, -24));
-    sun.intensity = 3.85 + free * 1.2;
+    sun.intensity = (orchard ? 1.74 : 3.85) + free * 1.2;
     outskirts(p, state.me, reduced ? 0 : t, ending);
     sky.position.copy(camera.position);
     moon.position.copy(camera.position).add(projected.set(-173, 63, 152));
@@ -376,7 +382,7 @@ export function world(canvas: HTMLCanvasElement) {
     quality(low: boolean) {
       renderer.shadowMap.enabled = true;
       sun.shadow.autoUpdate = !low;
-      rocks.visible = true;
+      rocks.count = low ? Math.ceil(rockCount / 2) : rockCount;
       vapor.visible = !low;
       density = low ? 0.8 : Math.min(devicePixelRatio, 1.45);
       resize();

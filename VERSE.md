@@ -20,7 +20,9 @@ Rewards offers a preview of the MUKTI ’27 shirt. Equipping it costs 350 shards
 
 The game builds its 3D geometry, astronomical projection, joint animation and sound effects in code. The black hole uses original generated artwork in public/verse/eclipse.webp. The scans and lighting in public/verse are from Poly Haven under [CC0](https://polyhaven.com/license). These include [Rock Face 03](https://polyhaven.com/a/rock_face_03) and [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) with diffuse, normal and roughness maps, [Fabric Pattern 07](https://polyhaven.com/a/fabric_pattern_07) normal and roughness maps and the [Moonless Golf](https://polyhaven.com/a/moonless_golf) HDR environment. The on-demand wearable in `public/mukti/suit.glb` is a simplified copy of the project owner’s supplied MUKTI shirt with compressed textures. The character and creatures are original designs. Sound starts muted. The speaker enables effects, filtered wind and a looping Web Audio synth adaptation of bars 1–7 of J. S. Bach’s Prelude in C major, BWV 846 (public-domain Bach-Gesellschaft Ausgabe, volume XIV, 1866). Playback rate responds to combat phases. Hidden tabs suspend audio.
 
-Controls offers adaptive, performance and quality resolution. Region detail is culled by distance and sector. Vesper’s scene is constructed on first entry and cached for rematches. Asset resources are released on route exit.
+Select **Play transmission** on a completed route or in **Atlas → Recovered transmissions** to hear the crew reports. This control uses an installed English voice when the browser exposes one. The text is always available. Playback stops on exit or when switching tabs.
+
+Controls offers adaptive, performance and quality resolution. Performance mode halves the rock instances, lowers the shadow update rate and hides the extra vapour layer. Region detail is culled by distance and sector. Vesper’s scene is constructed on first entry and cached for rematches. Asset resources are released on route exit.
 
 ## Simulation tests
 

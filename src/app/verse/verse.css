@@ -967,7 +967,7 @@
 .verse .v-keys {
   font-size: 10px;
 }
-.verse:has(.v-end) :is(.v-roll, .v-sprint, .v-jump, .v-pad) {
+.verse:has(.v-end) :is(.v-roll, .v-sprint, .v-jump, .v-pad, .v-endurance) {
   display: none;
 }
 
@@ -1118,6 +1118,33 @@
     font-size: 11px;
   }
   .verse.v-hostile:not(.expedition) .v-objective {
+    display: none;
+  }
+}
+
+.verse .v-radio {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  margin: 3px 0;
+  font-size: 13px;
+  color: var(--mint);
+}
+.verse .v-end .v-radio {
+  margin-inline: auto;
+}
+.v-debrief {
+  font: 12px "Space Mono";
+  color: #ffdc99;
+  margin: 10px 0;
+}
+.verse .v-route {
+  max-width: calc(100vw - 90px);
+  white-space: normal;
+}
+@media (max-height: 530px) {
+  .verse.expedition:has(.v-end) .v-promote {
     display: none;
   }
 }
