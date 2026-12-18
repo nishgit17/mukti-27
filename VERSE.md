@@ -4,15 +4,23 @@ Run `npm ci` and `npm run dev`. Open `/#showdown` and click the black hole, or g
 
 Move with WASD or touch, drag to rotate the camera, jump with Space or the touch arrow, and press E or tap the prompt to interact. The compass offers guided travel. On Sky Circuit jump at each pause. Free movement requires timing the jumps yourself. Collect the first crystal, finish the six island missions and return to the central sphere. The individual final challenge and the community health bar are separate.
 
-## Boss Rush
+## Hunt Vesper
 
-Open Boss Rush at the Nexus or from any island. Move with WASD, arrows or the touch stick. Collect cyan cores to expose the Creator, jump the orange shockwaves and leave red circles before they detonate. Hold F or Fire to shoot. Tap the wave counter to pause or leave. Each wave restores one heart and grants 20 shards plus 60–150 XP. There is no final wave. The best cleared wave survives retries.
+Start from the crossed blades. Strafe with WASD or the touch stick. Drag the viewfinder onto the cyan weak point. Hold F or Fire to shoot, release to recharge, press E or Strike within eight metres for melee. Shift sprints, C walks and Q dodges. Jump the sweep with Space. An evasion in the final ten ticks of a sweep, cleaver or starfall gives a short counter window. Strike from any distance or shoot while it lasts. Gravity wells and heart ruptures require crossing the marked boundary. Avoid two attacks in each phase to break the armour. Tap Vesper’s name to pause. The kill clock stops at the final hit. Choose Descend further after victory for a faster rematch.
 
-Open Rewards to preview the MUKTI ’27 shirt from both sides. Equipping costs 350 shards once. The wearable in `public/mukti/suit.glb` is a simplified copy of the supplied MUKTI shirt with compressed textures, loaded on demand.
+## Field missions and records
 
-Share a completed mission from its result screen, or the best wave from Pilot. Clearing wave three unlocks a gold card. Players can download a 1080 × 1350 PNG or initiate sharing themselves. On desktop, Share copies a caption when the native share sheet is unavailable. The cards are for social use and are generated on the client.
+The compass opens Atlas. Pick a route for direct deployment, or follow bridges on foot and look for side paths beyond the six original islands. Two distinct course wins open Ashfall and three open The Throat. Six hidden echoes unlock Ghost Frequency. The original terminals remain as optional challenges. A first route clear unlocks the lance and three unlock a shield that restores hull on counters. Scores depend on remaining time and integrity. The crash site also rewards oxygen conservation. Daily credit is shared with the corresponding island and rolls over at midnight IST.
 
-Sound starts muted. The speaker enables movement and combat effects and a looping Web Audio synth rendering of bars 1–7 of J. S. Bach’s Prelude in C major, BWV 846 (Bach-Gesellschaft Ausgabe, volume XIV, 1866). The game suspends audio while the tab is hidden.
+Pilot shows the last eight results, titles, course records and grade. Grades E through SSS require 0, 1, 2, 3, 5, 7, 9 and 12 marks. Each route gives one mark. A kill gives two. Finding every echo, a 6,000-point combat score and reaching depth three each give one more. Rankings includes XP, teams, colleges, highest combat score, sum of personal course bests and fastest kill. Timing uses active simulation ticks. The server validates the input stream and elapsed credit, not a client-provided score. This does not prevent scripted inputs or multiple identities.
+
+Rewards offers a preview of the MUKTI ’27 shirt. Equipping it costs 350 shards once. After a win, download a 1080 × 1350 PNG or initiate sharing. Desktop can copy a caption if native sharing is unavailable. The client-generated cards are for social use. Depth three unlocks the gold frame.
+
+## Art, audio and performance
+
+All new geometry, combat animations, sky shaders, Vesper, terrain, weather and sound effects are procedural. The on-demand wearable in `public/mukti/suit.glb` is a simplified copy of the project owner’s supplied MUKTI shirt with compressed textures. No external game characters, game assets or sound recordings are included. Sound starts muted. The speaker enables effects, filtered wind and a looping Web Audio synth adaptation of bars 1–7 of J. S. Bach’s Prelude in C major, BWV 846 (public-domain Bach-Gesellschaft Ausgabe, volume XIV, 1866). Playback rate responds to combat phases. Hidden tabs suspend audio.
+
+Controls offers adaptive, performance and quality resolution. Region detail is culled by distance and sector. Vesper’s scene is constructed on first entry and cached for rematches. Asset resources are released on route exit.
 
 ## Simulation tests
 

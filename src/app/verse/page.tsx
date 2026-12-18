@@ -28,7 +28,24 @@ import {
 import { controller } from "./controller";
 import { Snapshot, stations, gems, bossHP, title, level, loot } from "./game";
 import "./verse.css";
-import { Fight,required,attacks,windup,Strike,Sprint,rating } from "./arena";
+import {
+  Fight,
+  required,
+  attacks,
+  windup,
+  Strike,
+  Sprint,
+  rating,
+} from "./arena";
+import {
+  Trial,
+  grade,
+  honors,
+  score,
+  sectors,
+  timeLeft,
+  unlocked,
+} from "./routes";
 import { ShareCard } from "./share";
 
 type Panel =
@@ -53,6 +70,9 @@ export default function Verse() {
   const ctrl = useRef<ReturnType<typeof controller>>();
   const [data, setData] = useState<Snapshot>();
   const [sound, setSound] = useState(false);
+  const [award, setAward] = useState("");
+  const lastRank = useRef("");
+  const [run, setRun] = useState<Trial>();
   const [fight, setFight] = useState<Fight>();
   const [ui, setUI] = useState({ near: -1, goal: -1, fps: 0, low: false });
   const [panel, setPanel] = useState<Panel>("");
@@ -64,6 +84,16 @@ export default function Verse() {
   const toast = useRef(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const me = data?.me;
+  const rank = me ? grade(me) : "";
+  useEffect(() => {
+    if (!rank) return;
+    const prev = lastRank.current;
+    lastRank.current = rank;
+    if (!prev || prev === rank) return;
+    setAward(rank);
+    const id = setTimeout(() => setAward(""), 3100);
+    return () => clearTimeout(id);
+  }, [rank]);
   function notify(text: string) {
     setNotice(text);
     clearTimeout(toast.current);
@@ -101,8 +131,9 @@ export default function Verse() {
         notify,
         interact,
         setFight,
+        setRun,
       );
-      ctrl.current.quality(localStorage.getItem("verseQuality")??"auto");
+      ctrl.current.quality(localStorage.getItem("verseQuality") ?? "auto");
     } catch (e) {
       console.error(e);
       setError(true);
@@ -160,7 +191,7 @@ export default function Verse() {
     <main
       className={
         "verse" +
-        (fight ? " battling" : "") +
+        (fight ? " battling" : run ? " expedition" : "") +
         (panel === "Preview" ? " previewing" : "")
       }
     >
@@ -213,36 +244,257 @@ export default function Verse() {
               {me.shards}
             </div>
             <button className="v-level" onClick={() => open("Pilot")}>
-              LV {level(me.xp)} <small>{me.xp} XP</small>
+              {grade(me)} · LV {level(me.xp)} <small>{me.xp} XP</small>
               <i style={{ width: (me.xp % 100) + "%" }} />
             </button>
           </header>
-          {fight ? <>
-          <div className="v-duel">
-           <button onClick={()=>open("Arena")}>VESPER <span> / {["THE WARDEN","THE HUNGER","THE LAST SUN"][fight.phase]} · {fight.wave}  Ⅱ</span></button>
-           <div className="v-bar"><i style={{width:(100-100*fight.hits/required(fight.wave))+"%"}}/></div>
-          </div>
-          {fight.tick<0?<div className="v-scene"><small>THE SUNKEN CATHEDRAL / {String(fight.wave).padStart(2,"0")}</small><b>VESPER</b></div>
-          : !fight.death&&fight.health>0&&<div className={"v-warn"+(fight.charge?" hot":"")}>
-          {fight.enrage?"PHASE 0"+(fight.phase+1):fight.counter?"COUNTER NOW · E / F":fight.charge?attacks[fight.attack][0]:"Aim for the cyan ring"}
-          <small>{fight.charge?attacks[fight.attack][1]:fight.counter?"Strike from any distance":"Drag to aim · F shoot · E strike"}</small>
-          {fight.charge>0&&<i style={{width:100*(1-fight.charge/windup(fight))+"%"}}/>}</div>}
-          {fight.hurt>8&&<div className="v-damage"/>}
-          {fight.health>0&&!fight.death&&<>
-          <div className="v-vitals">{[["Hull",fight.health],["Stamina",data.pos.stamina??100],[fight.lance?"Lance":"Pulse",fight.energy]].map(([name,n])=><div key={name}><span>{name}</span><div className="v-bar"><i style={{width:name==="Stamina"?"var(--stamina)":n+"%"}}/></div></div>)}</div>
-          <button className="v-fire" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);ctrl.current?.fire(true)}} onLostPointerCapture={()=>ctrl.current?.fire(false)}>Fire</button>
-          <button className="v-strike" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);ctrl.current?.hold(Strike,true)}} onLostPointerCapture={()=>ctrl.current?.hold(Strike,false)}>Strike</button></>}
-          {(fight.health===0||fight.death>=95)&&!panel&&<div className="v-end">
-          <small>DEPTH {fight.wave} / {(fight.tick/30).toFixed(1)} s</small>
-          <h2>{fight.health?"VESPER FALLS":"SIGNAL LOST"}</h2>
-          <p>{fight.health?rating(fight)+" points · "+fight.evades+" perfect dodges":attacks[fight.attack][0]+" · "+attacks[fight.attack][1]}</p>
-          <p>{Math.round(fight.accurate*100/Math.max(1,fight.shots))}% accuracy · {fight.critical} weak hits</p>
-          <button className="v-action" onClick={()=>send(fight.health?"deeper":"fight")}>{fight.health?"Descend further":"Retry"}</button>
-          <button className="v-action" onClick={()=>send("home")}>Nexus</button>
-          <ShareCard me={me}/></div>}
-          </>:<button className="v-battle" onClick={()=>open("Arena")}><Swords size={18}/> Hunt Vesper</button>}
-          <button className="v-roll" onPointerDown={()=>ctrl.current?.dodge()}>Dodge</button>
-          <button className="v-sprint" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);ctrl.current?.hold(Sprint,true)}} onLostPointerCapture={()=>ctrl.current?.hold(Sprint,false)}>Sprint</button>
+          {award && (
+            <div className="v-promote">
+              RANK UP <b>{award}</b>
+            </div>
+          )}
+          {run && (
+            <>
+              <button className="v-route" onClick={() => open("Atlas")}>
+                <small>
+                  0{run.id + 1} / {sectors[run.id][0]} · Ⅱ
+                </small>
+                <b>{sectors[run.id][1]}</b>
+                <span>
+                  {timeLeft(run).toFixed(1)} s · {"◆".repeat(run.health)}{" "}
+                  {(run.id === 0 || run.id === 3) &&
+                    " · " +
+                      run.cells.toString(2).replace(/0/g, "").length +
+                      "/3"}{" "}
+                  {run.id === 3 && " · O₂ " + Math.ceil(run.air) + "%"}
+                </span>
+              </button>
+              {run.tick < 0 && (
+                <div className="v-scene">
+                  <small>{sectors[run.id][2]}</small>
+                  <b>{Math.ceil(-run.tick / 30)}</b>
+                </div>
+              )}
+              {run.alert > 15 && <div className="v-damage" />}
+              {!!run.status && !panel && (
+                <div className="v-end">
+                  <small>
+                    {sectors[run.id][0]} / {(run.tick / 30).toFixed(2)} s
+                  </small>
+                  <h2>{run.status === 1 ? score(run) + " PTS" : run.reason}</h2>
+                  <p>
+                    {run.status === 1 ? sectors[run.id][3] : sectors[run.id][2]}
+                  </p>
+                  {run.id === 6 && run.status === 1 && (
+                    <p>
+                      The signal turns into a human voice. The crew made it
+                      home.
+                    </p>
+                  )}
+                  <button
+                    className="v-action"
+                    onClick={() => send("trial", String(run.id))}
+                  >
+                    Retry
+                  </button>
+                  <button className="v-action" onClick={() => open("Atlas")}>
+                    Atlas
+                  </button>
+                  <button className="v-action" onClick={() => send("home")}>
+                    Nexus
+                  </button>
+                  {run.status === 1 && !!me.trials?.[run.id] && (
+                    <ShareCard
+                      me={me}
+                      route={sectors[run.id][0] + " · " + score(run)}
+                    />
+                  )}
+                </div>
+              )}
+            </>
+          )}
+          {fight ? (
+            <>
+              <div className="v-duel">
+                <button onClick={() => open("Arena")}>
+                  VESPER{" "}
+                  <span>
+                    {" "}
+                    /{" "}
+                    {
+                      ["THE WARDEN", "THE HUNGER", "THE LAST SUN"][fight.phase]
+                    }{" "}
+                    · {fight.wave} Ⅱ
+                  </span>
+                </button>
+                <div className="v-bar">
+                  <i
+                    style={{
+                      width:
+                        100 - (100 * fight.hits) / required(fight.wave) + "%",
+                    }}
+                  />
+                </div>
+                {!fight.death && fight.health > 0 && (
+                  <small>
+                    {fight.breaks >= 2
+                      ? "ARMOUR BROKEN"
+                      : "EVADE TO BREAK ARMOUR · " +
+                        (fight.breaks ?? 0) +
+                        " / 2"}
+                  </small>
+                )}
+              </div>
+              {fight.tick < 0 ? (
+                <div className="v-scene">
+                  <small>
+                    THE SUNKEN CATHEDRAL / {String(fight.wave).padStart(2, "0")}
+                  </small>
+                  <b>VESPER</b>
+                </div>
+              ) : (
+                !fight.death &&
+                fight.health > 0 && (
+                  <div className={"v-warn" + (fight.charge ? " hot" : "")}>
+                    {fight.enrage
+                      ? "PHASE 0" + (fight.phase + 1)
+                      : fight.counter
+                        ? "COUNTER NOW · E / F"
+                        : fight.charge
+                          ? attacks[fight.attack][0]
+                          : fight.breaks < 2 &&
+                              fight.hits >=
+                                Math.ceil(
+                                  (required(fight.wave) * (fight.phase + 1)) /
+                                    3,
+                                ) -
+                                  1
+                            ? "Armour locked"
+                            : "Aim for the cyan ring"}
+                    <small>
+                      {fight.charge
+                        ? attacks[fight.attack][1]
+                        : fight.counter
+                          ? "Strike from any distance"
+                          : "Drag to aim · F shoot · E strike"}
+                    </small>
+                    {fight.charge > 0 && (
+                      <i
+                        style={{
+                          width: 100 * (1 - fight.charge / windup(fight)) + "%",
+                        }}
+                      />
+                    )}
+                  </div>
+                )
+              )}
+              {fight.hurt > 8 && <div className="v-damage" />}
+              {fight.health > 0 && !fight.death && (
+                <>
+                  <div className="v-vitals">
+                    {[
+                      ["Hull", fight.health],
+                      ["Stamina", data.pos.stamina ?? 100],
+                      [fight.lance ? "Lance" : "Pulse", fight.energy],
+                    ].map(([name, n]) => (
+                      <div key={name}>
+                        <span>{name}</span>
+                        <div className="v-bar">
+                          <i
+                            style={{
+                              width:
+                                name === "Stamina" ? "var(--stamina)" : n + "%",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    className="v-fire"
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      ctrl.current?.fire(true);
+                    }}
+                    onLostPointerCapture={() => ctrl.current?.fire(false)}
+                  >
+                    Fire
+                  </button>
+                  <button
+                    className="v-strike"
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      ctrl.current?.hold(Strike, true);
+                    }}
+                    onLostPointerCapture={() =>
+                      ctrl.current?.hold(Strike, false)
+                    }
+                  >
+                    Strike
+                  </button>
+                </>
+              )}
+              {(fight.health === 0 || fight.death >= 95) && !panel && (
+                <div className="v-end">
+                  <small>
+                    DEPTH {fight.wave} / {(fight.tick / 30).toFixed(1)} s
+                  </small>
+                  <h2>{fight.health ? "VESPER FALLS" : "SIGNAL LOST"}</h2>
+                  <p>
+                    {fight.health
+                      ? rating(fight) +
+                        " points · " +
+                        fight.evades +
+                        " perfect dodges"
+                      : attacks[fight.attack][0] +
+                        " · " +
+                        attacks[fight.attack][1]}
+                  </p>
+                  <p>
+                    {Math.round(
+                      (fight.accurate * 100) / Math.max(1, fight.shots),
+                    )}
+                    % accuracy · {fight.critical} weak hits
+                  </p>
+                  <button
+                    className="v-action"
+                    onClick={() => send(fight.health ? "deeper" : "fight")}
+                  >
+                    {fight.health ? "Descend further" : "Retry"}
+                  </button>
+                  <button className="v-action" onClick={() => send("home")}>
+                    Nexus
+                  </button>
+                  <ShareCard me={me} />
+                </div>
+              )}
+            </>
+          ) : (
+            <button className="v-battle" onClick={() => open("Arena")}>
+              <Swords size={18} /> Hunt Vesper
+            </button>
+          )}
+          {!fight && (
+            <div className="v-endurance" aria-label="Stamina">
+              <i />
+            </div>
+          )}
+          <button
+            className="v-roll"
+            onPointerDown={() => ctrl.current?.dodge()}
+          >
+            Dodge
+          </button>
+          <button
+            className="v-sprint"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              ctrl.current?.hold(Sprint, true);
+            }}
+            onLostPointerCapture={() => ctrl.current?.hold(Sprint, false)}
+          >
+            Sprint
+          </button>
           <button className="v-objective" onClick={() => open("Atlas")}>
             <small>
               <MapPin size={13} />{" "}
@@ -334,7 +586,7 @@ export default function Verse() {
           >
             <ArrowUp />
           </button>
-          {s && !fight && (
+          {s && !fight && !run && (
             <button className="v-use" onClick={() => interact(i)}>
               E · {s.name}
             </button>
@@ -378,10 +630,29 @@ export default function Verse() {
               {panel === "Arena" && (
                 <>
                   <h1>Hunt Vesper</h1>
-                 <p>The last transmission came from inside its ribs. Bring it back.</p>
-                 <p>Move with WASD or the stick. Drag to aim at the cyan weak point. Hold F or Fire for a burst. Release to recharge. Press E to strike within the inner ring.</p>
-                 <p>Jump sweeps with Space. Sprint with Shift. Dodge with Q just before impact to counter with E at any range. Tap the boss name to pause.</p>
-                 <p className="v-highlight">Best depth · {me.record??0} / {me.kills??0} kills · Gold card at depth 3</p>
+                  <p>
+                    The last transmission came from inside its ribs. Bring it
+                    back.
+                  </p>
+                  <p>
+                    Move with WASD or the stick. Drag to aim at the cyan weak
+                    point. Hold F or Fire for a burst. Release to recharge.
+                    Press E to strike within the inner ring.
+                  </p>
+                  <p>
+                    Avoid two attacks per phase to break its armour. Gravity
+                    wells and heart ruptures require moving to the safe side of
+                    the ring.
+                  </p>
+                  <p>
+                    Jump sweeps with Space. Sprint with Shift. Dodge with Q just
+                    before impact to counter with E at any range. Tap the boss
+                    name to pause.
+                  </p>
+                  <p className="v-highlight">
+                    Best depth · {me.record ?? 0} / {me.kills ?? 0} kills · Gold
+                    card at depth 3
+                  </p>
                   <button
                     className="v-action"
                     onClick={() => {
@@ -407,7 +678,45 @@ export default function Verse() {
               )}
               {panel === "Atlas" && (
                 <>
-                  <h1>World map</h1>
+                  <h1>Field missions</h1>
+                  {run && (
+                    <button className="v-action" onClick={() => open("")}>
+                      Resume
+                    </button>
+                  )}
+                  <p>
+                    Choose a drop point. Clear one route to unlock the lance.
+                    Free exploration beyond each island leads to six lost
+                    echoes.
+                  </p>
+                  {sectors.map(([name, task, hint], id) =>
+                    id === 6 && !unlocked(me, 6) ? null : (
+                      <button
+                        key={id}
+                        className="v-row"
+                        disabled={!unlocked(me, id)}
+                        onClick={() => {
+                          send("trial", String(id));
+                          open("");
+                        }}
+                      >
+                        <div>
+                          <b>
+                            0{id + 1} / {name}
+                          </b>
+                          <div>{hint}</div>
+                        </div>
+                        <span>
+                          {!unlocked(me, id)
+                            ? "Clear " + (id - 2)
+                            : me.trials?.[id]
+                              ? me.trials[id] + " pts"
+                              : task}
+                        </span>
+                      </button>
+                    ),
+                  )}
+                  <h1>Free exploration</h1>
                   <p>
                     Select a destination to navigate. Jump manually on Sky
                     Circuit.
@@ -421,7 +730,9 @@ export default function Verse() {
                     <button
                       className="v-row"
                       key={a.name}
-                      onClick={() => travel(j)}
+                      onClick={() => {
+                        travel(j);
+                      }}
                     >
                       <i style={{ background: a.color }} />
                       {a.name}
@@ -445,12 +756,29 @@ export default function Verse() {
               {panel === "Controls" && (
                 <>
                   <h1>Restore the Nexus</h1>
-<p>Hold C to walk, Shift to sprint and Q to dodge.</p>
-<label>Graphics <select style={{background:"#241941",padding:8}} defaultValue={localStorage.getItem("verseQuality")??"auto"} onChange={e=>{localStorage.setItem("verseQuality",e.target.value);ctrl.current?.quality(e.target.value)}}><option value="auto">Adaptive</option><option value="low">Performance</option><option value="high">Quality</option></select> · {ui.fps} FPS</label>
+                  <p>Hold C to walk, Shift to sprint and Q to dodge.</p>
+                  <label>
+                    Graphics{" "}
+                    <select
+                      style={{ background: "#241941", padding: 8 }}
+                      defaultValue={
+                        localStorage.getItem("verseQuality") ?? "auto"
+                      }
+                      onChange={(e) => {
+                        localStorage.setItem("verseQuality", e.target.value);
+                        ctrl.current?.quality(e.target.value);
+                      }}
+                    >
+                      <option value="auto">Adaptive</option>
+                      <option value="low">Performance</option>
+                      <option value="high">Quality</option>
+                    </select>{" "}
+                    · {ui.fps} FPS
+                  </label>
                   <p>
-                    Hunt Vesper anytime. See your Pilot panel to share a
-                    result. Tap the speaker icon for sound effects and a synth
-                    loop of Bach’s Prelude in C, BWV 846.
+                    Hunt Vesper anytime. See your Pilot panel to share a result.
+                    Tap the speaker icon for sound effects and a synth loop of
+                    Bach’s Prelude in C, BWV 846.
                   </p>
                   <p>
                     Cross the six bridges and solve each island’s challenge.
@@ -483,7 +811,38 @@ export default function Verse() {
               )}
               {panel === "Pilot" && (
                 <>
-                  <h1>{title(me.xp)}</h1>
+                  <h1>
+                    {grade(me)} / {honors(me).at(-1) ?? title(me.xp)}
+                  </h1>
+                  <p>
+                    {honors(me).join(" · ") ||
+                      "Finish a route or defeat Vesper to earn a title."}
+                  </p>
+                  <p>
+                    Ranks E → D → C → B → A → S → SS → SSS. Clear all routes,
+                    find all echoes, score 6,000 in combat and defeat Vesper at
+                    depth three for SSS.
+                  </p>
+                  <p>
+                    Echoes {me.relics?.length ?? 0}/6 · Vesper kills{" "}
+                    {me.kills ?? 0} · Best combat {me.killScore ?? 0}
+                  </p>
+                  {me.times?.map((n, k) =>
+                    n ? (
+                      <div key={k}>
+                        {sectors[k][0]} · {(n / 30).toFixed(2)} s ·{" "}
+                        {me.trials?.[k]} pts
+                      </div>
+                    ) : null,
+                  )}
+                  {!!me.history?.length && (
+                    <details>
+                      <summary>Recent attempts</summary>
+                      {me.history.map((line, k) => (
+                        <p key={k}>{line}</p>
+                      ))}
+                    </details>
+                  )}
                   <ShareCard me={me} />
                   <p>
                     Level {level(me.xp)} · {me.xp} XP · Rank #{data.rank}
@@ -498,7 +857,7 @@ export default function Verse() {
                       ["Crystals", me.gems.length + "/" + gems.length],
                       ["Streak", me.streak + " days"],
                       ["Falls", me.falls],
-                      ["Best wave", me.record ?? 0],
+                      ["Best depth", me.record ?? 0],
                       [
                         "Best decode",
                         me.best ? (me.best / 1000).toFixed(1) + "s" : "—",
@@ -558,7 +917,14 @@ export default function Verse() {
                     #{data.rank} · {me.name} · {me.xp} XP
                   </p>
                   <div className="v-tabs">
-                    {["Pilots", "Teams", "Colleges"].map((a, j) => (
+                    {[
+                      "Pilots",
+                      "Teams",
+                      "Colleges",
+                      "Vesper",
+                      "Routes",
+                      "Fastest kill",
+                    ].map((a, j) => (
                       <button
                         className={j === board ? "sel" : ""}
                         key={j}
@@ -568,18 +934,28 @@ export default function Verse() {
                       </button>
                     ))}
                   </div>
-                  {(board === 0
-                    ? data.top.map((a) => [a.name, a.xp])
-                    : board === 1
-                      ? data.teams
-                      : data.colleges
+                  {(board >= 3
+                    ? (data.events?.[board - 3] ?? [])
+                    : board === 0
+                      ? data.top.map((a) => [a.name, a.xp])
+                      : board === 1
+                        ? data.teams
+                        : data.colleges
                   ).map(([name, xp], j) => (
                     <div className="v-row" key={j}>
                       #{j + 1} {name}
-                      <span>{xp} XP</span>
+                      <span>
+                        {board === 5
+                          ? (Number(xp) / 30).toFixed(2) + " s"
+                          : xp + (board > 2 ? " pts" : " XP")}
+                      </span>
                     </div>
                   ))}
+                  {board >= 3 && !data.events?.[board - 3]?.length && (
+                    <p>Set the first record.</p>
+                  )}
                   {board > 0 &&
+                    board < 3 &&
                     !(board === 1 ? data.teams : data.colleges).length && (
                       <p>
                         Add a team or college in your pilot profile to start a
@@ -599,6 +975,16 @@ export default function Verse() {
               {panel === "Rewards" && (
                 <>
                   <h1>Suit locker</h1>
+                  <p>
+                    {me.trials?.some(Boolean)
+                      ? "Lance fitted · Double damage per shot"
+                      : "Clear one field mission to fit the lance."}
+                  </p>
+                  <p>
+                    {(me.trials?.filter(Boolean).length ?? 0) >= 3
+                      ? "Kinetic shield online · Perfect counters restore hull"
+                      : "Clear three routes to unlock the kinetic shield."}
+                  </p>
                   <button
                     className="v-action"
                     onClick={() => {
@@ -695,6 +1081,18 @@ export default function Verse() {
               {panel === "Mission" && s && (
                 <>
                   <h1>{s.name}</h1>
+                  {i < 6 && (
+                    <button
+                      className="v-action"
+                      disabled={!unlocked(me, i)}
+                      onClick={() => {
+                        send("trial", String(i));
+                        open("");
+                      }}
+                    >
+                      Deploy · {sectors[i][0]}
+                    </button>
+                  )}
                   {cleared ? (
                     <>
                       <ShareCard me={me} mission={i} />

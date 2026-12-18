@@ -1,4 +1,5 @@
-import { battle,Dodge,Sprint,Walk, type Fight } from "./arena";
+import { type Trial, advance, terrain } from "./routes";
+import { battle, Dodge, Sprint, Walk, type Fight } from "./arena";
 // World units are metres. The client and server run the same fixed-step simulation.
 export const stations = [
   {
@@ -83,7 +84,9 @@ export const distance = (
   b: { x: number; z: number },
 ) => Math.hypot(a.x - b.x, a.z - b.z);
 export function ground(x: number, z: number) {
-  if (Math.hypot(x, z) < 12) return true;
+  const d = Math.hypot(x, z);
+  if (d < 12) return true;
+  if (d > 38 && terrain(x, z)) return true;
   return stations.some((s, i) => {
     if (distance({ x, z }, s) < 8) return true;
     const along = (x * s.x + z * s.z) / 34;
@@ -96,38 +99,67 @@ export function ground(x: number, z: number) {
   });
 }
 export const spawn = () => ({ x: 0, y: 0, z: 7, vy: 0 });
-export type Body = ReturnType<typeof spawn> & { fight?: Fight;stamina?:number;roll?:number;lock?:number;run?:boolean;dashX?:number;dashZ?:number;land?:number };
-export type Input = [number, number, number,number?,number?];
+export type Body = ReturnType<typeof spawn> & {
+  fight?: Fight;
+  trial?: Trial;
+  stamina?: number;
+  roll?: number;
+  lock?: number;
+  run?: boolean;
+  dashX?: number;
+  dashZ?: number;
+  land?: number;
+};
+export type Input = [number, number, number, number?, number?];
 export const hz = 30;
-export function step(p: Body, [x,z,flags,ax=0,ay=0]: Input) {
- const f=p.fight;
- if(f?.health===0||f&&f.death>=95)return false;
- if(f&&(f.tick<0||f.death)){battle(p,0,ax,ay);return false}
- let stamina=p.stamina??100;
- const len=Math.hypot(x,z);
- if(p.roll)p.roll--;
- if(p.lock)p.lock--;
- if(p.land)p.land--;
- if(flags&Dodge&&!p.lock&&stamina>=28){
-   p.roll=10;p.lock=21;stamina-=28;
-   p.dashX=len?x/len:Math.sin(Math.atan2(p.x,p.z));
-   p.dashZ=len?z/len:Math.cos(Math.atan2(p.x,p.z));
- }
- p.run=!!(flags&Sprint)&&len>0&&stamina>1&&!p.roll;
- p.stamina=Math.max(0,Math.min(100,stamina+(p.run?-1.12:p.lock?0:.72)));
- const speed=(flags&Walk?3:p.run?12:f?7:8)/hz/Math.max(100,len);
- if(flags&1&&p.y===0&&!p.vy&&!p.roll)p.vy=8;
- p.x+=p.roll?p.dashX!*.51:x*speed;
- p.z+=p.roll?p.dashZ!*.51:z*speed;
- if(f)battle(p,flags,ax,ay);
- p.vy-=20/hz;
- const y=p.y+p.vy/hz;
- if(y<=0&&p.y>=0&&(f||ground(p.x,p.z))){
-   if(p.vy< -3)p.land=6;
-   p.y=p.vy=0;
- }else p.y=y;
- if(p.y< -4){Object.assign(p,spawn());p.roll=0;return true}
- return false;
+export function step(p: Body, [x, z, flags, ax = 0, ay = 0]: Input) {
+  const f = p.fight;
+  if (p.trial?.status) return false;
+  if (p.trial && p.trial.tick < 0) {
+    advance(p, false);
+    return false;
+  }
+  if (f?.health === 0 || (f && f.death >= 95)) return false;
+  if (f && (f.tick < 0 || f.death)) {
+    battle(p, 0, ax, ay);
+    return false;
+  }
+  let stamina = p.stamina ?? 100;
+  const len = Math.hypot(x, z);
+  if (p.roll) p.roll--;
+  if (p.lock) p.lock--;
+  if (p.land) p.land--;
+  if (flags & Dodge && !p.lock && stamina >= 28) {
+    p.roll = 10;
+    p.lock = 21;
+    stamina -= 28;
+    p.dashX = len ? x / len : Math.sin(Math.atan2(p.x, p.z));
+    p.dashZ = len ? z / len : Math.cos(Math.atan2(p.x, p.z));
+  }
+  p.run = !!(flags & Sprint) && len > 0 && stamina > 1 && !p.roll;
+  p.stamina = Math.max(
+    0,
+    Math.min(100, stamina + (p.run ? -1.12 : p.lock ? 0 : 0.72)),
+  );
+  const speed =
+    (flags & Walk ? 3 : p.run ? 12 : f ? 7 : 8) / hz / Math.max(100, len);
+  if (flags & 1 && p.y === 0 && !p.vy && !p.roll) p.vy = 8;
+  p.x += p.roll ? p.dashX! * 0.51 : x * speed;
+  p.z += p.roll ? p.dashZ! * 0.51 : z * speed;
+  if (f) battle(p, flags, ax, ay);
+  p.vy -= 20 / hz;
+  const y = p.y + p.vy / hz;
+  if (y <= 0 && p.y >= 0 && (f || ground(p.x, p.z))) {
+    if (p.vy < -3) p.land = 6;
+    p.y = p.vy = 0;
+  } else p.y = y;
+  if (p.trial) advance(p, p.y < -4);
+  if (p.y < -4) {
+    Object.assign(p, spawn());
+    p.roll = 0;
+    return true;
+  }
+  return false;
 }
 export const ranks = [
   "Script Kiddie",
@@ -159,7 +191,13 @@ export type Profile = {
   campus: string[];
   prizes: string[];
   record?: number;
-kills?:number; bestKill?:number; killScore?:number; trials?:number[]; history?:string[]; times?:number[]; relics?:number[];
+  kills?: number;
+  bestKill?: number;
+  killScore?: number;
+  trials?: number[];
+  history?: string[];
+  times?: number[];
+  relics?: number[];
   best: number;
   seconds: number;
   falls: number;
@@ -176,6 +214,7 @@ export type Snapshot = {
   rank: number;
   hp: number;
   online: (Entry & Body)[];
+  events: [string, number][][];
   teams: [string, number][];
   colleges: [string, number][];
   message?: string;

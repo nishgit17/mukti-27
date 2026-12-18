@@ -14,7 +14,10 @@ export function audio() {
   let context: AudioContext | undefined,
     noise: AudioBuffer,
     loop: AudioBufferSourceNode | undefined;
-  let enabled = false,current=0;
+  let enabled = false,
+    current = 0;
+  let wind: AudioBufferSourceNode | undefined;
+  let air: GainNode | undefined;
   function prepare(ctx: AudioContext) {
     const rate = 24000;
     noise = ctx.createBuffer(1, rate, rate);
@@ -51,6 +54,16 @@ export function audio() {
     loop.loop = true;
     loop.connect(ctx.destination);
     loop.start();
+    wind = ctx.createBufferSource();
+    wind.buffer = noise;
+    wind.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 320;
+    air = ctx.createGain();
+    air.gain.value = 0.055;
+    wind.connect(filter).connect(air).connect(ctx.destination);
+    wind.start();
   }
   function visibility() {
     if (document.hidden || !enabled) void context?.suspend();
@@ -58,10 +71,17 @@ export function audio() {
   }
   document.addEventListener("visibilitychange", visibility);
   return {
-phase(level:number){
- if(!context||!loop||level===current)return;
- current=level;loop.playbackRate.setTargetAtTime([1,1.18,1.34,1.5][level],context.currentTime,.8);
- },
+    phase(level: number, breeze = 0.055) {
+      if (air && context && Math.abs(air.gain.value - breeze) > 0.001)
+        air.gain.setTargetAtTime(breeze, context.currentTime, 0.22);
+      if (!context || !loop || level === current) return;
+      current = level;
+      loop.playbackRate.setTargetAtTime(
+        [1, 1.18, 1.34, 1.5][level],
+        context.currentTime,
+        0.8,
+      );
+    },
     toggle() {
       if (!context) {
         context = new AudioContext();
@@ -71,12 +91,15 @@ phase(level:number){
       visibility();
       return enabled;
     },
-    effect(kind: "jump" | "step" | "hit" | "shot" | "land" | "pickup"|"impact") {
+    effect(
+      kind: "jump" | "step" | "hit" | "shot" | "land" | "pickup" | "impact",
+    ) {
       if (!enabled || !context || document.hidden) return;
       const ctx = context,
         t = ctx.currentTime;
       const [start, end, length, volume] = {
-        impact:[1600,38,1,.95],step: [480, 100, 0.095, 0.19],
+        impact: [1600, 38, 1, 0.95],
+        step: [480, 100, 0.095, 0.19],
         land: [220, 60, 0.21, 0.55],
         jump: [240, 3500, 0.36, 0.13],
         shot: [3400, 240, 0.14, 0.12],
@@ -99,6 +122,7 @@ phase(level:number){
     },
     dispose() {
       document.removeEventListener("visibilitychange", visibility);
+      wind?.stop();
       loop?.stop();
       void context?.close();
     },

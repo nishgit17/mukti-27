@@ -17,3 +17,13 @@ Resume with step 1 in src/app/verse/arena.ts. Use the API as authority for award
 
 Steps 1 and 2 playable. Vesper has a dedicated lazily constructed scene with articulated horns, claws, telegraphs, ground warnings, camera, effects, impact noise and tempo changes to the existing Bach loop. The server replays fixed inputs including aim. Counters, melee, dodge, sprint, three phases, death, rematch depth and persistent records implemented. Local Chrome played the intro, strafing, shooting, jump, defeat and retry on desktop and narrow viewport. Adjusted camera distance and hand deformation after inspection. TypeScript and four combat tests passed including victory replay. Remaining risk areas include real mobile performance, balance and the absence of a full browser win test yet. Resume at step 3. Do not use the old Boss Rush instructions in VERSE.md until refreshed.
 
+
+## Frontier milestone
+
+Steps 3 and 4 implemented. The world now extends beyond each island to a 99 m gate with a separate echo spur. Seven contracts share fixed tick physics with the server. Towers were moved away from lanes after a visual review. Rank progression, a weapon and shield, per-course bests, history and three competition boards are in place. Existing challenge terminals can still be used. Eleven deterministic tests passed, including seven input-only course completions. Chrome verified relay, orchard, wreck, fall and retry views. TypeScript and focused Next lint passed. Resume at step 5 with end-to-end victory and reload, then review the leaderboard, tune and build. Production Postgres and physical phone performance remain untested. The tunnel is a covered rock passage on the ridge, not subterranean terrain.
+
+
+## Full browser playthrough
+
+The first win exposed a score discrepancy during the death sequence and an easy route through the phase transitions. Fixed both. The killing blow now freezes the timer and two successful evasions are required in each phase. A new local test pilot cleared Glass Orchard in 5.53 s with 2,933 points, unlocked the lance, cleared Vesper with five timed dodges and 18 weak shots in 13.93 s. 7,748 on the results screen matched the saved score. Reload preserved both records. Continued to depth 2 and verified the fastest-kill leaderboard. 13 simulation tests pass. Next run the production build, check difficulty, performance and interruption handling, then clean up only generated test pilots.
+

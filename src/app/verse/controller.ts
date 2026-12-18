@@ -1,5 +1,6 @@
+import type { Trial } from "./routes";
 import { audio } from "./audio";
-import { Fire,Dodge,Sprint,Strike,Walk,type Fight } from "./arena";
+import { Fire, Dodge, Sprint, Strike, Walk, type Fight } from "./arena";
 import { world } from "./world";
 import {
   Action,
@@ -22,11 +23,15 @@ export function controller(
   notify: (s: string) => void,
   interact: (i: number) => void,
   showFight: (fight?: Fight) => void,
+  showTrial: (trial?: Trial) => void,
 ) {
   const sound = audio();
   let preview: number | undefined;
-  let ax=0,ay=0,sticky=0,pulse=0;
- let firing = false,
+  let ax = 0,
+    ay = 0,
+    sticky = 0,
+    pulse = 0;
+  let firing = false,
     stepTimer = 0;
   const game = world(canvas),
     keys = new Set<string>(),
@@ -38,7 +43,8 @@ export function controller(
     heading = 0,
     face = 0,
     look = 0;
-  let auto=true,paused = false,
+  let auto = true,
+    paused = false,
     goal = -1,
     jump = false,
     dead = false,
@@ -49,6 +55,7 @@ export function controller(
     drag = -1,
     px = 0,
     py = 0;
+  let pendingGoal = -1;
   const actions: Action[] = [];
   const scan = new URLSearchParams(location.search).get("signal");
   if (scan) {
@@ -56,7 +63,7 @@ export function controller(
     history.replaceState(null, "", "/verse");
   }
   const near = () =>
-    p.fight ? -1 : stations.findIndex((s) => distance(p, s) < 4);
+    p.fight || p.trial ? -1 : stations.findIndex((s) => distance(p, s) < 4);
   async function sync() {
     if (dead || busy) return;
     busy = true;
@@ -72,17 +79,28 @@ export function controller(
       if (!response.ok) throw Error();
       const data: Snapshot = await response.json();
       if (dead) return;
-      if (action?.kind === "home" || action?.kind === "fight"||action?.kind==="deeper"||action?.kind==="trial") {
-        goal = -1;
+      if (
+        action?.kind === "home" ||
+        action?.kind === "fight" ||
+        action?.kind === "deeper" ||
+        action?.kind === "trial"
+      ) {
+        goal = action?.kind === "home" ? pendingGoal : -1;
+        pendingGoal = -1;
         heading = face = look = 0;
-        moves = [];ax=ay=0;reset();
+        moves = [];
+        ax = ay = 0;
+        reset();
       }
       if (state && data.me.shards > state.me.shards) sound.effect("pickup");
       if (data.message === "Movement resynced" && action)
         actions.unshift(action);
+      if (data.pos.trial && (!p.trial || action?.kind === "trial"))
+        heading = face = (-(data.pos.trial.id % 6) * Math.PI) / 3;
       p = structuredClone(data.pos);
       for (const m of moves) step(p, m);
       showFight(p.fight ? { ...p.fight } : undefined);
+      showTrial(p.trial ? { ...p.trial } : undefined);
       state = data;
       update(data);
       if (data.message) notify(data.message);
@@ -104,7 +122,8 @@ export function controller(
     if (!document.hidden) void sync();
   }, 1800);
   function reset() {
-    keys.clear();sticky=pulse=0;
+    keys.clear();
+    sticky = pulse = 0;
     firing = false;
     stickX = stickY = 0;
     drag = -1;
@@ -120,12 +139,14 @@ export function controller(
       e.altKey
     )
       return;
-    if(e.code==="KeyF")firing=true;
-    if(e.code==="KeyQ"&&!e.repeat)pulse|=Dodge;
-    if(e.code==="KeyE"&&p.fight&&!e.repeat)pulse|=Strike;
-    if(e.code==="KeyR"){ax=ay=0;}
-    if(/^(Shift|Key[EC])/.test(e.code)) keys.add(e.code);
-    if (!p.fight && e.code === "KeyE" && !e.repeat) {
+    if (e.code === "KeyF") firing = true;
+    if (e.code === "KeyQ" && !e.repeat) pulse |= Dodge;
+    if (e.code === "KeyE" && p.fight && !e.repeat) pulse |= Strike;
+    if (e.code === "KeyR") {
+      ax = ay = 0;
+    }
+    if (/^(Shift|Key[EC])/.test(e.code)) keys.add(e.code);
+    if (!p.fight && !p.trial && e.code === "KeyE" && !e.repeat) {
       interact(near());
       return;
     }
@@ -154,11 +175,13 @@ export function controller(
     py = e.clientY;
   }
   function pan(e: PointerEvent) {
-    if(e.pointerId!==drag)return;
-    if(p.fight){
-      ax=Math.max(-100,Math.min(100,ax+(e.clientX-px)*.65));
-      ay=Math.max(-100,Math.min(100,ay+(py-e.clientY)*.65));
-      px=e.clientX;py=e.clientY;return
+    if (e.pointerId !== drag) return;
+    if (p.fight) {
+      ax = Math.max(-100, Math.min(100, ax + (e.clientX - px) * 0.65));
+      ay = Math.max(-100, Math.min(100, ay + (py - e.clientY) * 0.65));
+      px = e.clientX;
+      py = e.clientY;
+      return;
     }
     heading -= (e.clientX - px) * 0.006;
     look = Math.min(6, Math.max(-1.4, look + (e.clientY - py) * 0.016));
@@ -180,11 +203,19 @@ export function controller(
   let moving = false,
     waiting = false;
   function tick() {
-    if (!state || paused || moves.length >= 300 || p.fight?.health === 0 || (p.fight?.death??0)>=95) {
+    if (
+      !state ||
+      paused ||
+      p.trial?.status ||
+      moves.length >= 300 ||
+      p.fight?.health === 0 ||
+      (p.fight?.death ?? 0) >= 95
+    ) {
       moving = false;
       return;
     }
-    if(p.fight)heading=Math.atan2(p.x,p.z);else heading += axis("ArrowLeft", "ArrowRight") * 0.065;
+    if (p.fight) heading = Math.atan2(p.x, p.z);
+    else heading += axis("ArrowLeft", "ArrowRight") * 0.065;
     let dx =
         axis("KeyD", "KeyA") +
         stickX +
@@ -194,7 +225,7 @@ export function controller(
       s = Math.sin(heading);
     let x = c * dx + s * dz,
       z = -s * dx + c * dz;
-    if (goal >= 0) {
+    if (goal >= 0 && !p.trial && !p.fight) {
       const dest = stations[goal],
         r = Math.hypot(p.x, p.z);
       const via =
@@ -235,14 +266,26 @@ export function controller(
     const input: Input = [
       Math.round(x * scale),
       Math.round(z * scale),
-      (jump?1:0)|(firing&&p.fight?Fire:0)|sticky|pulse|(keys.has("ShiftLeft")||keys.has("ShiftRight")?Sprint:0)|(keys.has("KeyC")?Walk:0)|(keys.has("KeyE")&&p.fight?Strike:0),Math.round(ax),Math.round(ay),
+      (jump ? 1 : 0) |
+        (firing && p.fight ? Fire : 0) |
+        sticky |
+        pulse |
+        (keys.has("ShiftLeft") || keys.has("ShiftRight") ? Sprint : 0) |
+        (keys.has("KeyC") ? Walk : 0) |
+        (keys.has("KeyE") && p.fight ? Strike : 0),
+      Math.round(ax),
+      Math.round(ay),
     ];
-    jump = false;pulse=0;
+    jump = false;
+    pulse = 0;
     const before = near(),
+      cells = p.trial?.cells,
       oldY = p.y,
-      shots=p.fight?.shots,charge=p.fight?.charge,roll=p.roll,
+      shots = p.fight?.shots,
+      charge = p.fight?.charge,
+      roll = p.roll,
       hp = p.fight?.health,
-      death=p.fight?.death;
+      death = p.fight?.death;
     if (input[2] & 1 && p.y === 0) sound.effect("jump");
     if (step(p, input)) {
       goal = -1;
@@ -253,14 +296,25 @@ export function controller(
       sound.effect("step");
       stepTimer = 8;
     }
-    if(!roll&&p.roll)sound.effect("jump");
-    if(p.fight){
-      if(charge===1)sound.effect("impact");
-      if(shots!==p.fight.shots)sound.effect(p.fight.slash?"land":"shot");
+    if (!roll && p.roll) sound.effect("jump");
+    if (p.fight) {
+      if (charge === 1) sound.effect("impact");
+      if (shots !== p.fight.shots)
+        sound.effect(p.fight.slash ? "land" : "shot");
       if (hp && p.fight.health < hp) sound.effect("hit");
     }
     moves.push(input);
-    if (p.fight && ((!death&&p.fight.death)||p.fight.death===95 || (!p.fight.health && hp)))
+    if (p.trial) {
+      if (cells !== p.trial.cells) sound.effect("pickup");
+      if (p.trial.alert === 25) sound.effect("hit");
+      if (p.trial.status) void sync();
+    }
+    if (
+      p.fight &&
+      ((!death && p.fight.death) ||
+        p.fight.death === 95 ||
+        (!p.fight.health && hp))
+    )
       void sync();
     if (before !== near() && near() >= 0) void sync();
   }
@@ -289,7 +343,7 @@ export function controller(
       if (!paused) {
         fps = Math.round((frames * 1000) / (time - check));
         slow = fps < 42 ? slow + 1 : 0;
-        if (auto&&!low && slow >= 2) {
+        if (auto && !low && slow >= 2) {
           low = true;
           game.quality(true);
         }
@@ -297,17 +351,30 @@ export function controller(
       check = time;
       frames = 0;
     }
-    if (time - lastStatus > (p.fight?55:120)) {
+    if (time - lastStatus > (p.fight ? 55 : 120)) {
       if (p.fight) showFight({ ...p.fight });
-      canvas.parentElement?.style.setProperty("--stamina",(p.stamina??100)+"%");
+      canvas.parentElement?.style.setProperty(
+        "--stamina",
+        (p.stamina ?? 100) + "%",
+      );
+      if (p.trial) showTrial({ ...p.trial });
       status(near(), goal, fps, low);
       lastStatus = time;
       const marker = document.getElementById("v-marker");
       if (marker)
         marker.style.transform =
-          "translate(" + p.x + "px," + p.z + "px) rotate(" + -heading + "rad)";
+          "translate(" +
+          p.x * Math.min(1, 36 / Math.hypot(p.x, p.z)) +
+          "px," +
+          p.z * Math.min(1, 36 / Math.hypot(p.x, p.z)) +
+          "px) rotate(" +
+          -heading +
+          "rad)";
     }
-    sound.phase(p.fight&&!p.fight.death?p.fight.phase+1:0);
+    sound.phase(
+      p.fight && !p.fight.death ? p.fight.phase + 1 : 0,
+      p.run ? 0.19 : p.trial ? 0.11 : 0.055,
+    );
     game.render(
       p,
       heading,
@@ -329,9 +396,21 @@ export function controller(
       preview = angle;
     },
     sound: sound.toggle,
-    hold(flag:number,value:boolean){if(value){sticky|=flag;pulse|=flag}else sticky&=~flag},
-    dodge(){pulse|=Dodge},
-    quality(level:string){low=level==="low";slow=0;auto=level==="auto";game.quality(low)},
+    hold(flag: number, value: boolean) {
+      if (value) {
+        sticky |= flag;
+        pulse |= flag;
+      } else sticky &= ~flag;
+    },
+    dodge() {
+      pulse |= Dodge;
+    },
+    quality(level: string) {
+      low = level === "low";
+      slow = 0;
+      auto = level === "auto";
+      game.quality(low);
+    },
     fire(value: boolean) {
       firing = value;
     },
@@ -342,6 +421,11 @@ export function controller(
       reset();
     },
     travel(i: number) {
+      if (p.trial) {
+        pendingGoal = i;
+        send({ kind: "home" });
+        return;
+      }
       goal = i;
       look = 0;
     },

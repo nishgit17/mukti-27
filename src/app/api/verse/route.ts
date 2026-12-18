@@ -1,3 +1,13 @@
+import {
+  trial,
+  unlocked,
+  point,
+  score,
+  sector,
+  side,
+  sectors,
+  grade,
+} from "@/app/verse/routes";
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import {
@@ -7,7 +17,7 @@ import {
   renameSync,
   writeFileSync,
 } from "node:fs";
-import { newRun,rating } from "@/app/verse/arena";
+import { newRun, rating } from "@/app/verse/arena";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import {
@@ -34,7 +44,8 @@ const packet = z.object({
         z.number().int().min(-100).max(100),
         z.number().int().min(-100).max(100),
         z.number().int().min(0).max(63),
-z.number().int().min(-100).max(100),z.number().int().min(-100).max(100),
+        z.number().int().min(-100).max(100),
+        z.number().int().min(-100).max(100),
       ]),
     )
     .max(300),
@@ -93,7 +104,7 @@ function init(hash: string): State {
   };
 }
 function play(s: State, moves: Input[], action?: Action) {
-  if(s.pos.fight && !Number.isFinite(s.pos.fight.phase))s.pos=spawn();
+  if (s.pos.fight && !Number.isFinite(s.pos.fight.phase)) s.pos = spawn();
   const p = s.me,
     day = today(),
     now = Date.now();
@@ -115,25 +126,86 @@ function play(s: State, moves: Input[], action?: Action) {
     message = "+" + xp + " XP  ·  +" + shards + " shards";
   }
   for (const move of moves) {
-    const alive = s.pos.fight?.death===0;
+    const running = s.pos.trial?.status === 0;
+    const alive = s.pos.fight?.death === 0;
     if (step(s.pos, move)) {
       p.falls++;
       message = "Respawned at Nexus";
     }
+    if (s.pos.trial) {
+      const t = s.pos.trial;
+      if (running && t.status !== 0) {
+        const prev = grade(p);
+        if (t.status > 0) {
+          const scores = (p.trials ??= []),
+            times = (p.times ??= []);
+          const first = !scores[t.id];
+          scores[t.id] = Math.max(scores[t.id] || 0, score(t));
+          times[t.id] = Math.min(times[t.id] || Infinity, t.tick);
+          if (t.id < 6 && !p.done.includes(t.id)) p.done.push(t.id);
+          const daily = t.id === p.daily && !p.claimed;
+          if (daily) {
+            p.streak = s.lastDaily === day - 1 ? p.streak + 1 : 1;
+            s.lastDaily = day;
+            p.claimed = true;
+          }
+          reward(
+            (first ? 260 + t.id * 40 : 25) + (daily ? 100 : 0),
+            (first ? 85 : 5) + (daily ? 50 : 0),
+          );
+          message =
+            (grade(p) !== prev ? "Rank " + grade(p) + " · " : "") + message;
+        }
+        p.history = [
+          sectors[t.id][0] +
+            " · " +
+            (t.status > 0 ? score(t) + " pts" : t.reason) +
+            " · " +
+            (t.tick / 30).toFixed(1) +
+            "s",
+          ...(p.history ?? []),
+        ].slice(0, 8);
+      }
+      continue;
+    }
     if (s.pos.fight) {
-      const f=s.pos.fight;
-      if(alive&&f.death){
-       const score=rating(f);
-       p.record=Math.max(p.record??0,f.wave);
-       p.kills=(p.kills??0)+1;p.killScore=Math.max(p.killScore??0,score);
-       p.bestKill=Math.min(p.bestKill||Infinity,f.tick);
-       p.history=["Vesper "+f.wave+" · "+score+" · "+(f.tick/30).toFixed(1)+"s",...p.history??[]].slice(0,8);
-       reward(250+Math.min(10,f.wave)*25,65);
-       message="Vesper defeated · "+message;
+      const f = s.pos.fight;
+      if (alive && f.death) {
+        const score = rating(f);
+        p.record = Math.max(p.record ?? 0, f.wave);
+        p.kills = (p.kills ?? 0) + 1;
+        p.killScore = Math.max(p.killScore ?? 0, score);
+        p.bestKill = Math.min(p.bestKill || Infinity, f.tick);
+        p.history = [
+          "Vesper " +
+            f.wave +
+            " · " +
+            score +
+            " · " +
+            (f.tick / 30).toFixed(1) +
+            "s",
+          ...(p.history ?? []),
+        ].slice(0, 8);
+        reward(250 + Math.min(10, f.wave) * 25, 65);
+        message = "Vesper defeated · " + message;
       }
       continue;
     }
     if (s.pos.y < 0) continue;
+    if (Math.hypot(s.pos.x, s.pos.z) > 53) {
+      const i = sector(s.pos.x, s.pos.z);
+      if (
+        !p.relics?.includes(i) &&
+        distance(point(i, 59, 14 * side(i)), s.pos) < 2
+      ) {
+        (p.relics ??= []).push(i);
+        reward(120, 45);
+        message =
+          p.relics.length === 6
+            ? "Ghost Frequency unlocked in Atlas"
+            : "Echo " + p.relics.length + " / 6 · " + sectors[i][3];
+      }
+    }
     gems.forEach((g, i) => {
       if (!p.gems.includes(i) && distance(s.pos, g) < 1.35) {
         p.gems.push(i);
@@ -146,11 +218,27 @@ function play(s: State, moves: Input[], action?: Action) {
   }
   if (!action) return message;
   const { kind, value = "" } = action;
-  if (kind === "fight"||kind==="deeper") {
-    const prior=s.pos.fight;
-    if(kind==="deeper"&&(!prior||prior.death<95))return "Defeat Vesper first";
-    const depth=kind==="deeper"?prior!.wave+1:1;
-    s.pos={...spawn(),z:16,fight:newRun(depth,!!p.trials?.filter(Boolean).length)};
+  if (kind === "fight" || kind === "deeper") {
+    const prior = s.pos.fight;
+    if (kind === "deeper" && (!prior || prior.death < 95))
+      return "Defeat Vesper first";
+    const depth = kind === "deeper" ? prior!.wave + 1 : 1;
+    s.pos = {
+      ...spawn(),
+      z: 16,
+      fight: newRun(
+        depth,
+        !!p.trials?.filter(Boolean).length,
+        (p.trials?.filter(Boolean).length ?? 0) >= 3,
+      ),
+    };
+    return "";
+  }
+  if (kind === "trial") {
+    const id = Number(value);
+    if (!Number.isInteger(id) || !sectors[id] || !unlocked(p, id))
+      return "Sector locked";
+    s.pos = { ...spawn(), ...point(id % 6, 36), trial: trial(id) };
     return "";
   }
   if (kind === "home") {
@@ -190,7 +278,8 @@ function play(s: State, moves: Input[], action?: Action) {
     p.suit = i;
     return loot[i].name + " equipped";
   }
-  if (s.pos.fight) return "Leave the arena to play island missions";
+  if (s.pos.fight || s.pos.trial)
+    return "Leave the arena to play island missions";
   const i = stations.findIndex((t) => distance(t, s.pos) < 4);
   if (i < 0 || s.pos.y < 0) return "Move closer to the beacon";
   const daily = i === p.daily && !p.claimed;
@@ -310,6 +399,20 @@ function board(rows: State[], state: State, message: string): Snapshot {
     challenge: state.challenge,
     stock: stock(rows.flatMap((r) => r.me.prizes)),
     rank: 1 + rows.filter((r) => r.me.xp > state.me.xp).length,
+    events: ["killScore", "trials", "bestKill"].map((key, k) =>
+      rows
+        .map(({ me }): [string, number] => [
+          me.name,
+          k === 0
+            ? me.killScore || 0
+            : k === 1
+              ? me.trials?.reduce((sum, n) => sum + (n || 0), 0) || 0
+              : me.bestKill || 0,
+        ])
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => (k === 2 ? a[1] - b[1] : b[1] - a[1]))
+        .slice(0, 10),
+    ),
     top: rows.slice(0, 10).map(entry),
     hp: Math.max(0, bossHP - rows.reduce((a, r) => a + r.me.damage, 0)),
     teams: groups("team"),
@@ -330,25 +433,44 @@ async function readWorld() {
       GROUP BY 1 ORDER BY 2 DESC LIMIT 10`;
     return rows.map((r) => [r.name, r.score] as [string, number]);
   };
-  const [top, online, teams, colleges, total, used] = await Promise.all([
-    prisma.versePlayer.findMany({ orderBy: { xp: "desc" }, take: 10 }),
-    prisma.versePlayer.findMany({
-      where: { updatedAt: { gt: new Date(Date.now() - 8000) } },
-      orderBy: { updatedAt: "desc" },
-      take: 12,
-    }),
-    group("team"),
-    group("college"),
-    prisma.versePlayer.aggregate({ _sum: { damage: true } }),
-    inventory.length
-      ? prisma.$queryRaw<
-          { code: string }[]
-        >`SELECT jsonb_array_elements_text(state->'me'->'prizes') AS code FROM verse_players`
-      : [],
-  ]);
+  const boards = prisma.$queryRaw<
+    { name: string; kind: number; value: number }[]
+  >`
+   WITH scores AS (
+    SELECT state->'me'->>'name' as name, v.kind, v.value,
+      row_number() over(partition by v.kind order by case when v.kind=2 then -v.value else v.value end desc) as place
+    FROM verse_players CROSS JOIN LATERAL (VALUES
+      (0,(state->'me'->>'killScore')::int),
+      (1,(SELECT sum(val::int)::int FROM jsonb_array_elements_text(state->'me'->'trials') AS t(val))),
+      (2,(state->'me'->>'bestKill')::int)
+    ) v(kind,value) WHERE v.value>0
+   ) SELECT name,kind,value FROM scores WHERE place<=10 ORDER BY kind,place`;
+  const [top, online, teams, colleges, total, used, leaders] =
+    await Promise.all([
+      prisma.versePlayer.findMany({ orderBy: { xp: "desc" }, take: 10 }),
+      prisma.versePlayer.findMany({
+        where: { updatedAt: { gt: new Date(Date.now() - 8000) } },
+        orderBy: { updatedAt: "desc" },
+        take: 12,
+      }),
+      group("team"),
+      group("college"),
+      prisma.versePlayer.aggregate({ _sum: { damage: true } }),
+      inventory.length
+        ? prisma.$queryRaw<
+            { code: string }[]
+          >`SELECT jsonb_array_elements_text(state->'me'->'prizes') AS code FROM verse_players`
+        : [],
+      boards,
+    ]);
   return {
     teams,
     colleges,
+    events: [0, 1, 2].map((k) =>
+      leaders
+        .filter((l) => l.kind === k)
+        .map((l): [string, number] => [l.name, l.value]),
+    ),
     stock: stock(used.map((r) => r.code)),
     hp: Math.max(0, bossHP - (total._sum.damage ?? 0)),
     top: top.map((v) => entry(v.state as unknown as State)),

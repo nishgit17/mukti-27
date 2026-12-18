@@ -57,13 +57,22 @@ function makeCard(
   );
   return card;
 }
-export function ShareCard({ me, mission }: { me: Profile; mission?: number }) {
+export function ShareCard({
+  me,
+  mission,
+  route,
+}: {
+  me: Profile;
+  mission?: number;
+  route?: string;
+}) {
   const wave = me.record ?? 0;
-  const achievement =
-    mission !== undefined
+  const achievement = route
+    ? route
+    : mission !== undefined
       ? stations[mission].name
       : wave
-        ? "Creator · Wave " + wave
+        ? "Vesper · Depth " + wave
         : me.done.length + " / 7 missions";
   const [file, setFile] = useState<File>(),
     [message, setMessage] = useState("");

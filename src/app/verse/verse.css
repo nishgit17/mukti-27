@@ -726,39 +726,318 @@
   margin-top: 10px;
 }
 
-.verse.battling header,.verse.battling .v-keys{display:none}
-.verse.battling .v-duel{top:4%;background:none;padding:0;width:min(56%,610px);border:0;text-shadow:0 2px 6px black}
-.battling .v-duel button{color:#fff5dc;font:20px "Archivo Black";letter-spacing:.22em}
-.v-duel button span{font:11px "Space Mono";letter-spacing:.12em;color:#ffd3b2}
-.v-bar{height:7px;background:#100e1fcc;box-shadow:0 0 0 1px #ffffff45;overflow:hidden}
-.v-bar i{height:100%;display:block;background:#ff6258;transition:width .12s}
-.v-vitals{position:absolute;bottom:6%;left:4%;width:230px;font:11px "Space Mono";text-transform:uppercase;text-shadow:0 2px 3px black}
-.v-vitals>div{display:grid;grid-template-columns:64px 1fr;align-items:center;margin-top:5px}
-.v-vitals>div:nth-child(2) i{background:#9fe8c3}
-.v-vitals>div:nth-child(3) i{background:#6ed6ff}
-.v-warn,.v-scene{position:absolute;left:50%;transform:translateX(-50%);bottom:7%;background:#110f20da;padding:10px 21px;font:bold 15px "Space Mono";text-align:center;white-space:nowrap;pointer-events:none}
-.v-warn small,.v-scene small{display:block;letter-spacing:.04em;color:#8cfbea;font:12px "Space Mono"}
-.v-warn.hot{color:#ffb188}
-.v-warn i{position:absolute;bottom:0;left:0;background:#ff8352;height:3px}
-.v-scene{bottom:14%;background:transparent;text-shadow:0 2px 18px #000}
-.v-scene b{font:clamp(32px,7vw,96px) "Archivo Black";letter-spacing:.19em}
-.v-damage{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 10vw #fe3030ac}
-.verse :is(.v-roll,.v-sprint,.v-strike){position:absolute;border-radius:50%;border:1px solid #ffffff73;background:#171528c9;right:110px;bottom:var(--edge);touch-action:none;width:64px;height:64px;font:bold 11px "Space Mono";text-transform:uppercase}
-.verse .v-roll,.verse .v-sprint{display:none}
-.battling .v-roll{display:block;right:184px}
-.battling nav{top:var(--edge)}
-@media(max-width:850px),(pointer:coarse){
- .verse :is(.v-roll,.v-sprint,.v-strike){display:block;width:55px;height:55px}
- .verse .v-roll{bottom:28px;right:106px}
- .verse .v-sprint{right:22px;bottom:108px}
- .verse.battling .v-sprint{right:106px;bottom:100px}
- .verse .v-strike{bottom:194px;right:25px}
- .v-vitals{top:12%;bottom:auto;width:155px;font-size:9px}
- .v-vitals>div{grid-template-columns:50px 1fr}
- .verse.battling .v-duel{top:2%;width:68%}
- .v-duel button span{display:block;font-size:9px}
- .v-warn{bottom:32%;padding:6px;font-size:12px}
- .v-warn small{font-size:10px}
+.verse.battling header,
+.verse.battling .v-keys {
+  display: none;
 }
-@media(max-height:520px){.v-warn{bottom:5%}.v-vitals{top:4%}}
+.verse.battling .v-duel {
+  top: 4%;
+  background: none;
+  padding: 0;
+  width: min(56%, 610px);
+  border: 0;
+  text-shadow: 0 2px 6px black;
+}
+.battling .v-duel button {
+  color: #fff5dc;
+  font: 20px "Archivo Black";
+  letter-spacing: 0.22em;
+}
+.v-duel button span {
+  font: 11px "Space Mono";
+  letter-spacing: 0.12em;
+  color: #ffd3b2;
+}
+.v-bar {
+  height: 7px;
+  background: #100e1fcc;
+  box-shadow: 0 0 0 1px #ffffff45;
+  overflow: hidden;
+}
+.v-bar i {
+  height: 100%;
+  display: block;
+  background: #ff6258;
+  transition: width 0.12s;
+}
+.v-vitals {
+  position: absolute;
+  bottom: 6%;
+  left: 4%;
+  width: 230px;
+  font: 11px "Space Mono";
+  text-transform: uppercase;
+  text-shadow: 0 2px 3px black;
+}
+.v-vitals > div {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  margin-top: 5px;
+}
+.v-vitals > div:nth-child(2) i {
+  background: #9fe8c3;
+}
+.v-vitals > div:nth-child(3) i {
+  background: #6ed6ff;
+}
+.v-warn,
+.v-scene {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 7%;
+  background: #110f20da;
+  padding: 10px 21px;
+  font: bold 15px "Space Mono";
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.v-warn small,
+.v-scene small {
+  display: block;
+  letter-spacing: 0.04em;
+  color: #8cfbea;
+  font: 12px "Space Mono";
+}
+.v-warn.hot {
+  color: #ffb188;
+}
+.v-warn i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: #ff8352;
+  height: 3px;
+}
+.v-scene {
+  bottom: 14%;
+  background: transparent;
+  text-shadow: 0 2px 18px #000;
+}
+.v-scene b {
+  font: clamp(32px, 7vw, 96px) "Archivo Black";
+  letter-spacing: 0.19em;
+}
+.v-damage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 10vw #fe3030ac;
+}
+.verse :is(.v-roll, .v-sprint, .v-strike) {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid #ffffff73;
+  background: #171528c9;
+  right: 110px;
+  bottom: var(--edge);
+  touch-action: none;
+  width: 64px;
+  height: 64px;
+  font: bold 11px "Space Mono";
+  text-transform: uppercase;
+}
+.verse .v-roll,
+.verse .v-sprint {
+  display: none;
+}
+.battling .v-roll {
+  display: block;
+  right: 184px;
+}
+.battling nav {
+  top: var(--edge);
+}
+@media (max-width: 850px), (pointer: coarse) {
+  .verse :is(.v-roll, .v-sprint, .v-strike) {
+    display: block;
+    width: 55px;
+    height: 55px;
+  }
+  .verse .v-roll {
+    bottom: 28px;
+    right: 106px;
+  }
+  .verse .v-sprint {
+    right: 22px;
+    bottom: 108px;
+  }
+  .verse.battling .v-sprint {
+    right: 106px;
+    bottom: 100px;
+  }
+  .verse .v-strike {
+    bottom: 194px;
+    right: 25px;
+  }
+  .v-vitals {
+    top: 12%;
+    bottom: auto;
+    width: 155px;
+    font-size: 9px;
+  }
+  .v-vitals > div {
+    grid-template-columns: 50px 1fr;
+  }
+  .verse.battling .v-duel {
+    top: 2%;
+    width: 68%;
+  }
+  .v-duel button span {
+    display: block;
+    font-size: 9px;
+  }
+  .v-warn {
+    bottom: 32%;
+    padding: 6px;
+    font-size: 12px;
+  }
+  .v-warn small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 520px) {
+  .v-warn {
+    bottom: 5%;
+  }
+  .v-vitals {
+    top: 4%;
+  }
+}
 
+.expedition
+  :is(
+    .v-health,
+    .v-map,
+    .v-keys,
+    .v-objective,
+    .v-battle,
+    .v-pin,
+    header,
+    nav button:not(:first-child)
+  ) {
+  display: none;
+}
+.verse.expedition .v-battle {
+  display: none;
+}
+.verse .v-route {
+  position: absolute;
+  left: var(--edge);
+  top: var(--edge);
+  padding: 12px 18px;
+  text-align: left;
+  border-left: 2px solid #ffcd77;
+  background: #100e20e6;
+  display: grid;
+  gap: 3px;
+}
+.v-route b {
+  font-size: 18px;
+}
+.v-route small,
+.v-route span {
+  font: 11px "Space Mono";
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #ffdb8a;
+}
+.verse.expedition .v-scene {
+  width: min(95vw, 550px);
+  white-space: normal;
+  bottom: 24%;
+  background: #0d0718c9;
+}
+.verse .v-end {
+  max-height: 92dvh;
+  overflow: auto;
+}
+.verse .v-row > div > div {
+  font-size: 12px;
+  color: #b5afcc;
+  margin-top: 4px;
+}
+.verse .v-row > span {
+  max-width: 35%;
+  white-space: normal;
+  text-align: right;
+}
+.verse .v-keys {
+  font-size: 10px;
+}
+.verse:has(.v-end) :is(.v-roll, .v-sprint, .v-jump, .v-pad) {
+  display: none;
+}
+
+.v-promote {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 15px "Space Mono";
+  letter-spacing: 0.24em;
+  color: #ffdc99;
+  text-shadow: 0 3px 14px black;
+  z-index: 6;
+  pointer-events: none;
+}
+.v-promote b {
+  font: 34px "Archivo Black";
+  vertical-align: middle;
+}
+.v-endurance {
+  position: absolute;
+  bottom: 11%;
+  left: 50%;
+  translate: -50% 0;
+  height: 3px;
+  width: 122px;
+  background: #08042170;
+}
+.v-endurance i {
+  display: block;
+  height: 100%;
+  width: var(--stamina, 100%);
+  background: #acffe3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .v-promote {
+    animation: rise 3.1s ease both;
+  }
+  @keyframes rise {
+    0% {
+      opacity: 0;
+      scale: 1.45;
+    }
+    20%,
+    78% {
+      opacity: 1;
+      scale: 1;
+    }
+    100% {
+      opacity: 0;
+      top: 4%;
+    }
+  }
+  .v-end,
+  .v-scene {
+    animation: materialise 0.38s ease both;
+  }
+  @keyframes materialise {
+    from {
+      opacity: 0;
+      filter: blur(8px);
+    }
+    to {
+      opacity: 1;
+      filter: none;
+    }
+  }
+}
+@media (max-width: 850px) {
+  .v-endurance {
+    bottom: 22%;
+  }
+}
