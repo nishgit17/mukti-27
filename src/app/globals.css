@@ -345,8 +345,11 @@ html::-webkit-scrollbar {
 }
 
 .verse-entry:not([hidden]) {
-  position:absolute; top:50%; left:50%; translate:-50% -50%; z-index:32;
-  width:60vmin; aspect-ratio:1; display:grid; place-items:center; border-radius:50%;
+  position:absolute; bottom:clamp(3.8rem,11vh,8rem); left:4vw; z-index:32;
+  display:inline-flex; border-radius:999px; opacity:var(--portal, 1);
+}
+@media (max-width: 640px) {
+  .verse-entry:not([hidden]) { bottom:auto; top:calc(clamp(5rem,12vh,10rem) + 5rem); }
 }
 .verse-entry span {
   border-radius:999px; padding:14px 20px; border:1px solid #c59aff80;

@@ -1,3 +1,4 @@
+import type { Creatures } from "./creatures";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Surfaces } from "./planet";
@@ -112,120 +113,59 @@ export function nest(parent: T.Group, mat: Surfaces) {
   hub.add(crown, heart);
   return { hub, heart };
 }
-export function wildlife(scene: T.Scene, mat: Surfaces) {
+export function wildlife(scene: T.Scene, fauna: Creatures) {
   const g = new T.Group();
   scene.add(g);
-  const limbs: T.BufferGeometry[] = [];
-  for (const s of [-1, 1]) {
-    for (let j = 0; j < 4; j++) {
-      const z = j * 0.36 - 0.65;
-      limbs.push(
-        tendril(
-          [
-            [0, 0, z],
-            [s * 0.62, 0.28, z],
-            [s * 0.98, -0.06, z + 0.25],
-            [s * 1.18, -0.64, z + 0.32],
-          ],
-          0.175,
-        ),
-      );
-    }
-    limbs.push(
-      tendril(
-        [
-          [s * 0.2, 0, 0.6],
-          [s * 0.4, -0.1, 0.95],
-          [s * 0.14, -0.36, 1.32],
-        ],
-        0.15,
-      ),
-    );
-  }
-  const carapace = mergeGeometries([
-    ...limbs,
-    ...Array.from({ length: 6 }, (_, i) =>
-      new T.SphereGeometry(0.55 - i * 0.038, 12, 9)
-        .scale(1, 0.85, 0.66)
-        .translate(0, 0.07, 0.44 - i * 0.24),
-    ),
-  ]);
-  const wing = tendril(
-    [
-      [0, 0, 0],
-      [0.8, 0.4, -0.17],
-      [1.7, 0.7, -0.62],
-      [2.1, 1, -1.3],
-    ],
-    0.46,
-  );
-  const plates = mergeGeometries(
-    Array.from({ length: 5 }, (_, j) =>
-      new T.SphereGeometry(0.67 - j * 0.06, 14, 9, 0, 2 * Math.PI, 0, 1.37)
-        .scale(1, 0.8, 0.59)
-        .translate(0, 0.18, 0.33 - j * 0.235),
-    ),
-  );
-  const horns = mergeGeometries(
-    [-1, 1].flatMap((s) =>
-      Array.from({ length: 4 }, (_, j) =>
-        tendril(
-          [
-            [0.29 * s, 0.2, 0.51 - 0.23 * j],
-            [0.45 * s, 0.5, 0.4 - 0.24 * j],
-            [s * (0.65 + 0.15 * j), 0.86, 0.33 - j * 0.34],
-            [s * (0.68 + 0.15 * j), 1.1 - j * 0.12, 0.11 - 0.39 * j],
-          ],
-          0.15,
-        ),
-      ),
-    ),
-  );
-  const plateSkin = new T.MeshStandardMaterial({
-    ...mat.alloy,
-    metalness: 0.65,
-    roughness: 0.4,
-    color: 0xf6cdb9,
-  });
   const models = Array.from({ length: 5 }, () => {
-    const skin = new T.MeshStandardMaterial({
-      ...mat.rock,
-      roughness: 0.34,
-      metalness: 0.32,
-    });
-    const body = new T.Mesh(carapace, skin);
+    const skin = fauna.skin.clone(),
+      body = fauna.part(g, "Brood", 0, 0, 0, skin);
     body.castShadow = true;
-    g.add(body);
-    const armour = new T.Mesh(plates, plateSkin),
-      crown = new T.Mesh(horns, plateSkin);
-    body.add(armour, crown);
-    const eye = new T.Mesh(
-      new T.SphereGeometry(0.22, 12, 7),
-      new T.MeshBasicMaterial({ color: 0xff5532 }),
-    );
-    eye.scale.set(1.6, 0.56, 1);
-    eye.position.set(0, 0.1, 0.74);
-    body.add(eye);
-    const wings = [-1, 1].map((s) => {
-      const w = new T.Mesh(wing, skin);
-      w.scale.x = s;
-      body.add(w);
-      return w;
+    const legs = Array.from({ length: 8 }, (_, i) => {
+      const side = i % 2 ? 1 : -1,
+        k = i >> 1;
+      const leg = fauna.part(body, "Leg", side * 0.22, 0, 0.4 - k * 0.32, skin);
+      leg.scale.x = side;
+      return leg;
     });
+    const wings = [-1, 1].map((s) => {
+      const wing = fauna.part(body, "Wing", s * 0.24, 0.25, 0, skin);
+      wing.scale.x = s;
+      return wing;
+    });
+    const armour = fauna.part(body, "Shell", 0, 0, 0, skin);
+    const eye = new T.Mesh(
+      new T.SphereGeometry(0.09, 8, 6),
+      new T.MeshBasicMaterial({ color: 0xff6636 }),
+    );
+    eye.position.set(0, 0.084, 0.786);
+    eye.scale.set(1.6, 0.44, 1);
+    body.add(eye);
     const warning = new T.Mesh(
-      new T.RingGeometry(0.91, 1, 48),
-      new T.MeshBasicMaterial({ color: 0xff3023, side: T.DoubleSide }),
+      new T.RingGeometry(0.92, 1, 42),
+      new T.MeshBasicMaterial({ color: 0xff4118, side: T.DoubleSide }),
     );
     warning.rotation.x = -Math.PI / 2;
     g.add(warning);
-    return { body, skin, eye, wings, warning, armour, crown };
+    return { body, skin, legs, eye, armour, wings, warning };
   });
+  const lock = new T.Mesh(
+    new T.RingGeometry(0.88, 1, 48),
+    new T.MeshBasicMaterial({
+      color: 0x78fff4,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0.93,
+    }),
+  );
+  lock.rotation.x = -Math.PI / 2;
+  g.add(lock);
   const beam = new T.Mesh(
     new T.CylinderGeometry(0.025, 0.052, 1, 6),
     new T.MeshBasicMaterial({ color: 0x9affff }),
   );
   g.add(beam);
-  const end = new T.Vector3(),
+  const hit = new T.Vector3(),
+    end = new T.Vector3(),
     v = new T.Vector3(),
     axis = new T.Vector3(0, 1, 0);
   return (
@@ -234,16 +174,20 @@ export function wildlife(scene: T.Scene, mat: Surfaces) {
     r: number,
     y: number,
     time: number,
+    linear = false,
   ) => {
     g.visible = !!h;
     if (!h) return;
-    g.rotation.y = (-h.id * Math.PI) / 3;
+    g.rotation.y = linear ? 0 : (-h.id * Math.PI) / 3;
     end.set(0, 2.1, -109);
-    models.forEach(({ body, skin, eye, wings, warning, armour, crown }, i) => {
+    models.forEach(({ body, skin, eye, wings, warning, armour, legs }, i) => {
       const e = h.enemy[i];
       body.visible = !!e?.hp;
       warning.visible = body.visible && !!e.charge;
-      if (!body.visible) return;
+      if (!body.visible) {
+        if (e && i === h.target) end.set(e.u, e.kind === 1 ? 3 : 0.66, -e.r);
+        return;
+      }
       const k = e.kind,
         scale = [0.64, 0.75, 0.88, 1, 1.34, 2.1][k];
       skin.color.set(
@@ -251,8 +195,14 @@ export function wildlife(scene: T.Scene, mat: Surfaces) {
       );
       skin.emissive.set(e.flash ? 0xffdcc9 : e.charge ? 0x7d180e : 0x09040d);
       armour.visible = k >= 4;
-      crown.visible = k === 3 || k === 5;
-      armour.position.y = e.charge ? 0.16 : 0;
+      legs.forEach((leg, j) => {
+        const side = j % 2 ? 1 : -1,
+          pair = j >> 1,
+          phase = time * (k === 0 ? 18 : 11) + Math.PI * ((pair + j) % 2);
+        leg.rotation.y = side * (pair * 0.43 - 0.51 + 0.21 * Math.cos(phase));
+        leg.rotation.z =
+          side * (0.32 * Math.max(0, Math.sin(phase)) + (e.charge ? 0.22 : 0));
+      });
       eye.visible = !e.hidden;
       body.position.set(
         e.u,
@@ -276,10 +226,19 @@ export function wildlife(scene: T.Scene, mat: Surfaces) {
       warning.scale.setScalar(k === 5 ? 4.3 : k === 1 ? 2.9 : 2.35);
       if (i === h.target) end.copy(body.position);
     });
-    beam.visible = h.target !== -1 && h.fire >= 5;
-    v.set(u + 0.38, y + 1.45, -r);
-    beam.position.copy(v).lerp(end, 0.5);
-    beam.scale.y = v.distanceTo(end);
-    beam.quaternion.setFromUnitVectors(axis, end.sub(v).normalize());
+    lock.visible = h.target !== -1;
+    lock.position.set(end.x, 0.047, end.z);
+    lock.scale.setScalar(
+      h.target === -2 ? 2.2 : 1.12 + 0.056 * Math.sin(time * 6),
+    );
+    // Keep each tracer on its impact point while auto-lock switches targets.
+    beam.visible = !!h.impact && h.fire >= 5;
+    if (!beam.visible || !h.impact) return;
+    hit.set(h.impact.u, h.impact.y, -h.impact.r);
+    const angle = Math.atan2(u - hit.x, -r - hit.z);
+    v.set(u + 0.38 * Math.cos(angle), y + 1.45, -r - 0.38 * Math.sin(angle));
+    beam.position.copy(v).lerp(hit, 0.5);
+    beam.scale.y = v.distanceTo(hit);
+    beam.quaternion.setFromUnitVectors(axis, end.copy(hit).sub(v).normalize());
   };
 }

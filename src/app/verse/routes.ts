@@ -94,14 +94,16 @@ export const side = (i: number) => (i % 2 ? 1 : -1);
 export const laneX = (k: number) => (k === 1 ? 3.6 : -3.6);
 export const scanX = (tick: number, k: number) =>
   Math.sin(tick * 0.062 + k * 2.33) * 4.55;
-export function point(id: number, r: number, u = 0) {
+export function point(id: number, r: number, u = 0, t?: Trial) {
+  if (t?.linear) return { x: u, z: -r - 80 * id };
   const a = (id * Math.PI) / 3;
   return {
     x: Math.sin(a) * r + Math.cos(a) * u,
     z: -Math.cos(a) * r + Math.sin(a) * u,
   };
 }
-export function local(id: number, p: { x: number; z: number }) {
+export function local(id: number, p: { x: number; z: number }, t?: Trial) {
+  if (t?.linear) return { u: p.x, r: -p.z - 80 * id };
   const a = (id * Math.PI) / 3;
   return {
     r: p.x * Math.sin(a) - p.z * Math.cos(a),
@@ -111,8 +113,9 @@ export function local(id: number, p: { x: number; z: number }) {
 export const sector = (x: number, z: number) =>
   (Math.round((Math.atan2(x, -z) * 3) / Math.PI) + 6) % 6;
 export function floor(x: number, z: number, t?: Trial) {
-  const id = sector(x, z),
-    { r, u } = local(id, { x, z });
+  const id = t?.linear ? course(t) : sector(x, z),
+    { r, u } = local(id, { x, z }, t);
+  if (t?.linear && r >= 29 && r < 39 && Math.abs(u) <= 6) return 0;
   if (
     (Math.abs(r - 59) < 1.85 && u * side(id) >= 0 && Math.abs(u) < 15) ||
     Math.hypot(r - 59, u - side(id) * 14) < 3
@@ -136,8 +139,9 @@ export const unlocked = (p: Profile, i: number) =>
   i < 4 ||
   (i === 6 && p.relics?.length === 6) ||
   (i < 6 && (p.trials?.filter(Boolean).length ?? 0) >= i - 2);
-export function trial(id: number) {
+export function trial(id: number, linear = false) {
   return {
+    linear,
     id,
     tick: -75,
     timers: [] as number[],
@@ -178,7 +182,7 @@ export function advance(p: Body, fall: boolean) {
   const t = p.trial!,
     i = t.id;
   if (t.status) return;
-  const { r, u } = local(course(t), p);
+  const { r, u } = local(course(t), p, t);
   t.tick++;
   if (r >= 58 && r <= 61 && p.y === 0 && Math.abs(u) < 2.6) t.checkpoint = true;
   decks[course(t)].forEach((d, k) => {
@@ -201,7 +205,7 @@ export function advance(p: Body, fall: boolean) {
     t.retries++;
     t.tick += 90;
     t.timers = [];
-    Object.assign(p, point(course(t), 59), {
+    Object.assign(p, point(course(t), 59, 0, t), {
       y: 0,
       vy: 0,
       vx: 0,
@@ -228,7 +232,7 @@ export function advance(p: Body, fall: boolean) {
   }
   if (i === 0 || i === 3) {
     lanes.forEach((l, k) => {
-      if (!(t.cells & (1 << k)) && Math.hypot(l - r, u - laneX(k)) < 1.75) {
+      if (!(t.cells & (1 << k)) && Math.hypot(l - r, u - laneX(k)) < 2.12) {
         t.cells |= 1 << k;
         t.air = Math.min(100, t.air + 32);
       }
@@ -248,7 +252,7 @@ export function advance(p: Body, fall: boolean) {
   if (i === 4 || i === 6) {
     if (t.tick % 43 === 4) {
       // Ashfall predicts forward movement. A straight sprint alone cannot outrun the burst.
-      const ahead = point(course(t), r + (i === 4 ? 5 : 0), u);
+      const ahead = point(course(t), r + (i === 4 ? 5 : 0), u, t);
       t.markX = ahead.x;
       t.markZ = ahead.z;
       t.charge = 20;

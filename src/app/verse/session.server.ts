@@ -8,6 +8,7 @@ import {
   sectors,
   grade,
 } from "./routes";
+import { stage, guardians } from "./campaign";
 import { createHash, randomInt } from "node:crypto";
 import { newRun, rating } from "./arena";
 
@@ -64,7 +65,7 @@ export function init(hash: string): State {
       seconds: 0,
       falls: 0,
     },
-    pos: spawn(),
+    pos: { ...spawn(), lobby: true },
     rev: 0,
     updated: Date.now(),
     credit: 10,
@@ -123,11 +124,13 @@ export function play(s: State, moves: Input[], action?: Action) {
       p.falls++;
       message = "Respawned at Nexus";
     }
+    if (s.pos.lobby) continue;
     if (s.pos.trial) {
       const t = s.pos.trial;
       if (running && t.status !== 0) {
         const prev = grade(p);
         if (t.status > 0) {
+          if (t.linear && stage(p) === t.id) p.transmission = t.id;
           const scores = (p.trials ??= []),
             times = (p.times ??= []);
           const first = !scores[t.id];
@@ -165,10 +168,27 @@ export function play(s: State, moves: Input[], action?: Action) {
       const f = s.pos.fight;
       if (alive && f.death) {
         const score = rating(f);
-        if (p.nests?.length === 6 && !p.freed) {
+        if (f.guardian !== undefined && stage(p) === -f.guardian - 1) {
+          p.chapter = (p.chapter ?? 0) + 1;
+          if (f.guardian < 2) {
+            reward(320 + f.guardian * 120, 90);
+            const name = guardians[f.guardian];
+            p.history = [
+              name + " · " + score + " pts · " + (f.tick / 30).toFixed(1) + "s",
+              ...(p.history ?? []),
+            ].slice(0, 8);
+            message = name + " defeated · Checkpoint saved";
+            continue;
+          }
+        }
+        if (
+          p.nests?.length === 6 &&
+          (!p.chapter || p.chapter === 9) &&
+          (!p.freed || f.guardian === 2)
+        ) {
+          if (!p.freed) reward(1000, 200);
           p.freed = true;
           f.finale = true;
-          reward(1000, 200);
         }
         p.record = Math.max(p.record ?? 0, f.wave);
         p.kills = (p.kills ?? 0) + 1;
@@ -216,9 +236,41 @@ export function play(s: State, moves: Input[], action?: Action) {
   }
   if (!action) return message;
   const { kind, value = "" } = action;
+  if (kind === "campaign" || kind === "decode") {
+    const pending = p.transmission;
+    if (pending !== undefined) {
+      if (kind !== "decode") return "Decode the recovered transmission first";
+      if (
+        stage(p) !== pending ||
+        value !== pending + "-" + [0, 1, 2, 1, 2, 0][pending]
+      )
+        return "Signal rejected · Try another answer";
+      p.chapter = (p.chapter ?? 0) + 1;
+      delete p.transmission;
+      reward(80, 20);
+    } else if (kind === "decode") return "No transmission";
+    const i = stage(p);
+    if (i === undefined) return "Campaign complete";
+    if (i < 0) {
+      const fight = newRun(1, true, i <= -2);
+      fight.guardian = -i - 1;
+      s.pos = { ...spawn(), z: 16, fight };
+    } else {
+      const t = trial(i, true);
+      s.pos = { ...spawn(), ...point(i, 36, 0, t), trial: t };
+    }
+    return message;
+  }
+  if (kind === "explore") {
+    s.pos = { ...spawn(), safe: p.nests ?? [] };
+    return "Free exploration";
+  }
   if (kind === "fight" || kind === "deeper") {
     const prior = s.pos.fight;
-    if (kind === "deeper" && (!prior || prior.death < 95))
+    if (
+      kind === "deeper" &&
+      (!prior || prior.death < 95 || (prior.guardian ?? 2) < 2)
+    )
       return "Defeat Vesper first";
     const depth = kind === "deeper" ? prior!.wave + 1 : 1;
     s.pos = {
@@ -240,7 +292,7 @@ export function play(s: State, moves: Input[], action?: Action) {
     return "";
   }
   if (kind === "home") {
-    s.pos = { ...spawn(), safe: p.nests ?? [] };
+    s.pos = { ...spawn(), lobby: true, safe: p.nests ?? [] };
     return "Back at Nexus";
   }
   if (kind === "profile") {
@@ -276,8 +328,8 @@ export function play(s: State, moves: Input[], action?: Action) {
     p.suit = i;
     return loot[i].name + " equipped";
   }
-  if (s.pos.fight || s.pos.trial)
-    return "Leave the arena to play island missions";
+  if (s.pos.fight || s.pos.trial || s.pos.lobby)
+    return "Enter free exploration for island missions";
   const i = stations.findIndex((t) => distance(t, s.pos) < 4);
   if (i < 0 || s.pos.y < 0) return "Move closer to the beacon";
   const daily = i === p.daily && !p.claimed;

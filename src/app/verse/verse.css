@@ -1148,3 +1148,85 @@
     display: none;
   }
 }
+
+.verse .v-path {
+  position: absolute;
+  bottom: var(--edge);
+  right: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #07101ae6;
+  border: var(--line);
+  border-radius: 5px;
+  padding: 16px;
+}
+.v-path i {
+  width: 7px;
+  height: 7px;
+  background: #627080;
+  border-radius: 50%;
+}
+.v-path .boss {
+  width: 9px;
+  height: 9px;
+  transform: rotate(45deg);
+  border-radius: 1px;
+}
+.v-path .done {
+  background: var(--mint);
+}
+.v-path .current {
+  background: #ffc36a;
+  box-shadow: 0 0 10px #fc9;
+}
+.verse:is(.expedition, .battling) .v-path {
+  display: none;
+}
+.v-lock {
+  padding: 10px 0;
+}
+.v-lock p {
+  margin: 8px 0;
+}
+.verse .v-lock button {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  background: #183044;
+  border: 1px solid #93fff44a;
+  color: #fff;
+  border-radius: 6px;
+  padding: 10px;
+  font: 14px "Space Mono";
+  min-height: 42px;
+}
+.verse .v-lock button:hover {
+  background: #204459;
+}
+.v-itinerary {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0;
+}
+.v-itinerary li {
+  padding: 4px 10px;
+  border-left: 2px solid #657282;
+  text-align: left;
+}
+.v-itinerary span {
+  display: inline-block;
+  min-width: 32px;
+  color: #90b3cc;
+  font: 12px "Space Mono";
+}
+.v-itinerary .current {
+  color: var(--mint);
+  border-color: currentColor;
+  background: #14585866;
+}
+@media (max-width: 960px), (pointer: coarse) {
+  .verse .v-path {
+    display: none;
+  }
+}

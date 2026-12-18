@@ -111,6 +111,8 @@ export function ground(x: number, z: number) {
 }
 export const spawn = () => ({ x: 0, y: 0, z: 7, vy: 0 });
 export type Body = ReturnType<typeof spawn> & {
+  lobby?: boolean;
+  grace?: number;
   fight?: Fight;
   vx?: number;
   vz?: number;
@@ -165,15 +167,24 @@ export function step(p: Body, [x, z, flags, ax = 0, ay = 0]: Input) {
   const speed =
     (flags & Walk ? 3 : p.run ? 12 : f ? 7 : 8) / hz / Math.max(100, len);
   const t = p.trial;
-  const id = sector(p.x, p.z);
+  const id = t?.linear ? 0 : sector(p.x, p.z);
   const support = () =>
-    Math.hypot(p.x, p.z) < 42 && ground(p.x, p.z) ? 0 : floor(p.x, p.z, t);
+    p.lobby
+      ? 0
+      : t?.linear
+        ? floor(p.x, p.z, t)
+        : Math.hypot(p.x, p.z) < 42 && ground(p.x, p.z)
+          ? 0
+          : floor(p.x, p.z, t);
   const standing = f ? p.y === 0 : p.y === support() && !p.vy;
   p.flags = flags;
   if (p.mantle) p.mantle--;
-  if (standing) p.boost = false;
+  if (standing) {
+    p.boost = false;
+    p.grace = 4;
+  } else if (p.grace) p.grace--;
   if (t && standing && !t.hive) {
-    const { r, u } = local(course(t), p);
+    const { r, u } = local(course(t), p, t);
     for (const d of decks[course(t)])
       if (
         d[5] &&
@@ -187,8 +198,10 @@ export function step(p: Body, [x, z, flags, ax = 0, ay = 0]: Input) {
       }
   }
   if (flags & 1 && !p.roll) {
-    if (standing) p.vy = 8;
-    else if (!f && !p.boost && p.y > -0.7 && (p.stamina ?? 0) >= 16) {
+    if (standing || (!f && p.grace && p.vy <= 0)) {
+      p.vy = 8;
+      p.grace = 0;
+    } else if (!f && !p.boost && p.y > -0.7 && (p.stamina ?? 0) >= 16) {
       p.vy = 7.5;
       p.boost = true;
       p.stamina! -= 16;
@@ -199,6 +212,10 @@ export function step(p: Body, [x, z, flags, ax = 0, ay = 0]: Input) {
   p.vz = (p.vz ?? 0) * (1 - response) + z * speed * response;
   p.x += p.roll ? p.dashX! * 0.51 : p.vx;
   p.z += p.roll ? p.dashZ! * 0.51 : p.vz;
+  if (p.lobby) {
+    p.x = Math.max(-5.4, Math.min(5.4, p.x));
+    p.z = Math.max(-35, Math.min(9, p.z));
+  }
   if (f) battle(p, flags, ax, ay);
   p.vy -= (t?.id === 3 && !t.hive ? 14 : 20) / hz;
   const y = p.y + p.vy / hz,
@@ -214,7 +231,7 @@ export function step(p: Body, [x, z, flags, ax = 0, ay = 0]: Input) {
     p.vy = 0;
   } else p.y = y;
   if (t) advance(p, p.y < -4);
-  else if (!f) {
+  else if (!f && !p.lobby) {
     const a = sector(p.x, p.z),
       { r, u } = local(a, p);
     if (r < 40 || r > 65 || p.safe?.includes(a)) p.wild = undefined;
@@ -260,6 +277,8 @@ export type Profile = {
   damage: number;
   campus: string[];
   prizes: string[];
+  chapter?: number;
+  transmission?: number;
   nests?: number[];
   freed?: boolean;
   enemies?: number;

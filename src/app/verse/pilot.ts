@@ -31,6 +31,7 @@ function garment(profile: number[][], wrinkles = 0.04) {
   return g;
 }
 // Bake panels, seams, hoses and seals into a single draw per articulated segment.
+import { eva } from "./eva";
 export function pilotFactory(scene: T.Scene, mat: Surfaces) {
   const suit = new T.MeshStandardMaterial({
     vertexColors: true,
@@ -135,6 +136,7 @@ export function pilotFactory(scene: T.Scene, mat: Surfaces) {
     [1.02, 0.256, 0.182, 0],
     [0.93, 0.23, 0.165, 0],
   ]);
+  const lining = bake();
   for (const s of [-1, 1]) {
     add(round, seal, s * 0.225, 1.52, -0.155, 0.086, 0.33, 0.079, -s * 0.16);
     add(round, graphite, s * 0.247, 1.65, -0.085, 0.12, 0.068, 0.18);
@@ -396,7 +398,14 @@ export function pilotFactory(scene: T.Scene, mat: Surfaces) {
     shirt.position.y = 1.387;
     shirt.scale.set(1.29, 0.904, 2.04);
   }
-  function pilot() {
+  let astronaut: Awaited<ReturnType<typeof eva>> | undefined;
+  void eva(mat)
+    .then((rig) => {
+      if (disposed) rig.dispose();
+      else astronaut = rig;
+    })
+    .catch(console.warn);
+  function pilot(local = false) {
     const body = new T.Group();
     body.scale.set(0.837, 1, 0.91);
     scene.add(body);
@@ -418,6 +427,7 @@ export function pilotFactory(scene: T.Scene, mat: Surfaces) {
     mesh(body, helmet);
     mesh(body, belt);
     mesh(body, shell, 0, 1.916, -0.109, visor).scale.set(0.202, 0.179, 0.202);
+    const under = mesh(body, lining);
     const torso = mesh(body, pack);
     const badge = mesh(
       body,
@@ -439,6 +449,8 @@ export function pilotFactory(scene: T.Scene, mat: Surfaces) {
       pad.scale.set(0.12, 0.115, 0.139);
       return { leg, shin, arm, hand, pad, side, fabric };
     });
+    const fallback = body.children.filter((o) => o !== weapon);
+    const grip = new T.Vector3();
     let airMix = 0,
       aimMix = 0;
     let tee: T.Group | undefined;
@@ -456,6 +468,9 @@ export function pilotFactory(scene: T.Scene, mat: Surfaces) {
       lance = false,
       vy = 0,
       mantle = 0,
+      phase = 0,
+      weight = 0,
+      pitch = 0,
     ) {
       weapon.visible = armed;
       weapon.scale.z = lance ? 1.5 : 1;
@@ -475,8 +490,45 @@ export function pilotFactory(scene: T.Scene, mat: Surfaces) {
           body.add(tee);
         } else if (!loading) void load().catch(console.error);
       }
+      if (local && astronaut) {
+        const rig = astronaut;
+        if (!rig.scene.parent) body.add(rig.scene);
+        const detailed = index !== 3;
+        rig.scene.visible = detailed;
+        fallback.forEach((o) => (o.visible = !detailed));
+        if (detailed) {
+          badge.visible = torso.visible = true;
+          torso.scale.z = 1.18;
+          badge.position.z = 0.553;
+          if (tee) tee.visible = false;
+          rig.pose(
+            index,
+            stride,
+            airMix,
+            armed,
+            shoot ? 1 : 0,
+            slash,
+            land,
+            t,
+            run,
+            vy,
+            roll,
+            mantle,
+            phase,
+            weight,
+            pitch,
+          );
+          if (armed) {
+            rig.hand.getWorldPosition(grip);
+            weapon.position.copy(body.worldToLocal(grip));
+            weapon.position.y += 0.38;
+            weapon.rotation.set(pitch, 0, 0);
+          }
+          return;
+        }
+      }
       const wearing = index === 3 && !!tee;
-      badge.visible = torso.visible = !wearing;
+      badge.visible = torso.visible = under.visible = !wearing;
       if (tee) tee.visible = wearing;
       trim.color.set(loot[index].color);
       for (const { leg, shin, arm, hand, pad, side, fabric } of shoulders) {
@@ -542,6 +594,7 @@ export function pilotFactory(scene: T.Scene, mat: Surfaces) {
     pilot,
     dispose() {
       disposed = true;
+      astronaut?.dispose();
       tex.dispose();
       tag.dispose();
       if (shirt) release(shirt);

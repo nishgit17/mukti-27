@@ -26,6 +26,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { infestation, liberated, reports, species, type Hive } from "./colony";
+import { destination, guardians, locks, stage, itinerary } from "./campaign";
 import { controller } from "./controller";
 import { Snapshot, stations, gems, bossHP, title, level, loot } from "./game";
 import "./verse.css";
@@ -177,7 +178,7 @@ export default function Verse() {
       dx = e.clientX - box.left - box.width / 2,
       dy = e.clientY - box.top - box.height / 2;
     const scale =
-      e.type === "lostpointercapture"
+      e.type === "lostpointercapture" || Math.hypot(dx, dy) < 6
         ? 0
         : 1 / Math.max(33, Math.hypot(dx, dy));
     ctrl.current?.stick(dx * scale, dy * scale);
@@ -201,6 +202,33 @@ export default function Verse() {
     now > 0 &&
     challenge.key.includes(" ") === (i === 1);
   const cleared = me?.done.includes(i) && !(me.daily === i && !me.claimed);
+  const boss = guardians[fight?.guardian ?? 2];
+  const decode = me?.transmission;
+  const question = decode !== undefined && (
+    <section className="v-lock">
+      <small>Signal lock · {decode + 1} / 6</small>
+      <p>{locks[decode][0]}</p>
+      {locks[decode].slice(1).map((label, k) => (
+        <button
+          type="button"
+          key={label}
+          onClick={() => {
+            send("decode", decode + "-" + k);
+            open("");
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </section>
+  );
+  function deploy() {
+    if (decode !== undefined || me?.chapter === 9) open("Atlas");
+    else {
+      send("campaign");
+      open("");
+    }
+  }
   const next = infestation.findIndex((_, j) => !me?.nests?.includes(j));
   return (
     <main
@@ -334,12 +362,18 @@ export default function Verse() {
                       home.
                     </p>
                   )}
-                  <button
-                    className="v-action"
-                    onClick={() => send("trial", String(run.id))}
-                  >
-                    Retry
-                  </button>
+                  {run.linear && run.status === 1 ? (
+                    question || <p>Saving station…</p>
+                  ) : (
+                    <button
+                      className="v-action"
+                      onClick={() =>
+                        run.linear ? deploy() : send("trial", String(run.id))
+                      }
+                    >
+                      Retry
+                    </button>
+                  )}
                   <button className="v-action" onClick={() => open("Atlas")}>
                     Atlas
                   </button>
@@ -368,13 +402,15 @@ export default function Verse() {
                   {hive.jammed
                     ? "Cooling · E strike or Q dodge"
                     : hive.kills === hive.enemy.length && !hive.wild
-                      ? "Close to 10 m · Fire on the core"
+                      ? hive.target === -2
+                        ? "Core locked · Hold click / F / Fire"
+                        : "Move within 19 m of the core"
                       : hive.enemy.find((e) => e.charge)?.kind !== undefined
                         ? species[hive.enemy.find((e) => e.charge)!.kind] +
                           " · Evade the red ring"
                         : hive.target === -1
-                          ? "Close to 17 m · F auto-fire · E strike"
-                          : "F fire · E strike · Heat " +
+                          ? "Move closer · Auto-lock at 25 m"
+                          : "Locked · Click / F / Fire · Heat " +
                             Math.ceil(hive.heat) +
                             "%"}
                 </small>
@@ -411,7 +447,7 @@ export default function Verse() {
             <>
               <div className="v-duel">
                 <button onClick={() => open("Arena")}>
-                  VESPER{" "}
+                  {boss.toUpperCase()}{" "}
                   <span>
                     {" "}
                     /{" "}
@@ -443,9 +479,11 @@ export default function Verse() {
               {fight.tick < 0 ? (
                 <div className="v-scene">
                   <small>
-                    THE SUNKEN CATHEDRAL / {String(fight.wave).padStart(2, "0")}
+                    {fight.guardian === undefined
+                      ? "THE SUNKEN CATHEDRAL"
+                      : "GUARDIAN " + (fight.guardian + 1) + " / 3"}
                   </small>
-                  <b>VESPER</b>
+                  <b>{boss.toUpperCase()}</b>
                 </div>
               ) : (
                 !fight.death &&
@@ -466,14 +504,14 @@ export default function Verse() {
                                   1
                             ? "Armour locked"
                             : fight.guard
-                              ? "Guard raised · Retarget"
-                              : fight.mode + " · Aim for cyan"}
+                              ? "Guard raised · Tracking weak point"
+                              : fight.mode + " · Auto aim · Hold fire"}
                     <small>
                       {fight.charge
                         ? attacks[fight.attack][1]
                         : fight.counter
                           ? "Strike from any distance"
-                          : "Drag to aim · F shoot · E strike"}
+                          : "Hold click / F / Fire · E strike"}
                     </small>
                     {fight.charge > 0 && (
                       <i
@@ -544,7 +582,7 @@ export default function Verse() {
                       {ending
                         ? "PLANET RECLAIMED"
                         : fight.health
-                          ? "VESPER FALLS"
+                          ? boss.toUpperCase() + " FALLS"
                           : "SIGNAL LOST"}
                     </h2>
                     {ending && (
@@ -582,20 +620,43 @@ export default function Verse() {
                     </p>
                     <button
                       className="v-action"
-                      onClick={() => send(fight.health ? "deeper" : "fight")}
+                      onClick={() =>
+                        fight.guardian !== undefined &&
+                        (!fight.health || fight.guardian < 2)
+                          ? deploy()
+                          : send(fight.health ? "deeper" : "fight")
+                      }
                     >
-                      {fight.health ? "Descend further" : "Retry"}
+                      {fight.health
+                        ? (fight.guardian ?? 2) < 2
+                          ? "Checkpoint saved · Continue"
+                          : "Descend further"
+                        : "Retry"}
                     </button>
                     <button className="v-action" onClick={() => send("home")}>
                       Nexus
                     </button>
-                    <ShareCard me={me} />
+                    <ShareCard
+                      me={me}
+                      route={
+                        (fight.guardian ?? 2) < 2 && fight.health
+                          ? boss + " defeated"
+                          : undefined
+                      }
+                    />
                   </div>
                 )}
             </>
           ) : (
-            <button className="v-battle" onClick={() => open("Arena")}>
-              <Swords size={18} /> Hunt Vesper
+            <button className="v-battle" onClick={deploy}>
+              <Swords size={18} />{" "}
+              {decode !== undefined
+                ? "Decode signal"
+                : me.chapter === 9
+                  ? "Campaign complete"
+                  : me.chapter
+                    ? "Resume campaign"
+                    : "Start campaign"}
             </button>
           )}
           {!fight && (
@@ -619,32 +680,27 @@ export default function Verse() {
           >
             Sprint
           </button>
-          <button className="v-objective" onClick={() => open("Atlas")}>
+          <button
+            className="v-objective"
+            onClick={ui.goal >= 0 ? () => open("Atlas") : deploy}
+          >
             <small>
-              <MapPin size={13} />{" "}
-              {ui.goal >= 0 ? "Navigating" : "Kepler  /  Landing 07"}
-            </small>
-            <b>
+              <MapPin size={13} />
               {ui.goal >= 0
-                ? stations[ui.goal].name
-                : me.freed
-                  ? "Planet reclaimed"
-                  : next === -1
-                    ? "Sever Vesper’s link"
-                    : next === 0
-                      ? "Trace the distress call"
-                      : sectors[next][0]}
-            </b>
+                ? "Navigating"
+                : "KEPLER · " + (me.chapter ?? 0) + " / 9"}
+            </small>
+            <b>{ui.goal >= 0 ? stations[ui.goal].name : destination(me)}</b>
             <span>
               {ui.goal === 2
                 ? "Jump at both stripes"
-                : me.freed
-                  ? "Atlas · Replay field missions"
-                  : next === -1
-                    ? "Hunt Vesper to reclaim the planet"
-                    : "Open Atlas · " +
-                      (me.nests?.length ?? 0) +
-                      "/6 nests destroyed"}
+                : ui.goal >= 0
+                  ? "E · Interact"
+                  : me.chapter === 9
+                    ? "Atlas · Free exploration"
+                    : decode !== undefined
+                      ? "Answer to continue"
+                      : "E · Deploy · " + (me.nests?.length ?? 0) + "/6 nests"}
             </span>
           </button>
           <nav aria-label="Game tools">
@@ -670,25 +726,47 @@ export default function Verse() {
               </button>
             ))}
           </nav>
-          <button
-            className="v-map"
-            aria-label="World map"
-            onClick={() => open("Atlas")}
-          >
-            {stations.map((t, j) => (
-              <i
-                key={j}
-                style={{
-                  left: 50 + t.x + "%",
-                  top: 50 + t.z + "%",
-                  background: t.color,
-                }}
-              />
-            ))}
-            <span id="v-marker">
-              <Navigation size={14} fill="white" />
-            </span>
-          </button>
+          {data.pos.lobby ? (
+            <button
+              className="v-path"
+              onClick={() => open("Atlas")}
+              aria-label="Campaign map"
+            >
+              {itinerary.map((v, k) => (
+                <i
+                  key={k}
+                  className={
+                    (v < 0 ? "boss " : "") +
+                    (k < (me.chapter ?? 0)
+                      ? "done"
+                      : k === (me.chapter ?? 0)
+                        ? "current"
+                        : "")
+                  }
+                />
+              ))}
+            </button>
+          ) : (
+            <button
+              className="v-map"
+              aria-label="World map"
+              onClick={() => open("Atlas")}
+            >
+              {stations.map((t, j) => (
+                <i
+                  key={j}
+                  style={{
+                    left: 50 + t.x + "%",
+                    top: 50 + t.z + "%",
+                    background: t.color,
+                  }}
+                />
+              ))}
+              <span id="v-marker">
+                <Navigation size={14} fill="white" />
+              </span>
+            </button>
+          )}
           <div className="v-health">
             <small>Liberation · {liberated(me)}%</small>
             <div>
@@ -757,23 +835,33 @@ export default function Verse() {
               )}
               {panel === "Arena" && (
                 <>
-                  <h1>Hunt Vesper</h1>
+                  <h1>{fight ? boss : "Hunt Vesper"}</h1>
                   <p>
-                    {me.freed
-                      ? "The planet is safe. Descend again for stronger enemies."
-                      : next === -1
-                        ? "Six links severed. Kill Vesper to end the infestation."
-                        : "Training hunt · Destroy all six nests in Atlas before your kill can liberate the planet."}
+                    {fight?.guardian !== undefined
+                      ? "Campaign encounter · Defeat " +
+                        boss +
+                        " to secure your checkpoint."
+                      : me.freed
+                        ? "The planet is safe. Descend again for stronger enemies."
+                        : me.chapter
+                          ? "Practice hunt · Resume the campaign from Atlas to secure your next checkpoint."
+                          : next === -1
+                            ? "Six links severed. Kill Vesper to end the infestation."
+                            : "Training hunt · Destroy all six nests in Atlas before your kill can liberate the planet."}
                   </p>
                   <p>
-                    Move with WASD or the stick. Drag to aim at the cyan weak
-                    point. Hold F or Fire for a burst. Release to recharge.
-                    Press E to strike within the inner ring.
+                    Move with WASD, arrows or the stick. Hold left click, F or
+                    Fire to track the weak point. Right-drag to aim manually. R
+                    resets aim. Press E to strike within the inner ring.
                   </p>
                   <p>
-                    Avoid two attacks in each of the first two phases and three
-                    in the last to break its armour. Gravity wells and heart
-                    ruptures require moving to the safe side of the ring.
+                    {fight?.guardian === 0
+                      ? "Evade one attack per phase"
+                      : fight?.guardian === 1
+                        ? "Evade two attacks per phase"
+                        : "Evade two attacks in the first two phases and three in the last"}{" "}
+                    to break its armour. Gravity wells and heart ruptures
+                    require moving to the safe side of the ring.
                   </p>
                   <p>
                     Jump sweeps with Space. Sprint with Shift. Dodge with Q just
@@ -787,7 +875,10 @@ export default function Verse() {
                   <button
                     className="v-action"
                     onClick={() => {
-                      if (!fight?.health) send("fight");
+                      if (!fight?.health)
+                        send(
+                          fight?.guardian !== undefined ? "campaign" : "fight",
+                        );
                       open("");
                     }}
                   >
@@ -809,6 +900,38 @@ export default function Verse() {
               )}
               {panel === "Atlas" && (
                 <>
+                  <h1>Campaign · {me.chapter ?? 0}/9</h1>
+                  <p>
+                    Clear two sectors, decode both transmissions and defeat
+                    their guardian. Every victory saves your progress.
+                  </p>
+                  <ol className="v-itinerary">
+                    {itinerary.map((v, k) => (
+                      <li
+                        key={k}
+                        className={k === (me.chapter ?? 0) ? "current" : ""}
+                      >
+                        <span>
+                          {k < (me.chapter ?? 0)
+                            ? "✓"
+                            : String(k + 1).padStart(2, "0")}
+                        </span>
+                        {v < 0
+                          ? "Guardian · " + guardians[-v - 1]
+                          : sectors[v][0]}
+                      </li>
+                    ))}
+                  </ol>
+                  {question ||
+                    (stage(me) !== undefined &&
+                      !(run?.linear && !run.status) && (
+                        <button className="v-action" onClick={deploy}>
+                          Deploy · {destination(me)}
+                        </button>
+                      ))}
+                  <button className="v-action" onClick={() => open("Arena")}>
+                    Practice hunt
+                  </button>
                   <h1>Field missions</h1>
                   {run && (
                     <button className="v-action" onClick={() => open("")}>
@@ -884,6 +1007,15 @@ export default function Verse() {
                     </p>
                   </details>
                   <h1>Free exploration</h1>
+                  <button
+                    className="v-action"
+                    onClick={() => {
+                      send("explore");
+                      open("");
+                    }}
+                  >
+                    Visit the islands
+                  </button>
                   <p>
                     Select a destination to navigate. Jump manually on Sky
                     Circuit.
@@ -945,17 +1077,19 @@ export default function Verse() {
                   <p>
                     Hunt Vesper anytime. See your Pilot panel to share a result.
                     Tap the speaker icon for sound effects and a synth loop of
-                    Bach’s Prelude in C, BWV 846.
+                    Grieg’s In the Hall of the Mountain King. The Z-2 suit model
+                    is adapted from NASA / LaRC / Advanced Concepts Lab.
                   </p>
                   <p>
-                    Use Atlas to reclaim the six stations. Defeat Vesper after
-                    the final nest falls. The optional coding terminals still
-                    unlock The Creator in the landing circle.
+                    Follow the campaign to fight Serrix, The Choir and Vesper.
+                    Hold left click, F or Fire for automatic targeting. Press R
+                    to face forward. The optional coding terminals still unlock
+                    The Creator in the landing circle.
                   </p>
                   <p>
-                    Move with WASD or the touch stick. Drag to turn the camera.
-                    Jump with Space or ↑ on touch. Press E or tap the station
-                    prompt to interact.
+                    Move with WASD, arrows or the touch stick. Right-drag or
+                    swipe to turn the camera. Jump with Space or ↑ on touch.
+                    Press E or tap the station prompt to interact.
                   </p>
                   <p>
                     Tap a floating name or use the compass to navigate. Steering

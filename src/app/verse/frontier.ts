@@ -1,3 +1,4 @@
+import type { Creatures } from "./creatures";
 import * as T from "three";
 import {
   beams,
@@ -19,11 +20,16 @@ import type { Body, Profile } from "./game";
 import { hardware, runway, type Surfaces } from "./planet";
 import { aperture, sentry, relay } from "./machines";
 import { fronds, nest, wildlife } from "./wildlife";
-export function frontier(scene: T.Scene, mat: Surfaces, glow: T.Texture) {
+export function frontier(
+  scene: T.Scene,
+  mat: Surfaces,
+  glow: T.Texture,
+  fauna: Creatures,
+) {
   const stone = new T.IcosahedronGeometry(1, 2),
     spire = new T.ConeGeometry(1, 1, 9);
   const gate = aperture(mat, glow);
-  const creatures = wildlife(scene, mat);
+  const creatures = wildlife(scene, fauna);
   const root = new T.Group(),
     flora = fronds(root, mat, glow);
   const regions = decks.map((layout, i) => {
@@ -205,6 +211,21 @@ export function frontier(scene: T.Scene, mat: Surfaces, glow: T.Texture) {
     g.add(echo);
     return { g, restored, platforms, echo, detail, lamp, hub, heart, beacon };
   });
+  const launch = new T.Group();
+  scene.add(launch);
+  runway(launch, mat.deck, 12, 50);
+  launch.position.z = -14;
+  const support = hardware(launch);
+  for (const s of [-1, 1])
+    for (let i = 0; i < 6; i++) {
+      const x = s * 6.32,
+        z = 20 - i * 8;
+      support.put(0x292d33, x, 0, z, 1.3, i % 3 ? 3.2 : 8, 1.65);
+      support.put(0x888575, x, 1, z, 1.44, 0.29, 1.76);
+      support.put(0xfcd596, x - s * 0.74, 1, z, 0.05, 0.13, 1.64, 0, 0, true);
+      support.put(0x393840, x, 0.57, z, 0.09, 0.12, 8);
+    }
+  support.flush();
   const active = new T.Group();
   scene.add(active);
   function mesh(shape: T.BufferGeometry, c: number) {
@@ -260,7 +281,9 @@ export function frontier(scene: T.Scene, mat: Surfaces, glow: T.Texture) {
   scene.add(flakes);
   return (p: Body, me: Profile, time: number, wave = 0) => {
     const t = p.trial,
-      id = t ? course(t) : sector(p.x, p.z);
+      id = t ? course(t) : p.lobby ? 0 : sector(p.x, p.z);
+    const straight = !!(p.lobby || t?.linear);
+    launch.visible = straight;
     const far = !!t || Math.hypot(p.x, p.z) > 43;
     flakes.visible = far;
     if (far) {
@@ -268,8 +291,15 @@ export function frontier(scene: T.Scene, mat: Surfaces, glow: T.Texture) {
       flakes.rotation.y = time * 0.14;
       flakes.material.color.set(colors[id]);
     }
-    const { u, r } = local(id, p);
-    creatures(t?.status ? undefined : (t?.hive ?? p.wild), u, r, p.y, time);
+    const { u, r } = local(straight ? 0 : id, p);
+    creatures(
+      t?.status ? undefined : (t?.hive ?? p.wild),
+      u,
+      r,
+      p.y,
+      time,
+      straight,
+    );
     regions.forEach(
       (
         { g, restored, echo, detail, lamp, hub, heart, platforms, beacon },
@@ -281,10 +311,10 @@ export function frontier(scene: T.Scene, mat: Surfaces, glow: T.Texture) {
         restored.visible = !!clear;
         if (j === id) {
           if (gate.root.parent !== g) g.add(gate.root);
-          gate.root.visible = far && !wave;
+          gate.root.visible = (far || straight) && !wave;
           gate.update(!!clear, time);
         }
-        beacon.visible = !far || !!wave;
+        beacon.visible = (!far && !straight) || !!wave;
         const color = clear ? 0x66ffea : 0xff4923;
         beacon.material.color.set(color);
         lamp.color.set(color);
@@ -295,7 +325,11 @@ export function frontier(scene: T.Scene, mat: Surfaces, glow: T.Texture) {
           wave ? Math.max(0.001, Math.min(1, j + 1 - wave)) : 1,
         );
         heart.scale.setScalar(0.9 + 0.12 * Math.sin(time * 4));
-        g.visible = !far || j === id || !!wave;
+        g.visible = straight
+          ? j === id || j === id + 1
+          : !far || j === id || !!wave;
+        g.rotation.y = straight ? 0 : (-j * Math.PI) / 3;
+        g.position.z = straight ? (id - j) * 80 : 0;
         detail.visible = (Math.hypot(p.x, p.z) > 19 && j === id) || !!wave;
         platforms.forEach(({ span, lights }, k) => {
           lights.visible = !!clear;
@@ -318,7 +352,7 @@ export function frontier(scene: T.Scene, mat: Surfaces, glow: T.Texture) {
     );
     active.visible = !!t && !t.hive;
     if (!t) return;
-    active.rotation.y = (-id * Math.PI) / 3;
+    active.rotation.y = straight ? 0 : (-id * Math.PI) / 3;
     items.forEach(({ body, light, curtain, sign }, k) => {
       body.visible = (t.id === 0 || t.id === 3) && !(t.cells & (1 << k));
       light.color.set(t.id === 3 ? 0x6bffff : 0xffc052);
@@ -337,7 +371,7 @@ export function frontier(scene: T.Scene, mat: Surfaces, glow: T.Texture) {
     });
     blast.visible = bolt.visible = !!t.charge;
     if (t.charge) {
-      const { r, u } = local(id, { x: t.markX, z: t.markZ });
+      const { r, u } = local(id, { x: t.markX, z: t.markZ }, t);
       // Ashfall climbs above the valley floor. Keep the blast visible on
       // the targeted deck, including while its centre slides sideways.
       const height =

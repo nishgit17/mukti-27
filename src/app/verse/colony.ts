@@ -42,6 +42,7 @@ export function hatch(id: number, wild = false) {
     core: 6 + id,
     shield: 0,
     fire: 0,
+    impact: undefined as { u: number; r: number; y: number } | undefined,
     target: -1,
     shots: 0,
     hits: 0,
@@ -65,10 +66,10 @@ export function swarm(h: Hive, p: Body, r: number, u: number, flags: number) {
   h.tick++;
   if (h.fire) h.fire--;
   h.heat = Math.max(0, (h.heat ?? 0) - (h.fire && !h.jammed ? 0.25 : 2));
-  if (h.heat <= 24) h.jammed = false;
+  if (h.heat <= 36) h.jammed = false;
   if (h.shield) h.shield--;
   const melee = !!(flags & Strike);
-  let nearest = melee ? 3.7 : 17,
+  let nearest = melee ? 4.4 : 25,
     target = -1;
   h.enemy.forEach((e, j) => {
     if (!e.hp) return;
@@ -80,14 +81,14 @@ export function swarm(h: Hive, p: Body, r: number, u: number, flags: number) {
     if (e.flash) e.flash--;
     if (e.cool) e.cool--;
     e.hidden =
-      !e.charge && !e.flash && ((k === 2 && d > 4) || (k === 3 && d > 2.7));
+      !e.charge && !e.flash && ((k === 2 && d > 6) || (k === 3 && d > 4.2));
     if (e.charge) {
       if (!--e.charge) {
         const blast =
           Math.hypot(u - e.x, r - e.z) < (k === 5 ? 4.3 : ranged ? 2.9 : 2.35);
         if (!h.shield && !p.roll && blast && (ranged || p.y < 0.85)) {
           h.hp = Math.max(0, h.hp - [15, 19, 24, 25, 33, 38][k]);
-          h.shield = 17;
+          h.shield = 24;
         }
         e.cool = [29, 38, 28, 35, 44, 26][k];
       }
@@ -106,22 +107,36 @@ export function swarm(h: Hive, p: Body, r: number, u: number, flags: number) {
       e.u = Math.min(width, Math.max(-width, e.u));
       e.r = Math.max(h.wild ? 41 : 92, Math.min(h.wild ? 61 : 114, e.r));
     }
-    if (!e.hidden && d < nearest) {
-      nearest = d;
+    // Retain a visible lock unless a significantly closer attacker approaches.
+    const priority = d - (h.target === j ? 1.3 : 0) - (e.charge ? 1 : 0);
+    if (!e.hidden && d < (melee ? 4.4 : 25) && priority < nearest) {
+      nearest = priority;
       target = j;
     }
   });
-  if (!h.hp || p.roll || h.fire || !(flags & (Fire | Strike))) return;
+  const core =
+    !h.wild &&
+    h.kills === h.enemy.length &&
+    Math.hypot(r - 109, u) < (melee ? 4.4 : 19);
+  if (core) target = -2;
+  h.target = target;
+  if (target === -1 || !h.hp || p.roll || h.fire || !(flags & (Fire | Strike)))
+    return;
   if (!melee) {
     if (h.jammed) return;
-    h.heat = Math.min(100, h.heat + 20);
+    h.heat = Math.min(100, h.heat + 14);
     if (h.heat === 100) h.jammed = true;
   }
   if (melee && (p.stamina ?? 100) < 14) return;
   if (melee) p.stamina = (p.stamina ?? 100) - 14;
   h.fire = melee ? 15 : 8;
   h.shots++;
-  h.target = target;
+  const foe = h.enemy[target];
+  h.impact = melee
+    ? undefined
+    : foe
+      ? { u: foe.u, r: foe.r, y: foe.kind === 1 ? 3 : 0.66 }
+      : { u: 0, r: 109, y: 2.1 };
   if (target >= 0) {
     const e = h.enemy[target];
     e.flash = 5;
@@ -129,11 +144,7 @@ export function swarm(h: Hive, p: Body, r: number, u: number, flags: number) {
     const armored = e.kind >= 4 && !e.charge && e.cool < 18;
     e.hp = Math.max(0, e.hp - (melee ? 5 : armored ? 1 : 2));
     if (!e.hp) h.kills++;
-  } else if (
-    !h.wild &&
-    h.kills === h.enemy.length &&
-    Math.hypot(r - 109, u) < Math.min(10, nearest)
-  ) {
+  } else if (core) {
     h.hits++;
     h.core = Math.max(0, h.core - (melee ? 4 : 1));
     h.target = -2;

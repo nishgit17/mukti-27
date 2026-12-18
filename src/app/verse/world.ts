@@ -1,3 +1,4 @@
+import { creatures } from "./creatures";
 import { pilotFactory } from "./pilot";
 import { frontier } from "./frontier";
 import { combat } from "./combat";
@@ -11,7 +12,7 @@ import {
   landscape,
   orbitalTraffic,
 } from "./planet";
-import { sector } from "./routes";
+import { point, sector } from "./routes";
 export function world(canvas: HTMLCanvasElement) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -73,9 +74,10 @@ export function world(canvas: HTMLCanvasElement) {
   light.addColorStop(1, "#ffffff00");
   ctx.fillStyle = light;
   ctx.fillRect(0, 0, 64, 64);
-  landing(scene, mat, glowMap);
+  const hub = landing(scene, mat, glowMap);
   const traffic = orbitalTraffic(scene, mat);
-  const outskirts = frontier(scene, mat, glowMap);
+  const fauna = creatures(mat);
+  const outskirts = frontier(scene, mat, glowMap, fauna);
   const { pilot, dispose: disposePilots } = pilotFactory(scene, mat);
   const vapor = new T.Group();
   scene.add(vapor);
@@ -102,11 +104,13 @@ export function world(canvas: HTMLCanvasElement) {
     endTime = 0;
   let arena: ReturnType<typeof combat> | undefined;
   const smooth = new T.Vector3();
-  let intro = 1;
+  let intro = 1,
+    combatView = 0,
+    pitch = 0;
   let last = 0,
     stride = 0,
     gait = 0;
-  const hero = pilot(),
+  const hero = pilot(true),
     peers = new Map<string, ReturnType<typeof pilot>>();
   const shadow = new T.Mesh(
     new T.PlaneGeometry(1, 1),
@@ -146,6 +150,10 @@ export function world(canvas: HTMLCanvasElement) {
     reduced: boolean,
     preview?: number,
   ) {
+    // Rebase the camera near the current 80 m section without resetting player distance.
+    if (p.trial?.linear) p = { ...p, z: p.z + 80 * p.trial.id };
+    const straight = !!(p.lobby || p.trial?.linear);
+    hub.visible = !straight;
     const dt = Math.min(0.1, t - last);
     last = t;
     if (
@@ -160,13 +168,31 @@ export function world(canvas: HTMLCanvasElement) {
     stride += ((moving ? 1 : 0) - stride) * mix;
     const swing = Math.sin(gait) * stride;
     const hive = p.trial?.hive ?? p.wild;
+    const foe = hive?.enemy[hive.target];
+    const locked =
+      hive && (foe || hive.target === -2)
+        ? point(p.trial?.linear ? 0 : hive.id, foe?.r ?? 109, foe?.u ?? 0)
+        : null;
+    // Aim the upper body independently of the view. A low target should never pull the camera down.
+    const height = foe ? (foe.kind === 1 ? 3 : 0.66) : 2.1;
+    const elevation = locked
+      ? Math.atan2(
+          height - 1.45 - p.y,
+          Math.max(1.2, Math.hypot(locked.x - p.x, locked.z - p.z)),
+        )
+      : 0;
+    pitch += (elevation - pitch) * mix;
+    combatView +=
+      ((hive ? 1 : 0) - combatView) * (reduced ? 1 : 1 - Math.exp(-dt * 9));
     const target =
       preview ??
       (p.fight
         ? Math.atan2(p.x - p.fight.bx, p.z - p.fight.bz)
-        : hive
-          ? heading
-          : face);
+        : locked
+          ? Math.atan2(p.x - locked.x, p.z - locked.z)
+          : hive
+            ? heading
+            : face);
     const finale = p.fight?.finale && p.fight.death >= 95;
     if (!finale) ending = 0;
     else
@@ -187,7 +213,7 @@ export function world(canvas: HTMLCanvasElement) {
       swing,
       preview === undefined && Math.abs(p.vy) > 0.3,
       !!p.fight?.cooldown || !!hive?.fire,
-      p.fight?.slash,
+      p.fight?.slash ?? (hive && !hive.impact ? hive.fire : 0),
       p.roll,
       p.land,
       t,
@@ -196,6 +222,9 @@ export function world(canvas: HTMLCanvasElement) {
       p.fight?.lance,
       p.vy,
       p.mantle,
+      gait,
+      stride,
+      pitch,
     );
     if (
       reduced ||
@@ -208,7 +237,7 @@ export function world(canvas: HTMLCanvasElement) {
     )
       intro = 0;
     if (p.fight && !finale) {
-      if (!arena) arena = combat(glowMap, mat);
+      if (!arena) arena = combat(glowMap, mat, fauna);
       if (hero.body.parent !== arena.scene) {
         arena.scene.add(hero.body);
         labels.forEach((el) => (el.hidden = true));
@@ -231,18 +260,28 @@ export function world(canvas: HTMLCanvasElement) {
     } else {
       const s = Math.sin(heading),
         c = Math.cos(heading),
-        traversal = p.trial && !hive;
+        traversal = !!p.trial;
       const offset = Math.min(camera.aspect * 0.69, 0.74),
-        back = traversal ? 5.3 + Math.max(0, 0.85 - camera.aspect) * 4 : 4.18;
+        back = T.MathUtils.lerp(
+          traversal ? 5.3 + Math.max(0, 0.85 - camera.aspect) * 4 : 4.18,
+          5.06,
+          combatView,
+        );
       const y = smooth.y * 0.72;
       camera.position.set(
         smooth.x + s * back + c * offset,
-        (traversal ? 1.85 + 0.32 * back : 2.14) + y + look,
+        T.MathUtils.lerp(
+          traversal ? 1.85 + 0.32 * back : 2.14,
+          3.95,
+          combatView,
+        ) +
+          y +
+          look,
         smooth.z + c * back - s * offset,
       );
       camera.lookAt(
         smooth.x + c * offset,
-        (traversal ? 1.85 : 1.91) + y,
+        T.MathUtils.lerp(traversal ? 1.85 : 1.91, 1.27, combatView) + y,
         smooth.z - s * offset,
       );
     }
@@ -268,7 +307,7 @@ export function world(canvas: HTMLCanvasElement) {
         camera.lookAt(0, 23.22, 24);
       }
     }
-    const region = sector(p.x, p.z),
+    const region = p.trial?.linear ? p.trial.id : sector(p.x, p.z),
       outer = (!!p.trial || Math.hypot(p.x, p.z) > 42) && !finale;
     const free = finale ? Math.min(1, ending / 8) : state.me.freed ? 1 : 0;
     const storm =
@@ -326,7 +365,7 @@ export function world(canvas: HTMLCanvasElement) {
       temp.updateMatrix();
       shards.setMatrixAt(n++, temp.matrix);
     });
-    shards.count = p.fight ? 0 : n;
+    shards.count = straight || p.fight ? 0 : n;
     shards.instanceMatrix.needsUpdate = true;
     peers.forEach(
       ({ body }, id) => (body.visible = state.online.some((v) => v.id === id)),
@@ -342,6 +381,8 @@ export function world(canvas: HTMLCanvasElement) {
       }
       const peer = peers.get(v.id)!;
       peer.body.visible =
+        !straight &&
+        !v.lobby &&
         !p.fight &&
         !v.fight &&
         !v.trial &&
@@ -357,6 +398,7 @@ export function world(canvas: HTMLCanvasElement) {
         d = distance(s, p);
       projected.set(s.x, i === 6 ? 3.65 : 2.7, s.z).project(camera);
       el.hidden =
+        straight ||
         !!p.trial ||
         preview !== undefined ||
         !!p.fight ||
@@ -392,6 +434,7 @@ export function world(canvas: HTMLCanvasElement) {
       disposePilots();
       glowMap.dispose();
       arena?.dispose();
+      fauna.dispose();
       mat.dispose();
       sun.shadow.dispose();
       const resources = new Set<T.BufferGeometry | T.Material>();

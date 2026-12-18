@@ -1,3 +1,4 @@
+import type { Creatures } from "./creatures";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { skyDome, type Surfaces } from "./planet";
@@ -5,7 +6,7 @@ import { pylons, weak, windup, threatened } from "./arena";
 import type { Body } from "./game";
 
 // Vesper faces the pilot. Its local XY plane is the same plane used for aiming in replay.
-export function combat(glow: T.Texture, mat: Surfaces) {
+export function combat(glow: T.Texture, mat: Surfaces, fauna: Creatures) {
   const scene = new T.Scene();
   scene.fog = new T.FogExp2(0x432344, 0.026);
   const group = (owner: T.Object3D) => {
@@ -132,7 +133,7 @@ export function combat(glow: T.Texture, mat: Surfaces) {
   });
   scene.add(new T.HemisphereLight(0xffe1df, 0x9665ff, 1.28));
   const rim = new T.DirectionalLight(0xff9960, 4),
-    key = new T.DirectionalLight(0x9ddfff, 2.4);
+    key = new T.DirectionalLight(0xbfcfff, 1.58);
   scene.add(rim, key);
   rim.castShadow = true;
   Object.assign(rim.shadow.camera, {
@@ -201,156 +202,9 @@ export function combat(glow: T.Texture, mat: Surfaces) {
     m.rotation.x = -Math.PI / 2;
   }
   const creature = group(scene),
-    body = group(creature),
-    head = group(body);
-  // Exposed spine, segmented abdomen and overlapping ribs.
-  for (let i = 0; i < 8; i++)
-    add(
-      rock,
-      i % 2 ? steel : ink,
-      0,
-      2 + i * 0.57,
-      0.38,
-      1.13 + 0.13 * i,
-      0.65,
-      1.15 + 0.09 * i,
-    );
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 7; i++) {
-      const x = s * (0.88 + i * 0.1);
-      add(
-        rock,
-        i % 2 ? silver : steel,
-        x,
-        3.62 + i * 0.464,
-        1.34,
-        1.07,
-        0.31,
-        0.7,
-        s * (0.58 - i * 0.038),
-      );
-      add(
-        spike,
-        ivory,
-        x * 1.3,
-        3.76 + i * 0.46,
-        1.18,
-        0.19,
-        2.5,
-        0.32,
-        -s * 0.96,
-      );
-    }
-    for (let j = 0; j < 3; j++) {
-      const x = s * (1 + j * 0.8),
-        z = 1.6 - j * 2;
-      add(rock, ink, x, 2, z, 1.17, 2.28, 1.11, -s * 0.48);
-      add(rock, silver, 2 * x, 2.9, z, 0.74, 1.52, 0.68, s * 0.47);
-      add(spike, steel, 2 * x + s * 0.7, 1.64, z, 0.74, 4.6, 0.78, -s * 2.72);
-    }
-    for (let k = 0; k < 9; k++) {
-      const a = 0.22 + k * 0.145;
-      add(
-        spike,
-        k % 3 ? silver : ivory,
-        s * (2.45 + 2.25 * Math.sin(a)),
-        6.2 + 2.75 * Math.cos(a),
-        -1 - k * 0.23,
-        0.64,
-        6.4 - k * 0.28,
-        0.57,
-        -s * a,
-      );
-    }
-  }
-  finish(body);
-  head.position.set(0, 8, 1.34);
-  add(rock, ink, 0, 0.12, 0.22, 1.56, 1.73, 1.33);
-  for (const s of [-1, 1]) {
-    add(rock, ivory, s * 0.72, 0.61, 0.94, 0.64, 1.33, 0.71, -s * 0.53);
-    add(rock, steel, s * 0.85, -0.56, 0.95, 0.51, 1.05, 0.63, -s * 0.47);
-    add(spike, ivory, s * 0.81, -1.22, 1.38, 0.38, 2.12, 0.36, -s * 2.78);
-    for (let q = 0; q < 6; q++) {
-      add(
-        spike,
-        q % 2 ? ivory : silver,
-        s * (1.12 + 0.25 * q),
-        1.13 + 0.41 * q,
-        0.44 - q * 0.2,
-        0.51 - 0.06 * q,
-        1.9,
-        0.57 - 0.06 * q,
-        s * (-0.99 + 0.18 * q),
-      );
-      add(
-        spike,
-        ivory,
-        s * (0.19 + 0.11 * q),
-        -0.64 + 0.08 * q,
-        1.56,
-        0.092,
-        0.77,
-        0.13,
-        Math.PI,
-      );
-    }
-    const eye = neon(head, rock, 0xff642f, s * 0.64, 0.08, 1.68);
-    eye.scale.set(0.52, 0.115, 0.16);
-    eye.rotation.z = s * 0.38;
-    halo(head, 0xff4a1e, 2.45, s * 0.64, 0.08, 1.75);
-  }
-  finish(head);
-  const arms = [-1, 1].map((s) => {
-    const a = group(body);
-    a.position.set(3.08 * s, 6.77, 0);
-    add(rock, silver, 0, 0, 0, 1.53, 1.42, 1.43);
-    add(rock, ink, 0.67 * s, -1.28, 0, 1.05, 2.39, 0.99, 0.52 * s);
-    for (let k = 0; k < 5; k++)
-      add(
-        spike,
-        ivory,
-        s * (0.42 + k * 0.36),
-        0.88 - 0.52 * k,
-        0,
-        0.38,
-        2.32,
-        0.52,
-        -s * 1.09,
-      );
-    finish(a);
-    const claw = group(a);
-    claw.position.set(1.52 * s, -2.74, 0.24);
-    add(rock, steel, 0, -1, 0.62, 1.12, 2.08, 1.3, 0, -0.56);
-    add(rock, silver, 0, -1.98, 1.69, 1.2, 0.9, 0.79);
-    for (let i = -2; i <= 2; i++) {
-      add(rock, ink, i * 0.47, -2.47, 2.03, 0.27, 0.94, 0.36, i * 0.11, -0.39);
-      add(
-        spike,
-        ivory,
-        i * 0.51,
-        -3.34,
-        2.34,
-        0.28,
-        1.86,
-        0.29,
-        Math.PI + i * 0.14,
-        0.29,
-      );
-    }
-    finish(claw);
-    return { s, a, claw };
-  });
-  const core = neon(body, rock, 0xff7330, 0, 5.6, 2.09);
-  core.scale.set(0.69, 1, 0.65);
-  const heart = halo(body, 0xff5425, 5, 0, 5.6, 2.75);
-  const crown = neon(
-    creature,
-    new T.TorusGeometry(5.06, 0.043, 5, 96),
-    0xffb575,
-    0,
-    7,
-    -2,
-  );
+    body = group(creature);
+  const animate = fauna.guardian(body);
+  const heart = halo(body, 0xff391c, 3, 0, 5.2, 1.71);
   const focus = neon(creature, new T.RingGeometry(0.65, 0.72, 36), 0x5fffee);
   const sight = neon(creature, new T.RingGeometry(0.21, 0.255, 24), 0xffffff);
   focus.material.depthTest = sight.material.depthTest = false;
@@ -504,31 +358,15 @@ export function combat(glow: T.Texture, mat: Surfaces) {
       const wind = f.charge ? 1 - f.charge / windup(f) : 0;
       const slam = impact * (f.attack === 0 ? 1 : 0);
       body.position.y =
-        0.12 * Math.sin(t * 1.9) - 0.61 * slam - 7 * death * death;
+        (f.guardian === 1
+          ? 0.68 + 0.34 * Math.sin(t * 2.8)
+          : 0.12 * Math.sin(t * 1.9)) -
+        0.61 * slam -
+        7 * death * death;
       body.rotation.x =
         (f.mode === "Staggered" ? 0.24 : 0) + slam * 0.24 + death * 0.8;
-      head.rotation.set(
-        0.12 * Math.sin(t * 2.2) - 0.35 * wind,
-        0.19 * Math.sin(t * 1.22),
-        0.09 * Math.sin(t),
-      );
-      arms.forEach(({ s, a, claw }) => {
-        a.rotation.z =
-          s *
-          (0.12 +
-            0.06 * Math.sin(t * 1.7) +
-            wind * (f.attack === 1 ? 1.25 : 0.62) +
-            death);
-        a.rotation.x = -0.18 - wind * 1.55 - slam * 0.68;
-        claw.rotation.x = -0.25 - 0.28 * wind + 0.12 * Math.sin(t * 2.7);
-        claw.scale.y = 1 + slam * 0.19;
-      });
-      crown.rotation.y = death * 1.7;
-      crown.scale.setScalar(1 - death);
-      core.material.color.set(
-        f.flash ? 0xffffff : f.phase === 2 ? 0xff1449 : 0xff9638,
-      );
-      heart.scale.setScalar(5 + wind * 6 + f.flash * 0.86);
+      animate(f, t, wind, impact, death);
+      heart.scale.setScalar(2.2 + wind * 2 + f.flash * 0.45);
       pool.position.set(f.bx + x * 5, 5, f.bz + z * 5);
       pool.intensity = 88 + wind * 380 + f.flash * 150;
       const w = weak(f);
@@ -571,9 +409,8 @@ export function combat(glow: T.Texture, mat: Surfaces) {
       wall.position.set(f.bx, 0.55, f.bz);
       wall.scale.set(radius, 1.1, radius);
       wall.material.opacity = 0.36 + 0.35 * wind;
-      crown.material.color.set([0xffb575, 0xff5566, 0x73eeff][f.phase]);
-      crown.rotation.z = t * 0.48;
-      rim.color.set([0xff9960, 0xe63475, 0x83d9ff][f.phase]);
+      scene.fog!.color.set([0x132c3d, 0x561d0c, 0x230d21][f.guardian ?? 2]);
+      rim.intensity = 5 + wind * 3;
       shock.visible = impact > 0;
       shock.position.set(
         f.attack === 2 ? f.markX : f.bx,

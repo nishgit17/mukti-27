@@ -1,6 +1,6 @@
 import type { Trial } from "./routes";
 import { audio } from "./audio";
-import { Fire, Dodge, Sprint, Strike, Walk, type Fight } from "./arena";
+import { weak, Fire, Dodge, Sprint, Strike, Walk, type Fight } from "./arena";
 import { world } from "./world";
 import {
   Action,
@@ -32,6 +32,9 @@ export function controller(
     ay = 0,
     sticky = 0,
     pulse = 0;
+  let mouseFire = false,
+    manualAim = 0,
+    quickShot = false;
   let firing = false,
     stepTimer = 0;
   const game = world(canvas),
@@ -64,7 +67,9 @@ export function controller(
     history.replaceState(null, "", "/verse");
   }
   const near = () =>
-    p.fight || p.trial ? -1 : stations.findIndex((s) => distance(p, s) < 4);
+    p.lobby || p.fight || p.trial
+      ? -1
+      : stations.findIndex((s) => distance(p, s) < 4);
   async function sync() {
     if (dead || busy) return;
     busy = true;
@@ -84,12 +89,15 @@ export function controller(
       const data: Snapshot = await response.json();
       if (dead) return;
       if (
+        (["decode", "campaign", "explore"].includes(action?.kind ?? "") &&
+          data.pos.trial?.status !== 1 &&
+          !data.message?.startsWith("Signal rejected")) ||
         action?.kind === "home" ||
         action?.kind === "fight" ||
         action?.kind === "deeper" ||
         action?.kind === "trial"
       ) {
-        goal = action?.kind === "home" ? pendingGoal : -1;
+        goal = action?.kind === "explore" ? pendingGoal : -1;
         pendingGoal = -1;
         heading = face = look = 0;
         moves = [];
@@ -99,8 +107,16 @@ export function controller(
       if (state && data.me.shards > state.me.shards) sound.effect("pickup");
       if (data.message === "Movement resynced" && action)
         actions.unshift(action);
-      if (data.pos.trial && (!p.trial || action?.kind === "trial"))
-        heading = face = (-(data.pos.trial.id % 6) * Math.PI) / 3;
+      if (
+        data.pos.trial &&
+        (!p.trial ||
+          p.trial.id !== data.pos.trial.id ||
+          action?.kind === "trial" ||
+          action?.kind === "campaign")
+      )
+        heading = face = data.pos.trial.linear
+          ? 0
+          : (-(data.pos.trial.id % 6) * Math.PI) / 3;
       p = structuredClone(data.pos);
       for (const m of moves) step(p, m);
       showFight(p.fight ? { ...p.fight } : undefined);
@@ -131,7 +147,8 @@ export function controller(
   function reset() {
     keys.clear();
     sticky = pulse = 0;
-    firing = false;
+    firing = mouseFire = quickShot = false;
+    manualAim = 0;
     stickX = stickY = 0;
     drag = -1;
     jump = false;
@@ -146,7 +163,24 @@ export function controller(
       e.altKey
     )
       return;
-    if (e.code === "KeyF") firing = true;
+    if (e.code === "KeyF") {
+      firing = true;
+      if (!e.repeat) quickShot = true;
+    }
+    if (e.code === "KeyR") {
+      manualAim = 0;
+      if (!p.fight) {
+        heading =
+          p.trial && !p.trial.linear ? (-(p.trial.id % 6) * Math.PI) / 3 : 0;
+        look = 0;
+      }
+    }
+    if (p.lobby && e.code === "KeyE" && !e.repeat) {
+      if (state.me.transmission !== undefined || state.me.chapter === 9)
+        interact(-1);
+      else send({ kind: "campaign" });
+      return;
+    }
     if (e.code === "KeyQ" && !e.repeat) pulse |= Dodge;
     if (e.code === "KeyE" && (p.fight || p.wild || p.trial?.hive) && !e.repeat)
       pulse |= Strike;
@@ -161,7 +195,10 @@ export function controller(
     if (
       !e.repeat &&
       e.code === "Space" &&
-      (p.fight || goal >= 0 || !(e.target instanceof HTMLButtonElement))
+      (p.fight ||
+        p.trial ||
+        goal >= 0 ||
+        !(e.target instanceof HTMLButtonElement))
     ) {
       e.preventDefault();
       jump = true;
@@ -177,7 +214,19 @@ export function controller(
     keys.delete(e.code);
   }
   function start(e: PointerEvent) {
+    canvas.focus({ preventScroll: true });
     canvas.setPointerCapture(e.pointerId);
+    // Keep a held trigger live across the approach to a nest.
+    if (
+      e.button === 0 &&
+      (p.fight ||
+        p.trial?.hive ||
+        p.wild ||
+        (p.trial && e.pointerType === "mouse"))
+    ) {
+      mouseFire = quickShot = true;
+      return;
+    }
     drag = e.pointerId;
     px = e.clientX;
     py = e.clientY;
@@ -185,6 +234,7 @@ export function controller(
   function pan(e: PointerEvent) {
     if (e.pointerId !== drag) return;
     if (p.fight) {
+      manualAim = 34;
       ax = Math.max(-100, Math.min(100, ax + (e.clientX - px) * 0.65));
       ay = Math.max(-100, Math.min(100, ay + (py - e.clientY) * 0.65));
       px = e.clientX;
@@ -198,7 +248,11 @@ export function controller(
   }
   function stop() {
     drag = -1;
+    mouseFire = false;
   }
+  canvas.oncontextmenu = (e) => e.preventDefault();
+  canvas.onpointerup = stop;
+  canvas.onpointercancel = stop;
   canvas.onpointerdown = start;
   canvas.onpointermove = pan;
   canvas.onlostpointercapture = stop;
@@ -228,12 +282,28 @@ export function controller(
       return;
     }
     if (p.fight) heading = Math.atan2(p.x - p.fight.bx, p.z - p.fight.bz);
-    else heading += axis("ArrowLeft", "ArrowRight") * 0.065;
-    let dx =
-        axis("KeyD", "KeyA") +
-        stickX +
-        (p.fight ? axis("ArrowRight", "ArrowLeft") : 0),
+    if (p.fight) {
+      if (manualAim) manualAim--;
+      else {
+        const mark = weak(p.fight);
+        ax = mark.x / 0.042;
+        ay = mark.y / 0.042;
+      }
+    }
+    if (
+      p.lobby &&
+      p.z <= -34 &&
+      !busy &&
+      state.me.transmission === undefined &&
+      (state.me.chapter ?? 0) < 9
+    )
+      send({ kind: "campaign" });
+    let dx = axis("KeyD", "KeyA") + stickX + axis("ArrowRight", "ArrowLeft"),
       dz = axis("KeyS", "KeyW") + axis("ArrowDown", "ArrowUp") + stickY;
+    if (p.trial?.linear && dz < 0 && !p.trial.hive && drag === -1) {
+      heading *= 0.86;
+      look *= 0.88;
+    }
     const c = Math.cos(heading),
       s = Math.sin(heading);
     let x = c * dx + s * dz,
@@ -280,7 +350,10 @@ export function controller(
       Math.round(x * scale),
       Math.round(z * scale),
       (jump ? 1 : 0) |
-        (firing && (p.fight || p.trial?.hive || p.wild) ? Fire : 0) |
+        ((firing || mouseFire || quickShot) &&
+        (p.fight || p.trial?.hive || p.wild)
+          ? Fire
+          : 0) |
         sticky |
         pulse |
         (keys.has("ShiftLeft") || keys.has("ShiftRight") ? Sprint : 0) |
@@ -289,7 +362,7 @@ export function controller(
       Math.round(ax),
       Math.round(ay),
     ];
-    jump = false;
+    jump = quickShot = false;
     pulse = 0;
     const before = near(),
       cells = p.trial?.cells,
@@ -399,7 +472,13 @@ export function controller(
           "rad)";
     }
     sound.phase(
-      p.fight && !p.fight.death ? p.fight.phase + 1 : 0,
+      p.fight && !p.fight.death
+        ? p.fight.phase + 1
+        : p.trial?.hive || p.wild
+          ? 2
+          : p.trial
+            ? 1
+            : 0,
       p.run ? 0.19 : p.trial ? 0.11 : 0.055,
     );
     game.render(
@@ -440,6 +519,7 @@ export function controller(
     },
     fire(value: boolean) {
       firing = value;
+      if (value) quickShot = true;
     },
     pause(value: boolean) {
       paused = value;
@@ -448,9 +528,9 @@ export function controller(
       reset();
     },
     travel(i: number) {
-      if (p.trial) {
+      if (p.trial || p.lobby) {
         pendingGoal = i;
-        send({ kind: "home" });
+        send({ kind: "explore" });
         return;
       }
       goal = i;
@@ -473,6 +553,7 @@ export function controller(
       window.removeEventListener("keyup", up);
       document.removeEventListener("visibilitychange", interrupted);
       window.removeEventListener("blur", reset);
+      canvas.oncontextmenu = canvas.onpointerup = canvas.onpointercancel = null;
       canvas.onpointerdown =
         canvas.onpointermove =
         canvas.onlostpointercapture =

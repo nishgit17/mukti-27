@@ -1,15 +1,29 @@
-// J.S. Bach, Prelude in C, BWV 846, bars 1–7. Bach-Gesellschaft
-// Ausgabe XIV (1866). A slow, looping synth rendering of the printed figuration.
-const prelude = [
-  [60, 64, 67, 72, 76],
-  [60, 62, 69, 74, 77],
-  [59, 62, 67, 74, 77],
-  [60, 64, 67, 72, 76],
-  [60, 64, 69, 76, 81],
-  [60, 62, 66, 69, 74],
-  [59, 62, 67, 74, 79],
+// Edvard Grieg, Peer Gynt Suite I, op. 46 (1888), IV.
+// Condensed opening theme, octave doubling and percussion for the game.
+const motif = [35, 37, 38, 40, 42, 38, 42, 0, 41, 37, 41, 0, 40, 36, 40, 0];
+const rise = [35, 37, 38, 40, 42, 38, 42, 47];
+const theme = [
+  ...motif,
+  ...rise,
+  46,
+  42,
+  38,
+  42,
+  46,
+  0,
+  0,
+  0,
+  ...motif,
+  ...rise,
+  46,
+  42,
+  46,
+  49,
+  47,
+  0,
+  0,
+  0,
 ];
-const figure = [0, 1, 2, 3, 4, 2, 3, 4];
 export function audio() {
   let context: AudioContext | undefined,
     noise: AudioBuffer,
@@ -23,32 +37,54 @@ export function audio() {
     noise = ctx.createBuffer(1, rate, rate);
     const samples = noise.getChannelData(0);
     for (let i = 0; i < rate; i++) samples[i] = Math.random() * 2 - 1;
-    const beat = rate / 4;
-    const score = ctx.createBuffer(1, beat * 16 * prelude.length, rate);
+    // Bake once so the mixer needs only a single looping voice during combat.
+    const tick = Math.round((rate * 30) / 144);
+    const score = ctx.createBuffer(1, tick * theme.length * 2, rate);
     const data = score.getChannelData(0);
-    const notes = new Map<number, Float32Array>();
-    prelude.forEach((bar, k) => {
-      for (let j = 0; j < 16; j++) {
-        const key = bar[figure[j % 8]],
-          freq = 440 * 2 ** ((key - 69) / 12);
-        if (!notes.has(key)) {
-          const wave = new Float32Array(rate * 3);
-          for (let i = 0; i < wave.length; i++) {
-            const t = i / rate,
-              angle = 2 * Math.PI * freq * t;
-            wave[i] =
-              0.053 *
-              Math.min(1, t * 24) *
-              Math.exp(-t * 2.2) *
-              (Math.sin(angle) + 0.22 * Math.sin(2.001 * angle));
-          }
-          notes.set(key, wave);
+    const strikes = new Map<number, Float32Array>();
+    function hit(n: number, note: number, gain: number) {
+      if (!strikes.has(note)) {
+        const hit = new Float32Array(tick * 3);
+        const omega = 2 * Math.PI * 440 * 2 ** ((note - 69) / 12);
+        for (let i = 0; i < hit.length; i++) {
+          const t = i / rate,
+            a = omega * t;
+          hit[i] =
+            Math.min(1, t * 300) *
+            Math.exp(-t * 9) *
+            Math.tanh(
+              1.6 * Math.sin(a) +
+                0.64 * Math.sin(a * 2.01) +
+                0.41 * Math.sin(3 * a) +
+                0.25 * Math.sin(4.99 * a),
+            );
         }
-        const wave = notes.get(key)!;
-        for (let i = 0; i < wave.length; i++)
-          data[((16 * k + j) * beat + i) % data.length] += wave[i];
+        strikes.set(note, hit);
       }
-    });
+      const sound = strikes.get(note)!;
+      for (let i = 0; i < sound.length; i++)
+        data[(n * tick + i) % data.length] += sound[i] * gain;
+    }
+    for (let n = 0; n < 2 * theme.length; n++) {
+      const key = theme[n % theme.length],
+        accent = n % 4 === 0,
+        forte = n >= theme.length;
+      if (key) {
+        hit(n, key, 0.13);
+        hit(n, key + 12, forte ? 0.105 : 0.062);
+        if (forte) hit(n, key + 24, 0.038);
+      }
+      if (accent || (forte && n % 2 === 0)) {
+        for (let i = 0; i < tick; i++) {
+          const t = i / rate;
+          data[n * tick + i] +=
+            (accent ? 0.24 : 0.12) *
+            Math.exp(-t * 19) *
+            (Math.sin(2 * Math.PI * (48 * t + 2.6 * (1 - Math.exp(-t * 44)))) +
+              samples[i] * 0.29 * Math.exp(-t * 37));
+        }
+      }
+    }
     loop = ctx.createBufferSource();
     loop.buffer = score;
     loop.loop = true;
@@ -77,7 +113,7 @@ export function audio() {
       if (!context || !loop || level === current) return;
       current = level;
       loop.playbackRate.setTargetAtTime(
-        [1, 1.18, 1.34, 1.5][level],
+        [1, 1.09, 1.2, 1.32][level],
         context.currentTime,
         0.8,
       );

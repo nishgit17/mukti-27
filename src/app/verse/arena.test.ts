@@ -67,12 +67,13 @@ import {
   laneX,
   local,
 } from "./routes";
-function pilot(id: number, moves: Input[] = []) {
-  const p = { ...spawn(), ...point(id % 6, 36), trial: trial(id) };
+function pilot(id: number, moves: Input[] = [], linear = false) {
+  const route = trial(id, linear);
+  const p = { ...spawn(), ...point(id % 6, 36, 0, route), trial: route };
   const t = p.trial;
   let jumpAt = -100;
   for (let j = 0; j < 1300 && !t.status; j++) {
-    const { r, u } = local(id % 6, p);
+    const { r, u } = local(id % 6, p, t);
     let x = -u,
       z = 2;
     const list = decks[id % 6],
@@ -97,7 +98,7 @@ function pilot(id: number, moves: Input[] = []) {
       z = next[0] + 1 - r;
     }
     const d = Math.hypot(x, z) || 1;
-    const move = point(id % 6, z / d, x / d);
+    const move = point(linear ? 0 : id % 6, z / d, x / d);
     const edge = on && on[1] - r < 0.95 && on[1] < 90 && r >= on[0];
     const laser =
       (id === 6 || id === 5) &&
@@ -119,7 +120,7 @@ function pilot(id: number, moves: Input[] = []) {
     if (evade) {
       x = u > 0 ? -1 : 1;
       z = 0;
-      Object.assign(move, point(id % 6, 0, x * d));
+      Object.assign(move, point(linear ? 0 : id % 6, 0, x * d));
     }
     const input: Input = [
       Math.round(move.x * 100),
@@ -251,4 +252,81 @@ test("free roam changes after recovery", () => {
   p.safe = [1];
   step(p, [0, 0, 0]);
   equal(p.wild, undefined);
+});
+
+import { itinerary } from "./campaign";
+import { swarm, hatch } from "./colony";
+test("campaign saves the nine stages, checks each answer and restores the next encounter", () => {
+  let s = init("straight");
+  function send(moves: Input[] = [], kind?: string, value?: string) {
+    s.updated = Date.now() - 11000;
+    play(s, moves, kind ? { kind, value } : undefined);
+    s = JSON.parse(JSON.stringify(s));
+  }
+  send([], "decode", "0-0");
+  equal(s.me.chapter, undefined);
+  send([], "campaign");
+  for (let k = 0; k < itinerary.length; k++) {
+    const id = itinerary[k];
+    if (id >= 0) {
+      equal(s.pos.trial?.linear, true);
+      equal(s.pos.z, -36 - id * 80);
+      const moves: Input[] = [];
+      pilot(id, moves, true);
+      while (moves.length) send(moves.splice(0, 40));
+      equal(s.pos.trial?.status, 1, "sector " + id + " " + s.pos.trial?.reason);
+      equal(s.me.transmission, id);
+      const xp = s.me.xp;
+      send([], "decode", id + "-9");
+      send([], "campaign");
+      equal(s.me.transmission, id);
+      equal(s.me.xp, xp);
+      send([], "decode", id + "-" + [0, 1, 2, 1, 2, 0][id]);
+      equal(s.me.transmission, undefined);
+    } else {
+      equal(s.pos.fight?.guardian, -id - 1);
+      for (let n = 0; n < 2000 && s.pos.fight!.death < 95; n++) {
+        const f = s.pos.fight!,
+          w = weak(f);
+        send([
+          [
+            0,
+            f.charge && f.attack === 3
+              ? -100
+              : f.charge && f.attack === 4
+                ? 100
+                : 0,
+            f.charge === 5 && f.attack < 3 ? Dodge : f.counter ? Strike : Fire,
+            Math.round(w.x / 0.042),
+            Math.round(w.y / 0.042),
+          ],
+        ]);
+      }
+      equal(s.pos.fight?.death, 95, "boss " + id);
+      equal(s.me.chapter, k + 1);
+      if (k < 8) {
+        send([], "home");
+        send([], "campaign");
+      }
+    }
+    equal(s.me.chapter, k + 1);
+  }
+  equal(s.me.kills, 1);
+  equal(s.me.freed, true);
+  equal(s.pos.fight?.finale, true);
+});
+test("auto-lock selects the nearest threat and waits for a target before spending heat", () => {
+  const h = hatch(0);
+  swarm(h, spawn(), 50, 0, Fire);
+  equal(h.shots, 0);
+  equal(h.heat, 0);
+  swarm(h, spawn(), 96, 0, Fire);
+  equal(h.target, 0);
+  equal(h.hits, 1);
+  for (const e of h.enemy) e.hp = 0;
+  h.kills = h.enemy.length;
+  h.fire = 0;
+  swarm(h, spawn(), 93, 0, Fire);
+  equal(h.target, -2);
+  equal(h.core, 5);
 });

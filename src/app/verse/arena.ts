@@ -20,6 +20,7 @@ const patterns = [
 export function newRun(wave = 1, lance = false, shielded = false) {
   return {
     wave,
+    guardian: undefined as number | undefined,
     bx: 0,
     bz: 0,
     lift: 0,
@@ -61,7 +62,8 @@ export function newRun(wave = 1, lance = false, shielded = false) {
   };
 }
 export type Fight = ReturnType<typeof newRun>;
-export const seals = (f: Fight) => (f.phase === 2 ? 3 : 2);
+export const seals = (f: Fight) =>
+  f.guardian === 0 ? 1 : f.guardian === 1 ? 2 : f.phase === 2 ? 3 : 2;
 export const windup = (f: Fight) =>
   [47, 38, 38, 66, 57][f.attack] - f.phase * 4 - Math.min(6, f.wave - 1);
 export function weak(f: Fight) {
@@ -93,6 +95,10 @@ function stalk(f: Fight, p: Body) {
   } else if (f.charge) {
     const n = 1 - f.charge / windup(f);
     f.mode = "Attacking";
+    if (f.guardian === 1 && f.attack === 2) {
+      f.lift = Math.sin(n * Math.PI) * 2.15;
+      f.mode = "Hovering";
+    }
     if (f.attack === 0) {
       f.mode = "Charging";
       if (n > 0.62) {
@@ -188,7 +194,12 @@ export function battle(p: Body, flags: number, ax: number, ay: number) {
   if (!f.health) return;
   if (f.recovery > 0) f.recovery--;
   else if (f.charge === 0) {
-    const pattern = patterns[f.phase];
+    const pattern =
+      f.guardian === 0
+        ? [0, 1, 0, 2]
+        : f.guardian === 1
+          ? [2, 3, 4, 2, 1]
+          : patterns[f.phase];
     f.attack = pattern[(f.serial++ + Math.floor(f.wave / 2)) % pattern.length];
     if (r > 17 && f.attack === 1) f.attack = 2;
     if (r < 8 && f.attack === 2) f.attack = 1;
@@ -227,7 +238,7 @@ export function battle(p: Body, flags: number, ax: number, ay: number) {
   }
   if (!f.health) return;
   const melee = !!(flags & Strike);
-  const cost = f.lance ? 18 : 11;
+  const cost = f.lance ? 15 : 9;
   if (!(flags & Fire) || f.energy < cost)
     f.energy = Math.min(100, f.energy + 1.45);
   const total = required(f.wave);
@@ -265,6 +276,7 @@ export function battle(p: Body, flags: number, ax: number, ay: number) {
       if (!melee) damage += 25;
       f.counter = 0;
     }
+    if (f.guardian === 0) damage = Math.round(damage * 1.5);
     f.hits += damage + (f.exposed && !melee ? 2 : 0);
   }
   if (f.breaks < seals(f)) f.hits = Math.min(cap - 1, f.hits);
