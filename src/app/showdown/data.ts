@@ -9,7 +9,7 @@ export const event = {
   hackathonDate: "18 January 2025 · 08:30 IST",
   duration: "12 hours",
   registrationUrl: "https://unstop.com/p/showdownn-gnulinux-users-group-nit-durgapur-1225647",
-  discordUrl: "https://discord.gg/J6qBKxNkw",
+  discordUrl: "https://discord.gg/kJw5yfq4BS",
   email: "nitdlug@gmail.com",
   mapUrl: "https://www.google.com/maps/@23.5472419,87.2925633,17.28z",
   contacts: [
