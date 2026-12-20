@@ -107,7 +107,30 @@
 .merch-auth-widget {
   display: flex;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   justify-content: center;
+}
+
+.merch-auth-widget .cl-rootBox {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.merch-auth-widget .cl-cardBox,
+.merch-auth-widget .cl-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.merch-auth-widget .cl-cardBox {
+  max-width: 400px;
+  margin: 0 auto;
 }
 
 .merch-limit-banner {
@@ -187,4 +210,94 @@
 .register-reference-field small a:focus-visible {
   color: #ddd6fe;
   outline: none;
+}
+
+.merch-buy-page .register-card {
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.merch-buy-page .register-card-head {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.merch-past-orders-head {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1024px) {
+  .merch-buy-page .register-main {
+    max-width: 620px;
+    grid-template-columns: 1fr;
+    gap: 40px;
+    margin: 48px auto 48px;
+  }
+
+  .merch-buy-page .register-intro {
+    max-width: 100%;
+  }
+
+  .merch-buy-page .register-intro > p {
+    max-width: 52ch;
+    margin-bottom: 28px;
+  }
+
+  .merch-buy-page .register-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .merch-buy-page .register-step-item {
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 0;
+  }
+
+  .merch-buy-page .register-step-item::after {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .merch-buy-page .register-nav {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .merch-buy-page .merch-nav-actions {
+    gap: 6px;
+  }
+
+  .merch-buy-page .merch-nav-actions .register-back {
+    min-height: 36px;
+    padding-inline: 10px;
+  }
+
+  .merch-buy-page .register-steps {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .merch-buy-page .register-step-item {
+    flex-direction: row;
+    gap: 12px;
+    padding-bottom: 18px;
+  }
+
+  .merch-buy-page .register-step-item::after {
+    display: block;
+  }
+
+  .merch-buy-page .register-step-item:last-child::after {
+    display: none;
+  }
+
+  .merch-auth-gate h2 {
+    font-size: 1.6rem;
+  }
+
+  .merch-auth-widget .cl-card {
+    padding: 20px 16px;
+  }
 }

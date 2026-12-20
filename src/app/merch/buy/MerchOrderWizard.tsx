@@ -307,7 +307,7 @@ function AuthenticatedMerchWizard() {
   };
 
   return (
-    <main className="register-page">
+    <main className="register-page merch-buy-page">
       <div className="register-bg" aria-hidden="true">
         <span className="register-aurora register-aurora--a" />
         <span className="register-aurora register-aurora--b" />
@@ -378,6 +378,13 @@ function AuthenticatedMerchWizard() {
                   fallbackRedirectUrl="/merch/buy"
                   signUpForceRedirectUrl="/merch/buy"
                   signUpFallbackRedirectUrl="/merch/buy"
+                  appearance={{
+                    elements: {
+                      rootBox: { width: "100%", display: "flex", justifyContent: "center" },
+                      cardBox: { width: "100%", maxWidth: "400px", margin: "0 auto" },
+                      card: { width: "100%", maxWidth: "100%" },
+                    },
+                  }}
                 />
               </div>
             </div>
@@ -729,7 +736,7 @@ function AuthenticatedMerchWizard() {
 export default function MerchOrderWizard({ clerkEnabled = false }: { clerkEnabled?: boolean }) {
   if (!clerkEnabled) {
     return (
-      <main className="register-page">
+      <main className="register-page merch-buy-page">
         <header className="register-nav">
           <Link href="/#merch" className="register-brand" aria-label="Back to MUKTI Merch">
             <img src="/images/mukti.svg" alt="" />
