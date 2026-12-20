@@ -351,9 +351,9 @@ const about = event.tagline.split(" ");
         <div className="sd-hero-top sd-meta"><span>Code. Build. Compete.</span><span>A hackathon by GLUG</span></div>
         <h1 className="sd-title" aria-label="Showdownn 2.0"><span className="m">SHOW</span><em className="m">DOWNN</em></h1>
         <div className="sd-hero-in">
+          <a className="sd-btn sd-glow sd-hero-register" href="https://unstop.com/hackathons/showdownn-mukti-nit-durgapur-1865347/" target="_blank" rel="noopener noreferrer" data-magnetic>Register <ArrowUpRight size={16} aria-hidden="true" /></a>
           <p className="sd-meta">Showdownn 2.0 · Mukti 2027 · Coming soon </p>
           <p className="sd-meta">Dates 22.01.2027 - 24.01.2027 · NIT Durgapur</p>
-          <Link className="sd-btn sd-glow sd-register-temporarily-hidden" href="/register" data-magnetic>Register <ArrowUpRight size={16} /></Link>
         </div>
       </section>
 
