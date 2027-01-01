@@ -4,15 +4,9 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { currentSponsors, type Sponsor } from "@/lib/sponsors";
 
-interface Sponsor {
-  name: string;
-  logo: string;
-  description: string;
-  website: string;
-}
-
-const sponsors: Sponsor[] = [
+const pastSponsors: Sponsor[] = [
   {
     name: "GeeksforGeeks",
     logo: "/gfg-logo.svg",
@@ -129,7 +123,9 @@ function SponsorCard({ sponsor, index }: { sponsor: Sponsor; index: number }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Visit ${sponsor.name} website`}
-          className="group relative block aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-neutral-200 bg-neutral-50"
+          className={`group relative block aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-neutral-200 ${
+            sponsor.darkBackground ? "bg-neutral-900" : "bg-neutral-50"
+          }`}
         >
           <div aria-hidden="true" className="absolute inset-0" style={DOT_GRID} />
 
@@ -207,31 +203,43 @@ export default function Sponsors() {
       <style>{KEYFRAMES}</style>
 
       <div className="mx-auto max-w-7xl px-5 py-16 sm:px-12 sm:py-32 lg:px-20">
-        {/* Header */}
-        <div className="flex items-end justify-between gap-6">
-          <div>
-            <Reveal>
-              <p className="section-kicker">
-                <span>06</span> Allies
-              </p>
-            </Reveal>
-            <h2 className="section-title mt-5 text-[clamp(2.7rem,11vw,4.2rem)] sm:mt-6 sm:text-[clamp(3.5rem,11vw,10rem)]">
-              <RiseText>Our Past Sponsors</RiseText>
-            </h2>
-          </div>
-
-          {/* <Reveal delay={200} className="hidden sm:block">
-            <span className="mb-4 inline-flex rounded-full border border-neutral-300 px-4 py-2 font-mono text-[11px] uppercase tracking-[.3em] text-neutral-700">
-              {pad(sponsors.length)} Partners
-            </span>
-          </Reveal> */}
-        </div>
-
-        {/* Cards */}
+        <Reveal>
+          <p className="section-kicker">
+            <span>06</span> Allies
+          </p>
+        </Reveal>
+        <h2 className="section-title mt-5 text-[clamp(2.7rem,11vw,4.2rem)] sm:mt-6 sm:text-[clamp(3.5rem,11vw,10rem)]">
+          <RiseText>Our Sponsors</RiseText>
+        </h2>
         <div className="mt-10 grid gap-7 sm:mt-14 sm:gap-10 md:grid-cols-2 lg:gap-16">
-          {sponsors.map((sponsor, i) => (
+          {currentSponsors.map((sponsor, i) => (
             <SponsorCard key={sponsor.name} sponsor={sponsor} index={i} />
           ))}
+        </div>
+
+        <div className="mt-16 border-t border-neutral-200 pt-8 sm:mt-24 sm:pt-12">
+          <h2 className="text-3xl font-semibold tracking-tight text-neutral-700 sm:text-5xl">
+            <RiseText>Our Past Sponsors</RiseText>
+          </h2>
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            {pastSponsors.map((sponsor, i) => (
+              <Reveal key={sponsor.name} delay={i * 100}>
+                <a
+                  href={sponsor.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex h-full items-center gap-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 transition-colors hover:border-violet-400 sm:gap-6 sm:p-6"
+                >
+                  <Image src={sponsor.logo} alt="" width={80} height={56} className="h-12 w-14 shrink-0 object-contain sm:h-14 sm:w-20" />
+                  <div>
+                    <h3 className="font-semibold tracking-tight text-neutral-800 sm:text-xl">{sponsor.name}</h3>
+                    <p className="mt-1 text-sm leading-5 text-neutral-600">{sponsor.description}</p>
+                  </div>
+                  <ArrowUpRight size={18} className="ml-auto shrink-0 text-neutral-500 group-hover:text-violet-600" />
+                </a>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </div>
     </section>

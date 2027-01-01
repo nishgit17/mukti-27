@@ -12,6 +12,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
 import { ArrowUpRight, ChevronDown, X } from "lucide-react";
+import { currentSponsors, type Sponsor } from "@/lib/sponsors";
 import { event, faqs, rules, schedule, tracks } from "./data";
 
 gsap.registerPlugin(ScrollTrigger, MotionPathPlugin, SplitText, CustomEase);
@@ -21,9 +22,9 @@ const NAV = [["About", "#about"], ["Problems", "#tracks"], ["Timeline", "#schedu
 const WORDS = ["Team up", "Code", "Create", "Conquer", "NIT Durgapur"];
 const pad = (n: number) => String(n + 1).padStart(2, "0");
 // Logos live in /public. Replace judge entries (and set img: "/judge-1.jpg" etc.) once the panel is finalised.
-const PARTNERS = [
-  { name: "Unstop", logo: "/unstop-logo.svg", url: "https://unstop.com" },
-  { name: "GeeksforGeeks", logo: "/gfg-logo.svg", url: "https://www.geeksforgeeks.org" },
+const PARTNERS: Pick<Sponsor, "name" | "logo" | "website" | "darkBackground">[] = [
+  ...currentSponsors,
+  { name: "Unstop", logo: "/unstop-logo.svg", website: "https://unstop.com" },
 ];
 const JUDGES = [
   { name: "To be announced", role: "Industry & Research · Panel 01", img: "" },
@@ -437,7 +438,15 @@ const about = event.tagline.split(" ");
         <div className="sd-wrap">
           <header className="sd-head"><span className="sd-meta sd-up">Partners</span><h2 className="sd-h2 sd-up">Backed by<br /><em>partners.</em></h2></header>
           <div className="sd-partners">
-            {PARTNERS.map((p) => <a className="sd-partner sd-up" key={p.name} href={p.url} target="_blank" rel="noreferrer"><span className="sd-meta">Partner</span><div className="sd-partner-logo"><img src={p.logo} alt={p.name} /></div><span className="sd-partner-name">{p.name}<ArrowUpRight size={18} /></span></a>)}
+            {PARTNERS.map((partner) => (
+              <a className="sd-partner sd-up" key={partner.name} href={partner.website} target="_blank" rel="noreferrer">
+                <span className="sd-meta">Partner</span>
+                <div className={partner.darkBackground ? "sd-partner-logo sd-partner-logo-dark" : "sd-partner-logo"}>
+                  <img src={partner.logo} alt={partner.name} />
+                </div>
+                <span className="sd-partner-name">{partner.name}<ArrowUpRight size={18} /></span>
+              </a>
+            ))}
             <a className="sd-partner sd-partner-cta sd-up" href={"mailto:" + event.email}><span className="sd-meta">Open slot</span><b>Your logo<br />here</b><span className="sd-partner-name">Partner with us<ArrowUpRight size={18} /></span></a>
           </div>
         </div>
